@@ -2,7 +2,7 @@
 
 Version 1.0 is the build that ran its first real night on 24 December 2026, with ten players, an operator who also played, and an AI voice host. Version 1.1 gave it a name and a wall that sizes itself. The night worked and people had a great time. It also showed plainly what to fix. This list is that night's notes turned into work, in the order it will be done.
 
-Each heading below is a milestone in the issue tracker, and each item is an issue. If you have run a night of your own, your notes belong here too.
+Each numbered heading below is a milestone in the issue tracker, and each item on this page is an issue. If you have run a night of your own, your notes belong here too.
 
 ## 1.2 A host that keeps up
 
