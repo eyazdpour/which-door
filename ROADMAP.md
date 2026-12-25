@@ -46,6 +46,10 @@ Today the game is one language and one culture, wired into the code. They will c
 - **Languages.** The interface text moves into language files, with left-to-right layouts beside right-to-left. Persian stays the reference. Translations of the guides, starting with Persian versions of the launch guide and the host's playbook, belong here too. ([#17](https://github.com/eyazdpour/which-door/issues/17))
 - **Penalty packs.** Hot sauce is one kind of forfeit. Dares, songs and silly hats are others, for tables that want no sauce at all. ([#18](https://github.com/eyazdpour/which-door/issues/18))
 
+## Always open
+
+- **More games.** A table that plays twice should meet games it has not seen. `CONTRIBUTING.md` shows how to add one, and ideas are welcome without code. ([#21](https://github.com/eyazdpour/which-door/issues/21))
+
 ## Getting it to people
 
 - A release with a ready-made zip of the `kit` folder, for people who do not use Git. ([#19](https://github.com/eyazdpour/which-door/issues/19))
