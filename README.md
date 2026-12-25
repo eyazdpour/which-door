@@ -1,0 +1,146 @@
+<div align="center">
+
+# 24 Doors · ۲۴ در
+
+**A game-show night for your living room, in Persian.**
+
+A wall of numbered doors on the TV. Behind each one: a party game, a wrapped gift, a hot-sauce dare or a twist.
+
+[فارسی](README.fa.md) · [Quick start](#quick-start) · [How a night runs](#how-a-night-runs) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+
+[![build](https://github.com/eyazdpour/24-doors/actions/workflows/ci.yml/badge.svg)](https://github.com/eyazdpour/24-doors/actions/workflows/ci.yml)
+![licence: MIT](https://img.shields.io/badge/licence-MIT-2ea44f)
+![dependencies: none](https://img.shields.io/badge/dependencies-none-2ea44f)
+
+![The wall of doors in the middle of a show](docs/screenshots/board.jpg)
+
+</div>
+
+## What it is
+
+24 Doors turns a family gathering into a TV game show. One laptop, mirrored to the TV, shows a wall of numbered doors. Players take turns choosing a door, and what is behind it is drawn fresh for every show from about forty formats: quick solo challenges, team rounds, secret-role games dealt on a phone, gifts that change hands, and hot sauce for the unlucky. Stars decide who reaches the final, and one person takes the grand prize.
+
+Everything on screen is in Persian and reads right to left. It was written for a Christmas Eve gathering in 2026 and first played that night by a table of ten.
+
+- **It runs on your laptop.** The game is one HTML file. There are no accounts, nothing is sent anywhere, and it works without internet.
+- **Everyone gets the same chances.** Each player chooses the same number of doors, in complete rounds. Late guests catch up.
+- **Mistakes are cheap.** Any step can be undone, any card can be cancelled, and a closed browser picks up where it stopped.
+- **The show is different every time.** The running order is shuffled for each new game while the shape of the evening stays the same.
+- **It can have a voice.** An optional AI host follows a playbook, has a character, and speaks Persian.
+
+| | |
+|---|---|
+| ![First screen: names and settings](docs/screenshots/first-screen.jpg) | ![Tribes drawn by lot](docs/screenshots/tribes.jpg) |
+| ![A card: the question is read before the clock starts](docs/screenshots/card.jpg) | ![A gift changes hands](docs/screenshots/gift-handoff.jpg) |
+| ![A phone is paired by QR code to deal secret roles](docs/screenshots/phone-pairing.jpg) | ![On an ultrawide screen the wall stays centred](docs/screenshots/board-ultrawide.jpg) |
+
+## Quick start
+
+1. **Get it.** Press the green **Code** button and choose **Download ZIP**, or clone the repository. The `kit` folder is everything you need on the night.
+2. **Start it.**
+   - Windows: double-click `kit/start.cmd`.
+   - macOS and Linux: run `./start.sh` inside `kit`.
+   - No Node.js? Open `kit/index.html` in a browser. Everything works except pairing a phone.
+3. **Set the table.** Mirror the laptop to the TV, type the players' names, one per line in seating order, and press «قرعه‌کشیِ قبیله‌ها».
+
+[`kit/LAUNCH.md`](kit/LAUNCH.md) covers the phone, the rehearsal mode, the settings and what to do when something goes wrong. It contains no spoilers.
+
+> **Planning to play too?** Read `kit/LAUNCH.md` and nothing else. The host's playbook (`kit/AGENTS.md`) and the source list every surprise.
+
+### What to have ready
+
+- A laptop with a current browser, and a TV to mirror it to.
+- [Node.js](https://nodejs.org) 18 or newer for the launcher. It is only needed for the phone link.
+- Small wrapped gifts, numbered from 1 with stickers (17 by default; any number from 0 to 40), and one grand prize kept apart.
+- Hot sauces in order from mild to fierce (11 by default; 3 to 15), with toothpicks, bread, milk and yogurt.
+- Sticky notes and a marker, two red and two black playing cards, a bead or a coin.
+- One phone on the same Wi-Fi, for dealing secret roles.
+
+Hot sauce is always optional: anyone can be marked «بدونِ سس» on the first screen, and anyone may decline at the table. For children and teenagers, their parents decide.
+
+## How a night runs
+
+1. **Names and tribes.** Players are drawn into tribes by lot: two tribes for four to eight players, three for nine or more.
+2. **Rounds of doors.** In each round every player chooses one door. A show has two or three rounds on a wall of 24, 36 or 40 doors, so some doors stay shut for ever.
+3. **Behind a door.** A solo challenge, a duel, a tribe round, a whole-room game, a gift from the vault, a meeting with the sauce wheel, or a card that turns the standings upside down.
+4. **Between rounds.** The show interrupts itself. Twice.
+5. **The final.** The leaders, and one player the others bring back, face a last challenge for the grand prize. Then the stars are spent at an auction for the gifts that are left.
+
+The first screen shows an estimate of the running time, about 95 minutes for ten players with three choices each. The first real night ran longer than that: the estimate does not count laughter and setting up, so leave room. This is on the [roadmap](ROADMAP.md).
+
+### Who does what
+
+| Role | What they do |
+|---|---|
+| **Players** | Choose doors, play, win and lose stars and gifts. |
+| **The operator** | Sits at the laptop. Clicks through cards and presses the keys during timed rounds. Can play too, with a helper for their own turns. |
+| **The host** | Talks: announces, explains, teases. A person with the playbook, or an AI voice host. |
+
+## The AI host
+
+`kit/AGENTS.md` is a complete playbook for a host: the rules of every card, what to say, when to stay silent, how to tell who is speaking, and a character, «زنگوله», an old-school variety-show host with a weakness for drama and bad jokes.
+
+Any voice-capable AI agent that reads an `AGENTS.md` file from its working folder and can see a browser can use it. The first night's host was an OpenAI Codex agent with voice and browser control. [`docs/ai-host.md`](docs/ai-host.md) explains the set-up.
+
+It works, with one real limitation: the agent has to look at the page before every move, which causes long pauses. A direct interface for the host, with the game's state as text and its actions as functions, is the first item on the [roadmap](ROADMAP.md). A person reading the playbook hosts without that problem.
+
+## Settings
+
+All on the first screen:
+
+| Setting | Choices |
+|---|---|
+| Choices per player | Two or three |
+| Wall | 24, 36 or 40 doors |
+| Pace | «فشرده» keeps close to your time; «کامل» lets long rounds run in full |
+| Time, sauces, gifts | 45 to 180 minutes, 3 to 15 sauces, 0 to 40 gifts |
+| «تمرین» | A rehearsal with placeholder words, its own save and no surprises |
+
+The words, prompts and names the games use live in [`src/data.js`](src/data.js) and [`src/data2.js`](src/data2.js).
+
+## For developers
+
+```
+node build.mjs          # builds kit/index.html from src/
+node kit/server.mjs     # serves it at http://localhost:8000/
+```
+
+No packages are needed to build or run. The tests use [Playwright](https://playwright.dev):
+
+```
+npm install
+npx playwright install chromium
+npm test
+```
+
+| Path | What it holds |
+|---|---|
+| `kit/` | What runs on the night: the built page, the launcher, the two guides |
+| `src/core.js` | State, saving and undo, turns, the running order, timers, card stages, gifts, sauce |
+| `src/cards.js`, `src/cards2.js` | The games, one entry each |
+| `src/data.js`, `src/data2.js` | Words and prompts, and the pools the running order is drawn from |
+| `src/screens.js` | First screen, tribes, board, final, tools, the phone dealer |
+| `src/head.html`, `src/fx.css`, `src/fx.js` | Page shell, base styles, and the Christmas look |
+| `test/run.mjs` | An automated player: full shows, every card, recovery, input guards, screen sizes, the two-device deal |
+
+[CONTRIBUTING.md](CONTRIBUTING.md) shows how to add a game, change the look, and what a pull request needs.
+
+## Roadmap
+
+The first night produced a clear list. In short:
+
+- **A host that keeps up**: a text-and-functions interface so an AI host never has to read the page.
+- **Clearer and fairer**: an opening briefing, a worked example on every card, penalties that count below zero, secret roles nobody can peek at, a standings spotlight after every round, and a stakes setting.
+- **Themes, content packs and languages**: New Year's Eve, Nowruz, Yalda and birthdays first; then content and wording for other cultures.
+
+Details are in [ROADMAP.md](ROADMAP.md). Ideas and pull requests are welcome.
+
+## Privacy
+
+The game keeps its state in your browser's local storage and nowhere else. The launcher serves one page to your own Wi-Fi and has no public address. Secret roles are drawn on the paired phone and never reach the TV, the links or the logs. There is no analytics and no telemetry.
+
+## Credits and licence
+
+24 Doors is released under the [MIT licence](LICENSE).
+
+It includes the typefaces [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and [Lalezar](https://github.com/BornaIz/Lalezar), both under the SIL Open Font License 1.1, and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase under the MIT licence. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

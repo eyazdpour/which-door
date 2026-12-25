@@ -1,0 +1,18 @@
+{
+  "name": "24-doors",
+  "version": "1.0.0",
+  "description": "A Persian (RTL) game-show night for your TV: numbered doors, tribes, gifts, hot sauce and an optional AI voice host. Runs locally from one HTML file.",
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://github.com/eyazdpour/24-doors",
+  "repository": { "type": "git", "url": "git+https://github.com/eyazdpour/24-doors.git" },
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node kit/server.mjs 8000",
+    "test": "node build.mjs && node test/run.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.woff2 binary
+*.jpg binary
+*.png binary
+# the built page: one long generated file
+kit/index.html linguist-generated=true -diff
+vendor/** linguist-vendored=true

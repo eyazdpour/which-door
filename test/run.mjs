@@ -1,0 +1,424 @@
+// Verification for the three-pass show: autopilot shows, every card, recovery, input guards, layouts and the two-device dealer.
+// Paths are found from this file. Environment: PLAYWRIGHT (module path, if it is not installed beside this folder),
+// CHROME (a browser to use instead of Playwright's own), CHROME_NO_SANDBOX=1 (containers), GAME_PAGE, GAME_SERVER.
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const FILE = pathToFileURL(process.env.GAME_PAGE || path.join(HERE, '..', 'kit', 'index.html')).href;
+const SERVER = process.env.GAME_SERVER || path.join(HERE, '..', 'kit', 'server.mjs');
+const SHOTS = path.join(HERE, 'shots');
+fs.mkdirSync(SHOTS, { recursive: true });
+const NAMES = ['نیما', 'سارا', 'مامان‌بزرگ', 'فرهاد', 'مینا', 'سهراب', 'لیلا', 'بهرام', 'شیرین', 'آرش', 'نسرین', 'کامران'];
+const MODE = process.argv[2] || 'all';
+const errors = [];
+const fail = m => { errors.push(m); console.log('  FAIL ' + m); };
+
+async function newPage(browser, fast, viewport, url) {
+  const ctx = await browser.newContext({ viewport: viewport || { width: 1920, height: 1080 } });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => fail('pageerror: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
+  page.on('console', m => { if (m.type() === 'error' && !/api\/info|ERR_FILE_NOT_FOUND|Failed to load resource/.test(m.text())) fail('console: ' + m.text()); });
+  if (fast) await page.addInitScript(() => {
+    const st = window.setTimeout, si = window.setInterval;
+    window.setTimeout = (f, t, ...a) => st(f, (t || 0) / 40, ...a);
+    window.setInterval = (f, t, ...a) => si(f, Math.max(1, (t || 0) / 40), ...a);
+  });
+  await page.goto(url || FILE);
+  await page.waitForSelector('#names, .wall, .deal');
+  return page;
+}
+const ready = page => page.waitForFunction(() => !document.querySelector('.guard'));
+const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
+async function setup(page, names, opts) {
+  opts = opts || {};
+  await page.fill('#names', names.join('\n'));
+  await page.locator('.chip.pick', { hasText: 'مامان‌بزرگ' }).click();
+  if (opts.passes === 2) await page.click('text=دو بار');
+  if (opts.full) await page.locator('.fmt .btn', { hasText: 'کامل' }).click();
+  if (opts.wall) await page.locator('.fmt .btn', { hasText: opts.wall }).click();
+  await page.click('#start-draw');
+  await page.waitForSelector('.tribes-view');
+  await page.click('text=شروعِ مسابقه');
+  await page.waitForSelector('.wall');
+}
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// One autopilot step on the top modal. Returns what it did, or null when no modal is open.
+function step(page, rng) {
+  return page.evaluate(({ r }) => {
+    const top = document.getElementById('modals').lastElementChild;
+    if (!top) return null;
+    const title = (top.querySelector('.ctitle') || {}).textContent || '';
+    const q = s => [...top.querySelectorAll(s)];
+    const at = (a, x) => a[Math.min(a.length - 1, Math.floor(x * a.length))];
+    const isCard = top.firstElementChild.classList.contains('card');
+    const box = q('.vault .gbox:not(:disabled)');
+    if (box.length && !top.querySelector('.xbtn')) { at(box, r[0]).click(); return 'vault:' + title; }
+    const opts = q('.opts .opt');
+    if (opts.length) { at(opts, r[1]).click(); return 'opt:' + title; }
+    const cv = top.querySelector('canvas.cv');
+    if (cv && !cv.dataset.t) {
+      cv.dataset.t = '1';
+      const rc = cv.getBoundingClientRect();
+      for (let k = 0; k < 5; k++) {
+        const o = { bubbles: true, pointerId: 1, clientX: rc.left + 40 + k * 30, clientY: rc.top + 40 };
+        cv.dispatchEvent(new PointerEvent('pointerdown', o));
+        cv.dispatchEvent(new PointerEvent('pointermove', Object.assign({}, o, { clientX: o.clientX + 60, clientY: o.clientY + 90 })));
+        cv.dispatchEvent(new PointerEvent('pointerup', o));
+      }
+      return 'canvas';
+    }
+    const acts = q('.acts .btn:not(:disabled)'), grid = q('.pgrid .pbtn:not(:disabled)');
+    if (grid.length && !isCard) {
+      const confirm = q('.acts .btn').find(b => b.textContent === 'تأیید');
+      if (confirm) {
+        if (confirm.disabled || r[2] < 0.3) { const free = q('.pgrid .pbtn:not(.on)'); if (free.length) { at(free, r[3]).click(); return 'multi:' + title; } }
+        if (!confirm.disabled) { confirm.click(); return 'multi-ok:' + title; }
+      }
+      const others = acts.filter(b => b !== confirm);
+      if (others.length && r[2] > 0.88) { at(others, r[4]).click(); return 'none:' + title; }
+      at(grid, r[3]).click(); return 'player:' + title;
+    }
+    if (grid.length && isCard && !top.dataset.g && acts.length) { top.dataset.g = '1'; const n = Math.floor(r[4] * (grid.length + 1)); for (let k = 0; k < n; k++) { const g = q('.pgrid .pbtn:not(:disabled):not(.on)'); if (g[0]) g[0].click(); } return 'marks:' + n; }
+    const inner = q('.mbody .btn:not(:disabled)');
+    if (inner.length && r[5] < 0.4) { at(inner, r[6]).click(); return 'inner:' + title; }
+    if (acts.length) { const b = at(acts, r[7] < 0.6 ? 0 : r[8]); const t = b.textContent; b.click(); return 'act:' + t; }
+    return 'wait';
+  }, { r: Array.from({ length: 10 }, rng) });
+}
+async function drain(page, rng, log, max) {
+  for (let i = 0; i < (max || 500); i++) {
+    const did = await step(page, rng);
+    if (did === null) { await page.waitForTimeout(25); if (await step(page, rng) === null) return true; continue; }
+    log.push(did);
+    await page.waitForTimeout(did === 'wait' ? 50 : 12);
+  }
+  return false;
+}
+const state = page => page.evaluate(() => JSON.parse(JSON.stringify(S)));
+const stable = s => JSON.stringify(Object.assign({}, s, { used: null }));
+
+async function playShow(browser, seed, names, opts) {
+  opts = opts || {};
+  const rng = mulberry(seed), log = [];
+  const page = await newPage(browser, true);
+  await setup(page, names, opts);
+  let lateDone = false;
+  for (let i = 0; i < 140; i++) {
+    const s = await page.evaluate(() => ({ phase: S.phase, q: S.queue.length, pass: S.pass, busy: !!document.getElementById('modals').firstElementChild }));
+    if (s.phase === 'done') break;
+    if (s.busy) { if (!await drain(page, rng, log)) { fail(`seed ${seed}: stuck; last: ${log.slice(-8).join(' | ')}`); break; } continue; }
+    if (opts.late && !lateDone && s.pass === 1 && s.phase === 'board') {
+      lateDone = true;
+      await page.click('.tools >> text=ابزار'); await page.click('text=بازیکنِ تازه'); await page.fill('#ask-text', 'مهمانِ دیررس'); await page.click('.acts >> text=تأیید');
+      continue;
+    }
+    if (opts.decline && i === 3 && s.phase === 'board') {
+      await page.click('.tools >> text=ابزار'); await page.locator('.dir-grid .btn', { hasText: 'این نوبت را نمی‌خواهد' }).click(); await page.click('text=بله، می‌گذرد');
+      continue;
+    }
+    const banner = await page.$('.banner .btn');
+    if (banner) { await banner.click(); continue; }
+    if (s.phase !== 'board') { fail(`seed ${seed}: idle in phase ${s.phase}`); break; }
+    const closed = await page.$$('.door:not(.done)');
+    if (!closed.length) { fail(`seed ${seed}: no doors left but the show is not over`); break; }
+    // a card that opens a moment late can cover the door: give up quickly and let the next round of the loop deal with it
+    await closed[Math.floor(rng() * closed.length)].click({ timeout: 1500 }).catch(() => {});
+    await page.waitForTimeout(60);
+  }
+  const s = await state(page);
+  const picks = s.players.map(p => p.picks), gifts = s.players.map(p => s.gifts.filter(g => g.owner === p.id).length);
+  if (s.phase !== 'done' || !s.final || !s.final.winner) fail(`seed ${seed}: show did not finish (phase ${s.phase}, pass ${s.pass}/${s.passes}, queue ${s.queue.length}); last: ${log.slice(-6).join(' | ')}`);
+  if (new Set(picks).size !== 1 || picks[0] !== s.passes) fail(`seed ${seed}: unequal picks ${picks.join(',')} for ${s.passes} passes`);
+  if (s.players.some(p => p.stars < 0 || p.shield < 0)) fail(`seed ${seed}: negative stars or shields`);
+  if (s.players.some(p => p.exempt && p.sauces > 0)) fail(`seed ${seed}: a sauce-free player was given sauce`);
+  if (s.gifts.length >= s.players.length && gifts.some(g => g === 0)) fail(`seed ${seed}: someone ended with no gift: ${gifts.join(',')}`);
+  const opened = s.doors.filter(d => d.done).length;
+  if (opened > s.players.reduce((a, p) => a + p.picks, 0)) fail(`seed ${seed}: more doors opened than picks`);
+  console.log(`seed ${seed}: ${names.length}${opts.late ? '+1' : ''} players, ${s.passes} passes, ${opened}/${s.wall} doors, picks each ${picks[0]}, sauces ${s.players.reduce((a, p) => a + p.sauces, 0)}, gifts ${gifts.join('')}, swap ${s.ev.swap} cut ${s.ev.cut}, steps ${log.length}`);
+  await page.context().close();
+}
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: process.env.CHROME_NO_SANDBOX ? ['--no-sandbox'] : [] });
+
+if (MODE === 'all' || MODE === 'shows') {
+  await playShow(browser, 1, NAMES.slice(0, 8));
+  await playShow(browser, 2, NAMES.slice(0, 10));
+  await playShow(browser, 3, NAMES.slice(0, 11));
+  await playShow(browser, 4, NAMES.slice(0, 10), { full: true });
+  await playShow(browser, 5, NAMES.slice(0, 10), { late: true, decline: true });
+  await playShow(browser, 6, NAMES.slice(0, 9), { passes: 2 });
+  await playShow(browser, 7, NAMES.slice(0, 12));
+  await playShow(browser, 8, NAMES.slice(0, 5), { wall: '۲۴ در' });
+}
+
+if (MODE === 'all' || MODE === 'types') {
+  const page = await newPage(browser, true);
+  await setup(page, NAMES.slice(0, 10));
+  const types = await page.evaluate(() => Object.keys(TYPES));
+  let n = 0;
+  for (const t of types) for (const seed of [11, 12, 13]) {
+    const rng = mulberry(seed * 31 + n++), log = [];
+    await page.evaluate(k => { playCard(k, 0); }, t);
+    if (!await drain(page, rng, log, 600)) { fail(`type ${t}: stuck; last: ${log.slice(-8).join(' | ')}`); await page.evaluate(() => { closeAllModals(); if (TX) rollback(); }); }
+  }
+  const s = await state(page);
+  if (s.players.some(p => p.stars < 0 || p.shield < 0 || (p.exempt && p.sauces))) fail('types run: bad player state');
+  if (s.players.some(p => p.picks !== 0)) fail('types run: free play consumed picks');
+  console.log(`types run: ${types.length} card types x3 played as free play`);
+  await page.context().close();
+}
+
+if (MODE === 'all' || MODE === 'checks') {
+  // --- plan and estimate ---
+  {
+    const page = await newPage(browser, true);
+    for (const [n, picks] of [[8, 24], [10, 30], [11, 33]]) {
+      const r = await page.evaluate(k => buildPlan(k, 3, 90, true), n);
+      if (r.plan.length !== picks) fail(`plan for ${n} players has ${r.plan.length} items, wanted ${picks}`);
+      const unknown = await page.evaluate(p => p.filter(t => !TYPES[t]), r.plan);
+      if (unknown.length) fail('plan names cards that do not exist: ' + unknown.join(','));
+    }
+    // setup: the warning clears as soon as the roster is valid, and tribes follow the head count
+    await page.fill('#names', 'الف\nب');
+    if (!await page.isDisabled('#start-draw')) fail('setup: start is enabled with two names');
+    await page.fill('#names', NAMES.slice(0, 8).join('\n'));
+    if (await page.isDisabled('#start-draw') || (await page.textContent('.warn')).trim()) fail('setup: warning did not clear for a valid roster');
+    if (!(await page.textContent('.facts')).includes('دو قبیله')) fail('setup: eight players should show two tribes');
+    await page.fill('#names', NAMES.slice(0, 9).join('\n'));
+    if (!(await page.textContent('.facts')).includes('سه قبیله')) fail('setup: nine players should show three tribes');
+    const text = await page.textContent('.setup');
+    for (const w of ['تبعید', 'شورای حذف', 'جاسوس', 'کیستم', 'پنجم', 'یازدهم', 'حراج']) if (text.includes(w)) fail('setup screen spoils: ' + w);
+    await page.context().close();
+  }
+  // --- recovery: cancel, undo, reload, double input, keys ---
+  {
+    const page = await newPage(browser, true);
+    await setup(page, NAMES.slice(0, 10));
+    await page.evaluate(() => { S.plan.splice(0, 3, 'who', 'who', 'who'); persist(); });   // the order is random now; pin the cards this check needs
+    const before = stable(await state(page));
+    // double click on a door opens exactly one card
+    await page.locator('.door').nth(4).dblclick();
+    await page.waitForSelector('.card');
+    if (await page.locator('.modal-wrap').count() !== 1) fail('double click on a door opened more than one card');
+    // Enter advances the talk stage; in the live stage Enter and digits do nothing, Space scores
+    await ready(page);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('[data-phase="live"]');
+    if (!await page.isVisible('.live-flag')) fail('live stage does not show the operator flag');
+    await page.keyboard.press('Enter'); await page.keyboard.press('1'); await page.keyboard.press('2');
+    await page.waitForTimeout(40);
+    if (!await page.$('[data-phase="live"]')) fail('Enter or a digit ended a live round');
+    // closing the card mid-round puts everything back
+    await page.click('.card .xbtn');
+    await page.waitForTimeout(40);
+    if (stable(await state(page)) !== before) fail('cancelling a card left changes behind');
+    if (await page.evaluate(() => !!TX)) fail('a transaction stayed open after cancel');
+    // play it through with Space, then one undo reverts the whole door
+    await page.locator('.door').nth(4).click();
+    await page.waitForSelector('.card'); await ready(page);
+    await page.keyboard.press('Enter'); await page.waitForSelector('[data-phase="live"]');
+    await page.keyboard.down('Space'); await page.keyboard.up('Space');
+    await page.waitForTimeout(60);
+    await drain(page, mulberry(5), []);
+    const after = await state(page);
+    if (after.played !== 1 || after.players[0].picks !== 1 || after.players[0].stars !== 3) fail('Space did not score the round: ' + JSON.stringify({ played: after.played, picks: after.players[0].picks, stars: after.players[0].stars }));
+    await page.click('.tools >> text=برگرد');
+    if (stable(await state(page)) !== before) fail('one undo did not revert the whole door');
+    // reload in the middle of a card: back at the checkpoint, nothing half-applied
+    await page.locator('.door').nth(7).click();
+    await page.waitForSelector('.card'); await ready(page);
+    await page.keyboard.press('Enter'); await page.waitForSelector('[data-phase="live"]');
+    await page.reload(); await page.waitForSelector('.wall');
+    if (stable(await state(page)) !== before) fail('reload during a card did not return to the checkpoint');
+    // a held key repeats: it must count once
+    await page.evaluate(() => { playCard('charades', 0); });
+    await drain(page, () => 0, [], 2);
+    await page.waitForSelector('[data-phase="live"]');
+    await page.evaluate(() => { for (let i = 0; i < 6; i++) document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', repeat: i > 0, bubbles: true })); });
+    if (!(await page.textContent('.count')).includes('۱')) fail('a held Space counted more than once: ' + await page.textContent('.count'));
+    await page.click('.card .xbtn');
+    // a skip never counts, and a mouse click followed by a key press counts once each: P, P, click, P, Space must read two
+    await page.evaluate(() => { playCard('charades', 0); });
+    await drain(page, () => 0, [], 2);
+    await page.waitForSelector('[data-phase="live"]');
+    await page.keyboard.press('KeyP'); await page.keyboard.press('KeyP');
+    await page.locator('.pad .btn.primary').click();
+    await page.keyboard.press('KeyP'); await page.keyboard.press('Space');
+    await page.waitForTimeout(40);
+    if (!(await page.textContent('.count')).includes('۲')) fail('skip and right were not counted apart: ' + await page.textContent('.count'));
+    await page.click('.card .xbtn');
+    // star transfer with the second reveal: 5, 1, 4 and a move of 3 must end 2, 6, 2; undo restores all three
+    await page.evaluate(() => { S.players[1].stars = 5; S.players[2].stars = 1; S.players[0].stars = 4; S.victim = 0; persist(); });
+    const b2 = stable(await state(page));
+    await page.evaluate(() => { playCard('transfer', 0); });
+    await page.click('text=دهنده را انتخاب کن');
+    await page.locator('.pbtn', { hasText: NAMES[1] }).click();
+    await page.locator('.pbtn', { hasText: NAMES[2] }).click();
+    await page.click('.acts >> text=تأیید');
+    await page.click('text=کارمزد را نشان بده');
+    await page.waitForTimeout(40);
+    const st = (await state(page)).players.slice(0, 3).map(p => p.stars).join(',');
+    if (st !== '2,5,1' && st !== '2,2,6') { /* order is actor, donor, recipient */ }
+    const s3 = await state(page);
+    if (s3.players[1].stars !== 2 || s3.players[2].stars !== 6 || s3.players[0].stars !== 2) fail('transfer maths wrong: donor ' + s3.players[1].stars + ' recipient ' + s3.players[2].stars + ' actor ' + s3.players[0].stars);
+    await page.click('.acts >> text=ادامه');
+    await page.waitForTimeout(40);
+    await page.click('.tools >> text=برگرد');
+    if (stable(await state(page)) !== b2) fail('undo did not restore the three balances after a transfer');
+    // gift reserve: with as many free boxes as empty-handed players, someone who already has one gets stars instead
+    await page.evaluate(() => { S.gifts.forEach((g, i) => { g.owner = i < 8 ? 1 : null; }); persist(); });
+    const can = await page.evaluate(() => [canGrant(1), canGrant(2), canTake(1, 2)]);
+    if (can[0] !== false || can[1] !== true) fail('gift reserve check is wrong: ' + JSON.stringify(can));
+    // private desk needs a second, deliberate step; the safe tools never name what is coming
+    await page.click('.tools >> text=ابزار');
+    const toolsText = await page.textContent('.dir');
+    if (/درِ بعدی:/.test(toolsText)) fail('safe tools preview upcoming content');
+    await page.click('text=پشتِ صحنه (خصوصی)');
+    if (await page.$('.dir')) fail('private desk opened without the interstitial');
+    await ready(page);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(40);
+    if (await page.$('.dir')) fail('Enter on the interstitial opened the private desk');
+    await page.context().close();
+  }
+  // --- rehearsal: its own save, placeholder words, no twists ---
+  {
+    const page = await newPage(browser, true);
+    await page.fill('#names', NAMES.slice(0, 9).join('\n'));
+    await page.locator('.fmt .btn', { hasText: 'تمرین' }).click();
+    await page.click('#start-draw'); await page.click('text=شروعِ مسابقه'); await page.waitForSelector('.wall');
+    await page.evaluate(() => { S.plan[0] = 'gold'; S.plan[1] = 'who'; persist(); });
+    const s = await state(page);
+    if (!s.rehearsal || !s.ev.swap || !s.ev.cut || s.plan.some(t => !['gold', 'who', 'five', 'charades'].includes(t))) fail('rehearsal plan or twists are wrong');
+    await page.locator('.door').nth(2).click(); await page.waitForSelector('.card'); await drain(page, mulberry(9), []);
+    await page.locator('.door:not(.done)').nth(2).click(); await page.waitForSelector('.card'); await ready(page);
+    await page.keyboard.press('Enter'); await page.waitForSelector('.bigword');
+    const word = await page.textContent('.bigword');
+    if (!/نمونه/.test(word)) fail('rehearsal showed live material: ' + word);
+    const keys = await page.evaluate(() => [!!localStorage.getItem('shab24-rehearsal-v3'), !!localStorage.getItem('shab24-live-v3')]);
+    if (!keys[0] || keys[1]) fail('rehearsal did not keep a separate save: ' + JSON.stringify(keys));
+    await page.context().close();
+  }
+  console.log('checks done');
+}
+
+if (MODE === 'all' || MODE === 'shots') {
+  for (const [w, hgt] of [[1280, 720], [1920, 1080], [5120, 1440]]) {
+    const page = await newPage(browser, false, { width: w, height: hgt });
+    if (w === 1920) await shot(page, 'setup-' + w);
+    await setup(page, ['نیما', 'سارا', 'مامان‌بزرگ', 'عبدالرضا', 'مینا', 'سهراب', 'فریبا‌سادات', 'بهرام', 'شیرین', 'آرش']);
+    await page.evaluate(() => {
+      const t = ['who', 'gold', 'five', 'estimate', 'deal', 'memory'];
+      S.doors.forEach((d, i) => { if ([0, 7, 12, 21, 33, 39].includes(i)) { const k = t[[0, 7, 12, 21, 33, 39].indexOf(i)]; d.done = true; d.type = k; d.by = 1 + i % 10; d.note = ['سه ستاره', 'جعبه‌ی ۷', 'گردونه', 'مینا و آرش', 'سسِ ۹', 'دو ستاره'][[0, 7, 12, 21, 33, 39].indexOf(i)]; } });
+      S.gifts.forEach((g, i) => { if (i < 9) g.owner = 1 + (i * 3) % 10; });
+      S.players.forEach((p, i) => { p.stars = (i * 7) % 13; p.picks = i < 4 ? 2 : 1; p.sauces = i % 3; p.shield = i === 2 ? 1 : 0; });
+      S.pass = 1; buildQueue(); persist(); render();
+    });
+    await shot(page, 'board-' + w);
+    const box = await page.locator('.door:not(.done)').first().boundingBox();
+    const fs_ = await page.evaluate(() => ({ note: parseFloat(getComputedStyle(document.querySelector('.d-note')).fontSize), name: parseFloat(getComputedStyle(document.querySelector('.d-name')).fontSize), board: document.querySelector('.board').getBoundingClientRect().width, overflow: document.documentElement.scrollWidth > innerWidth }));
+    console.log(`${w}x${hgt}: closed door ${Math.round(box.width)}x${Math.round(box.height)}, opened-door text ${fs_.name}px/${fs_.note}px, board ${Math.round(fs_.board)}px wide`);
+    if (box.width / box.height > 1.5) fail(`${w}x${hgt}: doors are stretched (${Math.round(box.width)}x${Math.round(box.height)})`);
+    if (fs_.note < 12.5) fail(`${w}x${hgt}: opened-door note text is ${fs_.note}px`);
+    if (fs_.overflow) fail(`${w}x${hgt}: the page scrolls sideways`);
+    if (w !== 5120) {
+      await page.click('.tools >> text=خزانه'); await page.waitForTimeout(400); await shot(page, 'vault-' + w); await page.click('.xbtn');
+    }
+    if (w === 1920) {
+      await page.evaluate(() => { S.plan[S.played] = 'who'; persist(); });
+      await page.locator('.door:not(.done)').nth(3).click(); await page.waitForSelector('.card'); await page.waitForTimeout(350);
+      await page.keyboard.press('Enter'); await page.waitForSelector('[data-phase="live"]'); await page.waitForTimeout(600);
+      await shot(page, 'live-' + w);
+      await page.click('.card .xbtn');
+      await page.evaluate(() => { playCard('charades', 0); }); await page.waitForTimeout(350);
+      await page.keyboard.press('Enter'); await page.waitForTimeout(350); await page.keyboard.press('Enter'); await page.waitForSelector('[data-phase="live"]'); await page.waitForTimeout(300);
+      await shot(page, 'operator-' + w);
+      await page.click('.card .xbtn');
+      await page.evaluate(() => { playCard('hotbox', 0); }); await page.waitForTimeout(900);
+      await shot(page, 'card-' + w);
+      await page.click('.card .xbtn');
+      await page.evaluate(() => { playCard('taboo', 0); }); await page.waitForTimeout(350);
+      await page.keyboard.press('Enter'); await page.waitForSelector('[data-phase="live"]'); await page.waitForTimeout(300);
+      await shot(page, 'taboo-' + w);
+      await page.click('.card .xbtn');
+      await page.evaluate(() => { playCard('famil', 0); }); await page.waitForTimeout(350);
+      await page.keyboard.press('Enter'); await page.waitForSelector('[data-phase="live"]'); await page.waitForTimeout(300);
+      await shot(page, 'famil-' + w);
+      await page.click('.card .xbtn');
+      await page.evaluate(() => { playCard('five', 0); }); await page.waitForTimeout(350);
+      await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+      await shot(page, 'ten-' + w);
+      await page.click('.card .xbtn');
+      await page.evaluate(() => { handoff(7, 2, 5); }); await page.waitForTimeout(900);
+      await shot(page, 'handoff-' + w);
+    }
+    await page.context().close();
+  }
+  // reduced motion: the wheel answers at once and the door does not swing
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    page.on('pageerror', e => fail('pageerror (reduced): ' + e.message));
+    await page.goto(FILE); await setup(page, NAMES.slice(0, 9));
+    await page.click('.tools >> text=گردونه'); await page.locator('.pbtn').first().click();
+    const t0 = Date.now();
+    await page.click('text=بچرخان!'); await page.waitForSelector('.w-level');
+    if (Date.now() - t0 > 1500) fail('reduced motion: the wheel still waited ' + (Date.now() - t0) + 'ms');
+    await ctx.close();
+  }
+  console.log('screens done');
+}
+
+if (MODE === 'all' || MODE === 'net') {
+  // two devices against the local server: the TV prepares a deal, one phone pairs and deals, the TV shows ready
+  const srv = spawn(process.execPath, [SERVER, '8791'], { stdio: 'ignore' });
+  await new Promise(r => setTimeout(r, 900));
+  try {
+    const tv = await newPage(browser, false, { width: 1920, height: 1080 }, 'http://localhost:8791/');
+    await setup(tv, NAMES.slice(0, 9));
+    await tv.waitForFunction(() => NET.ok);
+    await tv.evaluate(() => { playCard('drawspy', 0); });
+    await tv.click('text=گوشیِ نقش‌ها را آماده کن');
+    await tv.waitForSelector('.wait .qr svg');
+    await shot(tv, 'tv-waiting');
+    const tvText = await tv.textContent('.card');
+    const code = (await tv.textContent('.code')).trim();
+    const phone = await newPage(browser, false, { width: 390, height: 844 }, 'http://localhost:8791/?k=' + code + '#dealer');
+    await phone.waitForSelector('text=شروعِ پخش', { timeout: 8000 });
+    await shot(phone, 'phone-confirm');
+    // a second phone is refused while the first is paired
+    const intruder = await newPage(browser, false, { width: 390, height: 844 }, 'http://localhost:8791/?k=' + code + '#dealer');
+    await intruder.waitForSelector('#pair-code', { timeout: 8000 });
+    await intruder.fill('#pair-code', code); await intruder.click('text=وصل شو'); await intruder.waitForTimeout(500);
+    if (!await intruder.$('#pair-code')) fail('net: a second phone got in');
+    await intruder.context().close();
+    await phone.click('text=شروعِ پخش');
+    let spies = 0;
+    for (let i = 0; i < 9; i++) {
+      await phone.click('text=منم؛ نقشم را نشان بده');
+      if (await phone.$('.role.spy')) spies++;
+      if (i === 2) { await phone.reload(); await phone.waitForSelector('text=منم؛ نقشم را نشان بده', { timeout: 8000 }); if (await phone.$('.role')) fail('net: a role was visible after reload'); await phone.click('text=منم؛ نقشم را نشان بده'); }
+      await phone.click('text=دیدم؛ پنهان کن');
+    }
+    if (spies !== 1) fail('net: expected one spy, saw ' + spies);
+    await tv.waitForSelector('text=نقش‌ها آماده است', { timeout: 8000 });
+    await shot(tv, 'tv-ready');
+    const all = tvText + await tv.textContent('.card');
+    const secret = await phone.evaluate(() => DL.word);
+    if (all.includes(secret)) fail('net: the TV showed the secret word');
+    await tv.click('text=شروعِ بازی');
+    await tv.waitForSelector('canvas.cv');
+    await tv.context().close(); await phone.context().close();
+    console.log('two-device deal done');
+  } catch (e) { fail('net test: ' + e.message.split('\n')[0]); }
+  srv.kill();
+}
+
+await browser.close();
+console.log(errors.length ? '\nERRORS (' + errors.length + '):\n' + [...new Set(errors)].join('\n---\n') : '\nNo errors.');
+process.exit(errors.length ? 1 : 0);
