@@ -49,7 +49,14 @@ const DKEY = 'shab24-draft-v2';
 const keyFor = reh => reh ? 'shab24-rehearsal-v3' : 'shab24-live-v3';
 let S = null;            // the running show
 let VIEW = 'main';       // 'main' | 'dealer'
-let DRAFT = { text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 40, minutes: 90, mix: 'short', rehearsal: false };
+/* The walls the layout can draw: doors, columns, rows. */
+const WALLS = [[12, 4, 3], [15, 5, 3], [18, 6, 3], [20, 5, 4], [24, 6, 4], [28, 7, 4], [32, 8, 4], [36, 9, 4], [40, 8, 5], [45, 9, 5], [50, 10, 5]];
+const gridOf = n => { const w = WALLS.find(x => x[0] === n); return w ? [w[1], w[2]] : [8, Math.ceil(n / 8)]; };
+/* The wall sizes itself to the table: every choice gets a door, about a quarter of the wall stays shut, and a late guest still fits. */
+const wallFor = picks => (WALLS.find(w => w[0] >= Math.max(picks + 3, Math.ceil(picks * 1.25))) || WALLS[WALLS.length - 1])[0];
+/* wall: 0 means "size it for me"; any other number is the host's own choice. */
+const wallOf = (d, players) => d.wall || wallFor(Math.max(4, players) * d.passes);
+let DRAFT = { v: 3, text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 0, minutes: 90, mix: 'short', rehearsal: false };
 const UNDO = [];
 let TX = null;           // an open card: nothing is saved or undoable piecemeal until it commits
 let LAST = null;         // the last saved state, as JSON
@@ -178,6 +185,7 @@ function parseNames(text) {
   return out;
 }
 function newGame(names, d) {
+  const wall = wallOf(d, names.length);
   const T = names.length >= 9 ? 3 : 2;
   const players = names.map((name, i) => ({ id: i + 1, name, stars: 0, sauces: 0, maxSauce: 0, shield: 0, exempt: !!d.exempt[name], tribe: 0, out: false, picks: 0, noDirect: false }));
   shuffle(players.map((_, i) => i)).forEach((pi, k) => { players[pi].tribe = k % T; });
@@ -185,7 +193,7 @@ function newGame(names, d) {
   return {
     v: 3, rehearsal: !!d.rehearsal, short: d.mix !== 'full', phase: 'tribes', players, T, sauceMax: d.sauces,
     gifts: Array.from({ length: d.gifts }, (_, i) => ({ n: i + 1, owner: null })),
-    wall: d.wall, doors: Array.from({ length: d.wall }, (_, i) => ({ n: i + 1, done: false, type: null, note: '' })),
+    wall, doors: Array.from({ length: wall }, (_, i) => ({ n: i + 1, done: false, type: null, note: '' })),
     passes: d.passes, pass: 0, queue: [], minutes: d.minutes, played: 0,
     plan: d.rehearsal ? rehearsalPlan(total) : buildPlan(names.length, d.passes, d.minutes, d.mix !== 'full').plan,
     ev: { swap: !!d.rehearsal, cut: !!d.rehearsal }, used: {}, final: null, t0: null, nextId: names.length + 1, victim: 0

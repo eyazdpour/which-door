@@ -85,3 +85,7 @@ const MIN_SHORT = { who: 2.2, charades: 5, drawspy: 8, forehead: 7 };
 const REHEARSAL = ['gold', 'who', 'five', 'gold', 'charades', 'who', 'five'];
 const SYNTH = { whoFamous: n => 'اسمِ نمونه ' + fa(n), five: n => 'سه چیزِ نمونه، شماره‌ی ' + fa(n), charades: n => 'کلمه‌ی نمونه ' + fa(n) };
 const INK = ['#c5283d', '#1d6fb8', '#1f9d6b', '#d97a00', '#7b3fb5', '#0e8f9c', '#b0336e', '#5a6b1e', '#8a4b2a', '#34495e', '#d1478f', '#2e7d32'];
+
+/* The show's name and this edition's subtitle, in one place. With no name set, the title falls back to the size of the wall. */
+const BRAND = { name: 'کدوم در؟', sub: 'مسابقه‌ی شبِ کریسمس' };
+const brandName = wall => BRAND.name || fa(wall) + ' در';

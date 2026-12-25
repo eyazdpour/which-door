@@ -1,7 +1,6 @@
 'use strict';
 /* ===== Door flow ===== */
 let OPENING = false, ACTIVE = 0;
-const GRID = { 24: [6, 4], 36: [9, 4], 40: [8, 5] };
 /* The chosen door catches the light, its knob side swings open, and only then does the card appear. A second click skips the swing. */
 function swing(n) {
   const el = document.querySelector('.door[data-n="' + n + '"]');
@@ -210,7 +209,7 @@ function showCredits() {
   const fire = by((a, b) => (b.sauces - a.sauces) || ((b.maxSauce || 0) - (a.maxSauce || 0)));
   const rich = by((a, b) => b.stars - a.stars);
   const boxes = by((a, b) => giftsOf(b.id).length - giftsOf(a.id).length);
-  dialog({ kicker: 'تیتراژِ پایانی', title: 'شبِ ' + fa(S.wall) + ' در', cls: 'event',
+  dialog({ kicker: 'تیتراژِ پایانی', title: BRAND.name || 'شبِ ' + fa(S.wall) + ' در', cls: 'event',
     body: [h('div', { class: 'credits' },
       h('div', {}, h('small', {}, 'برنده‌ی جایزه‌ی بزرگ'), h('b', {}, P(S.final.winner) ? P(S.final.winner).name : '')),
       fire.sauces ? h('div', {}, h('small', {}, 'قهرمانِ آتش'), h('b', {}, fire.name + ' · ' + fa(fire.sauces) + ' سس')) : null,
@@ -395,9 +394,9 @@ function setupView() {
   const save = () => store(DKEY, DRAFT);
   // the message is cleared the moment the roster and the format become valid
   function check(names) {
-    const picks = names.length * DRAFT.passes;
+    const picks = names.length * DRAFT.passes, wall = wallOf(DRAFT, names.length);
     const bad = names.length < 4 ? 'دستِ‌کم چهار اسم لازم است. هر اسم را در یک خط بنویس.'
-      : picks > DRAFT.wall ? fa(names.length) + ' بازیکن با ' + fa(DRAFT.passes) + ' دور یعنی ' + fa(picks) + ' انتخاب؛ این دیوار ' + fa(DRAFT.wall) + ' در دارد. دیوارِ بزرگ‌تر یا دورِ کمتر انتخاب کن.' : '';
+      : picks > wall ? fa(names.length) + ' بازیکن با ' + fa(DRAFT.passes) + ' دور یعنی ' + fa(picks) + ' انتخاب؛ ' + (DRAFT.wall ? 'این دیوار ' + fa(wall) + ' در دارد. دیوار را بزرگ‌تر کن یا روی «خودکار» بگذار.' : 'بزرگ‌ترین دیوار ' + fa(wall) + ' در دارد. دورِ کمتری انتخاب کن.') : '';
     msg.textContent = bad; startBtn.disabled = !!bad;
     return bad;
   }
@@ -405,17 +404,26 @@ function setupView() {
     const names = parseNames(DRAFT.text), n = names.length;
     setKids(chips, h('span', { class: 'sub' }, fa(n) + ' بازیکن. روی اسمِ کسی که سس نمی‌خورد بزن:'),
       ...names.map(x => h('button', { class: 'chip pick' + (DRAFT.exempt[x] ? ' on' : ''), type: 'button', 'aria-pressed': DRAFT.exempt[x] ? 'true' : 'false', onclick: () => { DRAFT.exempt[x] = !DRAFT.exempt[x]; save(); paint(); } }, x + (DRAFT.exempt[x] ? ' · بدونِ سس' : ''))));
+    // the wall sizes itself to the table; «کمتر» and «بیشتر» take it over by hand, «خودکار» hands it back
+    const wallField = players => {
+      const sizes = WALLS.map(w => w[0]), cur = wallOf(DRAFT, players), i = sizes.indexOf(cur);
+      const mv = d => { DRAFT.wall = sizes[Math.min(sizes.length - 1, Math.max(0, i + d))]; save(); paint(); };
+      return h('div', { class: 'field' }, h('span', { class: 'f-l' }, 'دیوار'), h('div', { class: 'stepper' },
+        btn('خودکار', () => { DRAFT.wall = 0; save(); paint(); }, 'sm ' + (DRAFT.wall ? 'ghost' : 'primary')),
+        btn('کمتر', () => mv(-1), 'ghost sm'), h('b', { class: 'st-val', id: 'n-wall' }, fa(cur) + ' در'), btn('بیشتر', () => mv(1), 'ghost sm')));
+    };
     const seg = (label, opts, get, set) => h('div', { class: 'field' }, h('span', { class: 'f-l' }, label), h('div', { class: 'row' }, opts.map(o => btn(o[1], () => { set(o[0]); save(); paint(); }, 'sm ' + (get() === o[0] ? 'primary' : 'ghost')))));
     setKids(fmtRow, 
       seg('هر نفر چند بار در انتخاب کند؟', [[2, 'دو بار'], [3, 'سه بار']], () => DRAFT.passes, v => { DRAFT.passes = v; }),
-      seg('دیوار', [[24, '۲۴ در'], [36, '۳۶ در'], [40, '۴۰ در']], () => DRAFT.wall, v => { DRAFT.wall = v; }),
+      wallField(n),
       seg('ضرب‌آهنگ', [['short', 'فشرده'], ['full', 'کامل']], () => DRAFT.mix, v => { DRAFT.mix = v; }),
       h('div', { class: 'field' }, h('span', { class: 'f-l' }, 'این اجرا'), h('div', { class: 'row' }, [[false, 'مسابقه‌ی اصلی'], [true, 'تمرین']].map(o => btn(o[1], () => switchSave(o[0]), 'sm ' + (!!DRAFT.rehearsal === o[0] ? 'primary' : 'ghost'))))));
     const est = n >= 4 ? buildPlan(n, DRAFT.passes, DRAFT.minutes, DRAFT.mix !== 'full', seeded(7)).est : 0;
     setKids(info, 
-      n >= 4 ? h('p', {}, fa(n) + ' بازیکن، هر کدام ' + fa(DRAFT.passes) + ' انتخاب: ' + fa(n * DRAFT.passes) + ' در از ' + fa(DRAFT.wall) + ' در باز می‌شود. ' + (n >= 9 ? 'سه' : 'دو') + ' قبیله.') : null,
+      n >= 4 ? h('p', {}, fa(n) + ' بازیکن، هر کدام ' + fa(DRAFT.passes) + ' انتخاب: ' + fa(n * DRAFT.passes) + ' در از ' + fa(wallOf(DRAFT, n)) + ' در باز می‌شود. ' + (n >= 9 ? 'سه' : 'دو') + ' قبیله.') : null,
       est ? h('p', {}, 'برآوردِ زمان: حدودِ ' + fa(est) + ' دقیقه' + (est > DRAFT.minutes + 6 ? '؛ بیشتر از ' + fa(DRAFT.minutes) + ' دقیقه‌ای که می‌خواستی. ضرب‌آهنگِ فشرده یا دو انتخاب برای هر نفر کوتاه‌ترش می‌کند.' : '.')) : null,
       DRAFT.rehearsal ? h('p', { class: 'reh' }, 'تمرین: کلمه‌ها و اسم‌ها نمونه‌اند، هیچ غافلگیری‌ای لو نمی‌رود و ذخیره‌اش از مسابقه‌ی اصلی جداست.') : null);
+    heroName.textContent = brandName(wallOf(DRAFT, n));
     check(names);
   }
   const ta = h('textarea', { id: 'names', rows: 7, placeholder: 'هر خط یک اسم', 'aria-label': 'اسمِ بازیکن‌ها، هر خط یک اسم', oninput: e => { DRAFT.text = e.target.value; save(); paint(); } });
@@ -425,10 +433,11 @@ function setupView() {
     const mv = d => { DRAFT[key] = Math.min(max, Math.max(min, DRAFT[key] + d)); out.textContent = fa(DRAFT[key]); save(); paint(); };
     return h('div', { class: 'field' }, h('span', { class: 'f-l' }, label), h('div', { class: 'stepper' }, btn('کمتر', () => mv(-by), 'ghost sm'), out, btn('بیشتر', () => mv(by), 'ghost sm')));
   };
+  const heroName = h('b', {});
   paint();
   return h('div', { class: 'page setup' },
     DRAFT.rehearsal ? h('div', { class: 'ribbon' }, 'تمرین') : null,
-    h('header', { class: 'hero' }, h('h1', {}, h('b', {}, fa(DRAFT.wall) + ' در'), h('span', {}, 'مسابقه‌ی شبِ کریسمس')), h('p', {}, 'پشتِ هر در یک غافلگیری است. فقط یک نفر جایزه‌ی بزرگ را می‌برد.')),
+    h('header', { class: 'hero' }, h('h1', {}, heroName, h('span', {}, BRAND.sub)), h('p', {}, 'پشتِ هر در یک غافلگیری است. فقط یک نفر جایزه‌ی بزرگ را می‌برد.')),
     h('div', { class: 'cols' },
       h('section', { class: 'panel' }, h('h2', {}, 'بازیکن‌ها'), h('p', { class: 'sub' }, 'اسم‌ها را به ترتیبی که دورِ اتاق نشسته‌اند بنویس؛ هر خط یک اسم. نوبت‌ها به همین ترتیب می‌چرخد.'), ta, chips),
       h('section', { class: 'panel' }, h('h2', {}, 'برنامه'), fmtRow,
@@ -458,7 +467,7 @@ function boardView() {
     : S.phase === 'final' ? [h('small', {}, 'فینال'), h('b', {}, 'جایزه‌ی بزرگ')]
       : tp ? [h('small', {}, 'نوبتِ'), h('b', {}, tp.name), h('span', {}, 'یک در انتخاب کن')] : [h('b', {}, 'پایانِ دور')];
   const top = h('header', { class: 'top' },
-    h('div', { class: 'brand' }, h('b', {}, fa(S.wall) + ' در'), h('span', {}, 'مسابقه‌ی شبِ کریسمس')),
+    h('div', { class: 'brand' }, h('b', {}, brandName(S.wall)), h('span', {}, BRAND.sub)),
     h('div', { class: 'cue', id: 'host-cue', 'aria-live': 'polite' }, cue),
     h('div', { class: 'meta' },
       playing ? h('span', { class: 'chip' }, 'دورِ ' + fa(S.pass + 1) + ' از ' + fa(S.passes)) : null,
@@ -468,7 +477,7 @@ function boardView() {
       !STORE_OK ? h('span', { class: 'chip bad' }, 'ذخیره نمی‌شود') : null),
     h('nav', { class: 'tools', 'aria-label': 'ابزار' }, tool('گردونه', freeWheel), tool('خزانه', openVault), tool('برگرد', undo), tool('ابزار', openTools)));
   const lights = h('div', { class: 'lights', 'aria-hidden': 'true' }, Array.from({ length: 34 }, (_, i) => h('i', { style: { animationDelay: (i * 0.13).toFixed(2) + 's' } })));
-  const g = GRID[S.wall] || [8, Math.ceil(S.wall / 8)];
+  const g = gridOf(S.wall);
   const wall = h('div', { class: 'wall' + (ACTIVE ? ' choosing' : ''), style: { '--cols': g[0], '--rows': g[1] } }, S.doors.map(d => {
     const t = d.done && TYPES[d.type], row = Math.floor((d.n - 1) / g[0]);
     return h('button', { class: 'door' + (d.done ? ' done' : '') + ((d.n + (g[0] % 2 ? 0 : row)) % 2 ? ' red' : ' green') + (d.n === ACTIVE ? ' picked opening' : ''), type: 'button', 'data-n': d.n,
@@ -683,7 +692,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && VIE
 function render() {
   const app = document.getElementById('app');
   setKids(app, VIEW === 'dealer' ? dealerView() : !S ? setupView() : S.phase === 'tribes' ? tribesView() : boardView());
-  document.title = 'مسابقه‌ی ' + fa(S ? S.wall : DRAFT.wall) + ' در';
+  document.title = BRAND.name ? BRAND.name + ' · ' + BRAND.sub : 'مسابقه‌ی ' + fa(S ? S.wall : wallOf(DRAFT, parseNames(DRAFT.text).length)) + ' در';
   document.body.classList.toggle('on-board', VIEW !== 'dealer' && !!S && S.phase !== 'tribes');
   document.body.classList.toggle('is-dealer', VIEW === 'dealer');
   decorate();
@@ -712,8 +721,13 @@ document.addEventListener('click', e => { const b = e.target && e.target.closest
 function start(d) {
   d = d || {};
   const dr = d.DRAFT || fetchStore(DKEY) || fetchStore('shab24-draft-v1');
-  if (dr && typeof dr.text === 'string') DRAFT = Object.assign(DRAFT, dr, { exempt: dr.exempt || {} });
-  if (![24, 36, 40].includes(DRAFT.wall)) DRAFT.wall = 40;
+  if (dr && typeof dr.text === 'string') {
+    DRAFT = Object.assign(DRAFT, dr, { exempt: dr.exempt || {} });
+    // drafts saved before the wall sized itself carry a fixed number that nobody chose: start those on «خودکار»
+    if (dr.v !== 3) DRAFT.wall = 0;
+  }
+  if (DRAFT.wall && !WALLS.some(w => w[0] === DRAFT.wall)) DRAFT.wall = 0;
+  DRAFT.v = 3;
   const saved = d.S || fetchStore(keyFor(DRAFT.rehearsal));
   if (saved && saved.v === 3 && Array.isArray(saved.players) && saved.players.length) { S = saved; LAST = JSON.stringify(S); }
   STORE_OK = store('shab24-probe', 1) && fetchStore('shab24-probe') === 1;

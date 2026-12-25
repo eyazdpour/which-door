@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مسابقه‌ی ۲۴ در</title>
+<title>کدوم در؟</title>
 <meta name="claude:search" content="A Persian (Farsi) Christmas Eve family game show to run on a TV. Players take turns, in complete rounds, opening numbered advent calendar doors that hide party games, wrapped gift prizes, hot sauce penalties and surprises, with tribes, a spinning sauce wheel, a vault of numbered gift parcels and a final hot seat round for a grand prize. Includes operator controls with keyboard keys for timed rounds, a role dealer for a phone, a shared drawing canvas and a rehearsal mode. Midnight blue stage with red and green doors, gold lettering, string lights and snow. Also a party game board, بازی خانوادگی, مسابقه شب کریسمس.">
 <style>
 @font-face{font-family:"Vazirmatn";src:url(data:font/woff2;base64,@@VAZIR@@) format("woff2");font-weight:100 900;font-display:swap}
@@ -116,6 +116,7 @@ kbd{font-family:var(--body);font-size:.72em;font-weight:800;padding:.05rem .5rem
 .banner{display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;padding:.5rem 1rem;margin-top:.4rem;border-radius:.9rem;background:rgba(143,211,255,.14);border:.12rem solid var(--ice);font-weight:800;font-size:1.15rem}
 .stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(16rem,25%,24rem);gap:1rem;padding-top:.5rem}
 .wall{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:.6rem;min-height:0}
+.wall .door{justify-self:center;width:auto;height:100%;max-width:100%;aspect-ratio:1/1.02;container-type:inline-size}
 /* a door: an arched recess with a lacquered leaf hung on two brass hinges, the knob on the far side */
 .door{position:relative;border-radius:46% 46% .6rem .6rem/30% 30% .6rem .6rem;border:.2rem solid var(--brass);background:radial-gradient(90% 70% at 50% 40%,#1b3052,#060d19);min-height:4.6rem;box-shadow:0 .45rem .9rem rgba(0,0,0,.45);perspective:60rem;overflow:hidden;transition:transform .18s,box-shadow .18s,opacity .18s,filter .18s}
 .leaf{position:absolute;inset:0;border-radius:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:8%;transform-origin:0 50%;transition:transform .62s cubic-bezier(.3,.05,.2,1);box-shadow:inset -.5rem -.6rem 1rem rgba(0,0,0,.28),inset .3rem .3rem .6rem rgba(255,255,255,.14)}

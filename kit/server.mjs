@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 24 Doors: local launcher. Serves the game from this folder on this laptop and on the home Wi-Fi.
+// Which Door?: local launcher. Serves the game from this folder on this laptop and on the home Wi-Fi.
 // Nothing leaves the house: no internet, no accounts, no port forwarding. Stop it with Ctrl+C.
 //
 //   node server.mjs            (port 8000, or the next free one)
@@ -132,7 +132,7 @@ function listen(port, triesLeft) {
   });
   server.listen(port, '0.0.0.0', async () => {
     const p = server.address().port, lan = await lanAddresses();
-    console.log('\n  24 Doors is running. Keep this window open; press Ctrl+C to stop.\n');
+    console.log('\n  Which Door? is running. Keep this window open; press Ctrl+C to stop.\n');
     console.log('  On this laptop (the screen you mirror to the TV):');
     console.log('      http://localhost:' + p + '/\n');
     if (lan.length) {

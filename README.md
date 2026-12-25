@@ -1,6 +1,6 @@
 <div align="center">
 
-# 24 Doors · ۲۴ در
+# Which Door? · کدوم در؟
 
 **A game-show night for your living room, in Persian.**
 
@@ -8,7 +8,7 @@ A wall of numbered doors on the TV. Behind each one: a party game, a wrapped gif
 
 [فارسی](README.fa.md) · [Quick start](#quick-start) · [How a night runs](#how-a-night-runs) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-[![build](https://github.com/eyazdpour/24-doors/actions/workflows/ci.yml/badge.svg)](https://github.com/eyazdpour/24-doors/actions/workflows/ci.yml)
+[![build](https://github.com/eyazdpour/which-door/actions/workflows/ci.yml/badge.svg)](https://github.com/eyazdpour/which-door/actions/workflows/ci.yml)
 ![licence: MIT](https://img.shields.io/badge/licence-MIT-2ea44f)
 ![dependencies: none](https://img.shields.io/badge/dependencies-none-2ea44f)
 
@@ -18,9 +18,9 @@ A wall of numbered doors on the TV. Behind each one: a party game, a wrapped gif
 
 ## What it is
 
-24 Doors turns a family gathering into a TV game show. One laptop, mirrored to the TV, shows a wall of numbered doors. Players take turns choosing a door, and what is behind it is drawn fresh for every show from about forty formats: quick solo challenges, team rounds, secret-role games dealt on a phone, gifts that change hands, and hot sauce for the unlucky. Stars decide who reaches the final, and one person takes the grand prize.
+Which Door? («کدوم در؟», *kodoom dar*) turns a family gathering into a TV game show. One laptop, mirrored to the TV, shows a wall of numbered doors. Players take turns choosing a door, and what is behind it is drawn fresh for every show from about forty formats: quick solo challenges, team rounds, secret-role games dealt on a phone, gifts that change hands, and hot sauce for the unlucky. Stars decide who reaches the final, and one person takes the grand prize.
 
-Everything on screen is in Persian and reads right to left. It was written for a Christmas Eve gathering in 2026 and first played that night by a table of ten.
+Everything on screen is in Persian and reads right to left. The name is the question the host asks on every turn. The game was written for a Christmas Eve gathering in 2026 and first played that night by a table of ten.
 
 - **It runs on your laptop.** The game is one HTML file. There are no accounts, nothing is sent anywhere, and it works without internet.
 - **Everyone gets the same chances.** Each player chooses the same number of doors, in complete rounds. Late guests catch up.
@@ -61,7 +61,7 @@ Hot sauce is always optional: anyone can be marked «بدونِ سس» on the fi
 ## How a night runs
 
 1. **Names and tribes.** Players are drawn into tribes by lot: two tribes for four to eight players, three for nine or more.
-2. **Rounds of doors.** In each round every player chooses one door. A show has two or three rounds on a wall of 24, 36 or 40 doors, so some doors stay shut for ever.
+2. **Rounds of doors.** In each round every player chooses one door. A show has two or three rounds. The wall sizes itself to the table, from 12 to 50 doors, so that about a quarter of them stay shut for ever.
 3. **Behind a door.** A solo challenge, a duel, a tribe round, a whole-room game, a gift from the vault, a meeting with the sauce wheel, or a card that turns the standings upside down.
 4. **Between rounds.** The show interrupts itself. Twice.
 5. **The final.** The leaders, and one player the others bring back, face a last challenge for the grand prize. Then the stars are spent at an auction for the gifts that are left.
@@ -91,7 +91,7 @@ All on the first screen:
 | Setting | Choices |
 |---|---|
 | Choices per player | Two or three |
-| Wall | 24, 36 or 40 doors |
+| Wall | «خودکار» sizes it to the players and choices; or set it by hand, from 12 to 50 doors |
 | Pace | «فشرده» keeps close to your time; «کامل» lets long rounds run in full |
 | Time, sauces, gifts | 45 to 180 minutes, 3 to 15 sauces, 0 to 40 gifts |
 | «تمرین» | A rehearsal with placeholder words, its own save and no surprises |
@@ -130,8 +130,10 @@ npm test
 The first night produced a clear list. In short:
 
 - **A host that keeps up**: a text-and-functions interface so an AI host never has to read the page.
-- **Clearer and fairer**: an opening briefing, a worked example on every card, penalties that count below zero, secret roles nobody can peek at, a standings spotlight after every round, and a stakes setting.
-- **Themes, content packs and languages**: New Year's Eve, Nowruz, Yalda and birthdays first; then content and wording for other cultures.
+- **Clearer and fairer**: an opening briefing, a worked example on every card, penalties that count below zero, a standings spotlight after every round, and a stakes setting.
+- **Themes for the next occasions**: New Year's Eve, Nowruz, Yalda and birthdays.
+- **Everyone's phone**: join by QR code, get your secret role on your own screen, and draw on your phone while the TV shows the picture.
+- **Content packs and languages**: questions, wording and customs for other cultures, in files anyone can edit.
 
 Details are in [ROADMAP.md](ROADMAP.md). Ideas and pull requests are welcome.
 
@@ -141,6 +143,6 @@ The game keeps its state in your browser's local storage and nowhere else. The l
 
 ## Credits and licence
 
-24 Doors is released under the [MIT licence](LICENSE).
+Which Door? is released under the [MIT licence](LICENSE).
 
 It includes the typefaces [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and [Lalezar](https://github.com/BornaIz/Lalezar), both under the SIL Open Font License 1.1, and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase under the MIT licence. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

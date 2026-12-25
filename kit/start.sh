@@ -1,5 +1,5 @@
 #!/bin/sh
-# 24 Doors: start the game on this laptop and on the home Wi-Fi (macOS and Linux).
+# Which Door?: start the game on this laptop and on the home Wi-Fi (macOS and Linux).
 cd "$(dirname "$0")" || exit 1
 if ! command -v node >/dev/null 2>&1; then
   echo "Node.js was not found. Install it from nodejs.org, or open index.html directly (the phone link will not be available)."

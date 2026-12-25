@@ -9,8 +9,8 @@ If you plan to play the game as a guest, note that the source and the host's pla
 You need [Node.js](https://nodejs.org) 18 or newer. Building and running need no packages.
 
 ```
-git clone https://github.com/eyazdpour/24-doors
-cd 24-doors
+git clone https://github.com/eyazdpour/which-door
+cd which-door
 node build.mjs          # builds kit/index.html from src/
 node kit/server.mjs     # http://localhost:8000/
 ```
@@ -22,6 +22,7 @@ npm install
 npx playwright install chromium
 npm test                          # everything, about ten minutes
 node test/run.mjs checks          # one part: checks, types, shows, shots or net
+node test/run.mjs docs            # rewrite the pictures in the README
 ```
 
 Set `CHROME` to use a browser that is already installed. The tests have been run on Linux only.

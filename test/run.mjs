@@ -1,6 +1,7 @@
 // Verification for the three-pass show: autopilot shows, every card, recovery, input guards, layouts and the two-device dealer.
 // Paths are found from this file. Environment: PLAYWRIGHT (module path, if it is not installed beside this folder),
 // CHROME (a browser to use instead of Playwright's own), CHROME_NO_SANDBOX=1 (containers), GAME_PAGE, GAME_SERVER.
+// Parts: checks, types, shows, shots, net; `docs` rewrites the pictures in the README and is not part of a full run.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -17,8 +18,8 @@ const MODE = process.argv[2] || 'all';
 const errors = [];
 const fail = m => { errors.push(m); console.log('  FAIL ' + m); };
 
-async function newPage(browser, fast, viewport, url) {
-  const ctx = await browser.newContext({ viewport: viewport || { width: 1920, height: 1080 } });
+async function newPage(browser, fast, viewport, url, scale) {
+  const ctx = await browser.newContext({ viewport: viewport || { width: 1920, height: 1080 }, deviceScaleFactor: scale || 1 });
   const page = await ctx.newPage();
   page.on('pageerror', e => fail('pageerror: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
   page.on('console', m => { if (m.type() === 'error' && !/api\/info|ERR_FILE_NOT_FOUND|Failed to load resource/.test(m.text())) fail('console: ' + m.text()); });
@@ -39,12 +40,24 @@ async function setup(page, names, opts) {
   await page.locator('.chip.pick', { hasText: 'مامان‌بزرگ' }).click();
   if (opts.passes === 2) await page.click('text=دو بار');
   if (opts.full) await page.locator('.fmt .btn', { hasText: 'کامل' }).click();
-  if (opts.wall) await page.locator('.fmt .btn', { hasText: opts.wall }).click();
+  if (opts.wall) for (let i = 0; i < 12; i++) {       // the wall sizes itself; step it by hand to the size this run wants
+    const cur = await page.evaluate(() => wallOf(DRAFT, parseNames(DRAFT.text).length));
+    if (cur === opts.wall) break;
+    await page.locator('.field:has(#n-wall) .btn', { hasText: cur < opts.wall ? 'بیشتر' : 'کمتر' }).click();
+  }
   await page.click('#start-draw');
   await page.waitForSelector('.tribes-view');
   await page.click('text=شروعِ مسابقه');
   await page.waitForSelector('.wall');
 }
+// a show in the middle of its second round: a few doors open, stars, sauces and gifts already won
+const midShow = page => page.evaluate(() => {
+  const t = ['who', 'gold', 'five', 'estimate', 'deal', 'memory'];
+  S.doors.forEach((d, i) => { if ([0, 7, 12, 21, 33, 39].includes(i)) { const k = t[[0, 7, 12, 21, 33, 39].indexOf(i)]; d.done = true; d.type = k; d.by = 1 + i % 10; d.note = ['سه ستاره', 'جعبه‌ی ۷', 'گردونه', 'مینا و آرش', 'سسِ ۹', 'دو ستاره'][[0, 7, 12, 21, 33, 39].indexOf(i)]; } });
+  S.gifts.forEach((g, i) => { if (i < 9) g.owner = 1 + (i * 3) % 10; });
+  S.players.forEach((p, i) => { p.stars = (i * 7) % 13; p.picks = i < 4 ? 2 : 1; p.sauces = i % 3; p.shield = i === 2 ? 1 : 0; });
+  S.pass = 1; buildQueue(); persist(); render();
+});
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 // One autopilot step on the top modal. Returns what it did, or null when no modal is open.
@@ -153,7 +166,7 @@ if (MODE === 'all' || MODE === 'shows') {
   await playShow(browser, 5, NAMES.slice(0, 10), { late: true, decline: true });
   await playShow(browser, 6, NAMES.slice(0, 9), { passes: 2 });
   await playShow(browser, 7, NAMES.slice(0, 12));
-  await playShow(browser, 8, NAMES.slice(0, 5), { wall: '۲۴ در' });
+  await playShow(browser, 8, NAMES.slice(0, 5), { wall: 24 });
 }
 
 if (MODE === 'all' || MODE === 'types') {
@@ -191,8 +204,36 @@ if (MODE === 'all' || MODE === 'checks') {
     if (!(await page.textContent('.facts')).includes('دو قبیله')) fail('setup: eight players should show two tribes');
     await page.fill('#names', NAMES.slice(0, 9).join('\n'));
     if (!(await page.textContent('.facts')).includes('سه قبیله')) fail('setup: nine players should show three tribes');
+    // the wall sizes itself to the table, can be stepped by hand, and hands back to «خودکار»
+    const walls = await page.evaluate(() => [8, 15, 24, 27, 30, 33, 39, 48].map(p => wallFor(p)));
+    if (walls.join() !== '12,20,32,36,40,45,50,50') fail('wall sizes for 8..48 choices: ' + walls);
+    const wallNow = () => page.evaluate(() => [wallOf(DRAFT, parseNames(DRAFT.text).length), DRAFT.wall, document.getElementById('n-wall').textContent]);
+    let wv = await wallNow();
+    if (wv[0] !== 36 || wv[1] !== 0 || !wv[2].includes('۳۶')) fail('nine players at three choices should size the wall to 36: ' + wv);
+    await page.locator('.field:has(#n-wall) .btn', { hasText: 'بیشتر' }).click(); wv = await wallNow();
+    if (wv[0] !== 40 || wv[1] !== 40) fail('stepping the wall up by hand: ' + wv);
+    await page.locator('.field:has(#n-wall) .btn', { hasText: 'خودکار' }).click(); wv = await wallNow();
+    if (wv[0] !== 36 || wv[1] !== 0) fail('handing the wall back to automatic: ' + wv);
+    for (let i = 0; i < 12; i++) await page.locator('.field:has(#n-wall) .btn', { hasText: 'کمتر' }).click();
+    if (!await page.isDisabled('#start-draw') || !(await page.textContent('.warn')).includes('دیوار')) fail('a wall smaller than the choices must block the start');
+    await page.locator('.field:has(#n-wall) .btn', { hasText: 'خودکار' }).click();
+    await page.fill('#names', Array.from({ length: 17 }, (_, i) => 'بازیکن ' + (i + 1)).join('\n'));
+    if (!await page.isDisabled('#start-draw')) fail('seventeen players at three choices need 51 doors and must be refused');
+    await page.click('text=دو بار');
+    if (await page.isDisabled('#start-draw')) fail('seventeen players at two choices should fit');
+    await page.click('text=سه بار');
+    await page.fill('#names', NAMES.slice(0, 9).join('\n'));
     const text = await page.textContent('.setup');
     for (const w of ['تبعید', 'شورای حذف', 'جاسوس', 'کیستم', 'پنجم', 'یازدهم', 'حراج']) if (text.includes(w)) fail('setup screen spoils: ' + w);
+    // a draft saved by the first night's build carries a fixed wall nobody chose: it comes back on «خودکار». A wall set by hand in this build is kept.
+    await page.evaluate(() => store(DKEY, { text: 'الف\nب\nپ\nت\nث', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 40, minutes: 90, mix: 'short', rehearsal: false }));
+    await page.reload(); await page.waitForSelector('#names');
+    wv = await wallNow();
+    if (wv[0] !== 20 || wv[1] !== 0) fail('a draft from the first build should come back with an automatic wall: ' + wv);
+    await page.locator('.field:has(#n-wall) .btn', { hasText: 'بیشتر' }).click();
+    await page.reload(); await page.waitForSelector('#names');
+    wv = await wallNow();
+    if (wv[0] !== 24 || wv[1] !== 24) fail('a wall set by hand should survive a reload: ' + wv);
     await page.context().close();
   }
   // --- recovery: cancel, undo, reload, double input, keys ---
@@ -312,13 +353,7 @@ if (MODE === 'all' || MODE === 'shots') {
     const page = await newPage(browser, false, { width: w, height: hgt });
     if (w === 1920) await shot(page, 'setup-' + w);
     await setup(page, ['نیما', 'سارا', 'مامان‌بزرگ', 'عبدالرضا', 'مینا', 'سهراب', 'فریبا‌سادات', 'بهرام', 'شیرین', 'آرش']);
-    await page.evaluate(() => {
-      const t = ['who', 'gold', 'five', 'estimate', 'deal', 'memory'];
-      S.doors.forEach((d, i) => { if ([0, 7, 12, 21, 33, 39].includes(i)) { const k = t[[0, 7, 12, 21, 33, 39].indexOf(i)]; d.done = true; d.type = k; d.by = 1 + i % 10; d.note = ['سه ستاره', 'جعبه‌ی ۷', 'گردونه', 'مینا و آرش', 'سسِ ۹', 'دو ستاره'][[0, 7, 12, 21, 33, 39].indexOf(i)]; } });
-      S.gifts.forEach((g, i) => { if (i < 9) g.owner = 1 + (i * 3) % 10; });
-      S.players.forEach((p, i) => { p.stars = (i * 7) % 13; p.picks = i < 4 ? 2 : 1; p.sauces = i % 3; p.shield = i === 2 ? 1 : 0; });
-      S.pass = 1; buildQueue(); persist(); render();
-    });
+    await midShow(page);
     await shot(page, 'board-' + w);
     const box = await page.locator('.door:not(.done)').first().boundingBox();
     const fs_ = await page.evaluate(() => ({ note: parseFloat(getComputedStyle(document.querySelector('.d-note')).fontSize), name: parseFloat(getComputedStyle(document.querySelector('.d-name')).fontSize), board: document.querySelector('.board').getBoundingClientRect().width, overflow: document.documentElement.scrollWidth > innerWidth }));
@@ -330,6 +365,23 @@ if (MODE === 'all' || MODE === 'shots') {
       await page.click('.tools >> text=خزانه'); await page.waitForTimeout(400); await shot(page, 'vault-' + w); await page.click('.xbtn');
     }
     if (w === 1920) {
+      for (const size of await page.evaluate(() => WALLS.map(x => x[0]))) {
+        const m = await page.evaluate(n => {
+          S.wall = n; S.doors = Array.from({ length: n }, (_, i) => ({ n: i + 1, done: i % 9 === 4, type: i % 9 === 4 ? 'estimate' : null, note: i % 9 === 4 ? 'دو ستاره' : '' })); render();
+          const d = [...document.querySelectorAll('.door')], closed = d.find(x => !x.classList.contains('done')).getBoundingClientRect(), wall = document.querySelector('.wall').getBoundingClientRect();
+          const num = d.find(x => !x.classList.contains('done')).querySelector('.d-num'), nb = num.getBoundingClientRect();
+          const spill = d.some(x => { const r = x.getBoundingClientRect(); return r.right > wall.right + 1 || r.left < wall.left - 1 || r.bottom > wall.bottom + 1; });
+          const cut = [...document.querySelectorAll('.door.done .recess')].some(r => r.scrollHeight > r.clientHeight + 2);
+          return { count: d.length, w: Math.round(closed.width), h: Math.round(closed.height), num: Math.round(nb.width), spill, cut, side: document.documentElement.scrollWidth > innerWidth };
+        }, size);
+        console.log(`  wall of ${size}: door ${m.w}x${m.h}, number ${m.num}px wide`);
+        if (m.count !== size || m.spill || m.side) fail(`wall of ${size}: ${JSON.stringify(m)}`);
+        if (m.w / m.h > 1.1 || m.h / m.w > 1.9) fail(`wall of ${size}: door shape ${m.w}x${m.h}`);
+        if (m.num > m.w * 0.62) fail(`wall of ${size}: the number (${m.num}px) crowds a ${m.w}px door`);
+        if (m.cut) fail(`wall of ${size}: an opened door cuts off its text`);
+        if (size === 12 || size === 50) await shot(page, 'wall-' + size);
+      }
+      await page.evaluate(() => { S.wall = 40; S.doors = Array.from({ length: 40 }, (_, i) => ({ n: i + 1, done: false, type: null, note: '' })); persist(); render(); });
       await page.evaluate(() => { S.plan[S.played] = 'who'; persist(); });
       await page.locator('.door:not(.done)').nth(3).click(); await page.waitForSelector('.card'); await page.waitForTimeout(350);
       await page.keyboard.press('Enter'); await page.waitForSelector('[data-phase="live"]'); await page.waitForTimeout(600);
@@ -372,6 +424,49 @@ if (MODE === 'all' || MODE === 'shots') {
     await ctx.close();
   }
   console.log('screens done');
+}
+
+if (MODE === 'docs') {
+  // The pictures in the README, taken from a TV-sized layout and written 1600 pixels wide. Run: node test/run.mjs docs
+  const OUT = path.join(HERE, '..', 'docs', 'screenshots');
+  const pic = (page, name) => page.screenshot({ path: path.join(OUT, name + '.jpg'), type: 'jpeg', quality: 86 });
+  const TV = { width: 1920, height: 1080 }, cast = NAMES.slice(0, 10);
+  try {
+    let page = await newPage(browser, false, TV, null, 1600 / 1920);
+    await page.fill('#names', cast.join('\n'));
+    await page.locator('.chip.pick', { hasText: 'مامان‌بزرگ' }).click();
+    await page.evaluate(() => { const ta = document.getElementById('names'); ta.scrollTop = 0; ta.blur(); });
+    await page.waitForTimeout(500); await pic(page, 'first-screen');
+    await page.click('#start-draw'); await page.waitForSelector('.tribes-view');
+    await page.waitForTimeout(500); await pic(page, 'tribes');
+    await page.click('text=شروعِ مسابقه'); await page.waitForSelector('.wall');
+    await midShow(page); await page.waitForTimeout(500); await pic(page, 'board');
+    await page.evaluate(() => { playCard('hotbox', 0); }); await page.waitForTimeout(900); await pic(page, 'card');
+    await page.click('.card .xbtn');
+    await page.evaluate(() => { handoff(7, 2, 5); }); await page.waitForTimeout(900); await pic(page, 'gift-handoff');
+    await page.context().close();
+
+    page = await newPage(browser, false, { width: 5120, height: 1440 }, null, 2400 / 5120);
+    await setup(page, cast); await midShow(page); await page.waitForTimeout(500); await pic(page, 'board-ultrawide');
+    await page.context().close();
+
+    // the pairing screen needs the launcher; the address it shows is replaced by one reserved for documentation
+    const srv = spawn(process.execPath, [SERVER, '8791'], { stdio: 'ignore' });
+    await new Promise(r => setTimeout(r, 900));
+    try {
+      const ctx = await browser.newContext({ viewport: TV, deviceScaleFactor: 1600 / 1920 });
+      const tv = await ctx.newPage();
+      await tv.route('**/api/info', r => r.fulfill({ json: { app: 'doors', lan: ['http://192.0.2.10:8000'] } }));
+      await tv.goto('http://localhost:8791/'); await tv.waitForSelector('#names');
+      await setup(tv, cast.slice(0, 9));
+      await tv.waitForFunction(() => NET.ok);
+      await tv.evaluate(() => { playCard('drawspy', 0); });
+      await tv.click('text=گوشیِ نقش‌ها را آماده کن'); await tv.waitForSelector('.wait .qr svg');
+      await tv.waitForTimeout(500); await pic(tv, 'phone-pairing');
+      await ctx.close();
+    } finally { srv.kill(); }
+    console.log('README pictures written to docs/screenshots');
+  } catch (e) { fail('docs: ' + e.message.split('\n')[0]); }
 }
 
 if (MODE === 'all' || MODE === 'net') {

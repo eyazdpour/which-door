@@ -54,6 +54,7 @@ body.on-board .scenery,body.is-dealer .scenery{display:none}
 .door.green .d-wreath{--w1:#ffffff;--w2:#c9dcf0;--w3:#eaf3fb;--b:#ef5a70}
 .d-num{z-index:1;font-size:clamp(1.3rem,min(2.75vw,5.2vh),4.3rem);color:#fff1c9;text-shadow:0 .14rem 0 rgba(0,0,0,.5),0 0 .7rem rgba(0,0,0,.35)}
 .d-knob{z-index:1;right:4.5%}
+@supports (font-size:1cqw){.d-num{font-size:clamp(1.1rem,32cqw,7rem)}}
 .door:not(.done):not(.picked):hover .leaf{animation:knock .45s ease}
 @keyframes knock{30%{transform:rotateY(-10deg)}65%{transform:rotateY(-3deg)}}
 .door.picked{transform:translateY(-.3rem) scale(1.05);z-index:4}

@@ -67,7 +67,7 @@ To start again from zero: **«ابزار»**, then **«بازیِ جدید از 
 
 - **Names**: one per line, in seating order. Click a name's chip for anyone who does not eat hot sauce.
 - **How many choices each**: two or three. Everyone always gets the same number.
-- **Wall**: 24, 36 or 40 doors. The page tells you if the wall is too small for the table.
+- **Wall**: on «خودکار» it sizes itself to the table, from 12 to 50 doors, so that every choice has a door and about a quarter stay shut. «کمتر» and «بیشتر» set it by hand; the page tells you if your wall is too small.
 - **Pace**: «فشرده» keeps the evening close to your time; «کامل» lets the longer rounds run in full.
 - **Minutes**: how long you have. The page shows its own estimate for the table and the pace you chose.
 

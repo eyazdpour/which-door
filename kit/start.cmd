@@ -1,5 +1,5 @@
 @echo off
-rem 24 Doors: double-click to start the game on this laptop and on the home Wi-Fi.
+rem Which Door: double-click to start the game on this laptop and on the home Wi-Fi.
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (

@@ -6,7 +6,7 @@ The game's voice host has its own playbook in `kit/AGENTS.md`. That file is a sc
 
 - **Build**: `node build.mjs` writes `kit/index.html`. Rebuild and commit it with every change to `src/`; the build check fails otherwise.
 - **Run**: `node kit/server.mjs`, then open `http://localhost:8000/`.
-- **Test**: `node test/run.mjs checks`. Other parts are `types` (plays every game three times), `shows`, `shots` and `net`.
+- **Test**: `node test/run.mjs checks`. Other parts are `types` (plays every game three times), `shows`, `shots` and `net`. `node test/run.mjs docs` rewrites the pictures in the README; run it when the look or the wording of a pictured screen changes.
 - **Language**: the interface is Persian, right to left. New text should be natural spoken Persian. Pass numbers through `fa()` so digits are Persian.
 - **State**: change it through `mutate(...)` or the helpers in `src/core.js`, so that undo and cancel keep working.
 - **Spoilers**: the source and `kit/AGENTS.md` contain every surprise of the game. If the person you are working for also plays, do not recite upcoming games, answers or twists to them.

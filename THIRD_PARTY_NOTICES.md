@@ -1,6 +1,6 @@
 # Third-party notices
 
-24 Doors is released under the MIT licence (see `LICENSE`). The game page, `kit/index.html`, has the following works built into it. Each keeps its own licence.
+Which Door? is released under the MIT licence (see `LICENSE`). The game page, `kit/index.html`, has the following works built into it. Each keeps its own licence.
 
 | Work | Used for | Licence | Where |
 |---|---|---|---|
