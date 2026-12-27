@@ -171,6 +171,7 @@ kbd{font-family:var(--body);font-size:.72em;font-weight:800;padding:.05rem .5rem
 .no-cues .say{display:none}
 .example{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.8rem;align-items:baseline;text-align:start;padding:.6rem .9rem;border-radius:.7rem;background:rgba(143,211,255,.09);box-shadow:inset 0 0 0 .08rem rgba(143,211,255,.28);font-size:1.08rem}
 .example[hidden]{display:none}
+.rules li.stake{color:var(--gold)}
 .example>b{font-family:var(--display);font-weight:400;font-size:1.15rem;color:var(--ice)}
 .ex-row{justify-content:flex-start}
 .brief .rules{text-align:start;font-size:1.3rem;gap:.6rem;max-width:56rem;margin-inline:auto}
@@ -2832,6 +2833,7 @@ const CENTRE = ['charades', 'drawspy', 'forehead'];
    ex    one short worked example. The host acts it out before play starts.
    how   the full rules, for a card that opens without a list of its own.
    more  lines added to the card's own list, where the stakes were only spoken.
+   stake what the player who opened the door has at stake in a game for the whole room: 'double', 'vote', 'win' or 'tribe'.
    Examples use made-up answers, never an item the game could draw tonight in a way that matters. */
 const GUIDE = {
   who: { more: ['درست گفتی: سه ستاره. پیدا نکردی: گردونه‌ی سس.'],
@@ -2840,37 +2842,37 @@ const GUIDE = {
     ex: 'مثلاً می‌گویی «جعبه‌ی هفت». همان جعبه‌ی واقعی را به دستت می‌دهند و اسمت رویش ثبت می‌شود.' },
   five: { ex: 'مثلاً سؤال این است: «سه میوه‌ی قرمز». تند می‌گویی «سیب، انار، گیلاس» و دو ستاره مالِ توست.' },
   deal: { ex: 'مثلاً سسِ شماره‌ی هشت را برمی‌داری: اگر بخوری چهار ستاره می‌گیری. اگر پشیمان شدی، هیچ جریمه‌ای ندارد.' },
-  charades: { ex: 'مثلاً کلمه «مسواک زدن» است. هم‌قبیله‌ای‌ها بی‌صدا ادایش را درمی‌آورند و نفرِ پشت به تلویزیون باید بگوید «مسواک!».' },
+  charades: { stake: 'double', ex: 'مثلاً کلمه «مسواک زدن» است. هم‌قبیله‌ای‌ها بی‌صدا ادایش را درمی‌آورند و نفرِ پشت به تلویزیون باید بگوید «مسواک!».' },
   thief: { ex: 'مثلاً می‌گویی «جعبه‌ی نفرِ روبه‌رویم را می‌خواهم». اگر سپر نداشته باشد، جعبه‌اش مالِ تو می‌شود.' },
-  drawspy: { more: ['بعد از رأی‌گیری: جاسوس لو برود، بقیه هر کدام دو ستاره می‌گیرند. در برود، پنج ستاره و یک کادو مالِ اوست.'],
+  drawspy: { stake: 'double', more: ['بعد از رأی‌گیری: جاسوس لو برود، بقیه هر کدام دو ستاره می‌گیرند. در برود، پنج ستاره و یک کادو مالِ اوست.'],
     ex: 'مثلاً کلمه «دوچرخه» است. نفرِ اول یک دایره می‌کشد، بعدی یک خطِ صاف. جاسوس که کلمه را نمی‌داند هم باید یک خطِ بی‌خطر بکشد تا لو نرود.' },
-  auction: { ex: 'مثلاً یکی می‌گوید «من چهار می‌خورم» و دیگری «من شش». اگر کسی بالاتر نگفت، نفرِ دوم سسِ شش را می‌خورد و کادو را می‌برد.' },
+  auction: { stake: 'win', ex: 'مثلاً یکی می‌گوید «من چهار می‌خورم» و دیگری «من شش». اگر کسی بالاتر نگفت، نفرِ دوم سسِ شش را می‌خورد و کادو را می‌برد.' },
   split: { ex: 'مثلاً هر دو کارتِ قرمز می‌گذارید: هر کدام یک کادو. ولی اگر تو قرمز بگذاری و شریکت سیاه، هر دو کادو مالِ اوست.' },
   trap: { ex: 'مثلاً سسِ شماره‌ی نه دستِ توست. دو ستاره می‌دهی و پاسش می‌دهی به نفرِ کناری؛ حالا او باید بخورد یا پاس بدهد.' },
-  forehead: { ex: 'مثلاً روی پیشانی‌ات نوشته «بابانوئل». می‌پرسی «آدمم؟» آره. «ایرانی‌ام؟» نه؛ نوبت می‌رود نفرِ بعد.' },
-  council: { ex: 'مثلاً با شمارشِ سه، پنج نفر به یک نفر اشاره می‌کنند. او می‌رود پای گردونه و یکی از همان پنج نفر را هم با خودش می‌برد.' },
+  forehead: { stake: 'double', ex: 'مثلاً روی پیشانی‌ات نوشته «بابانوئل». می‌پرسی «آدمم؟» آره. «ایرانی‌ام؟» نه؛ نوبت می‌رود نفرِ بعد.' },
+  council: { stake: 'vote', ex: 'مثلاً با شمارشِ سه، پنج نفر به یک نفر اشاره می‌کنند. او می‌رود پای گردونه و یکی از همان پنج نفر را هم با خودش می‌برد.' },
   taste: { more: ['اگر نمی‌خواهی بچشی همین حالا بگو؛ جریمه ندارد.'],
     ex: 'مثلاً سسِ شماره‌ی پنج را می‌چشی و می‌گویی «شش». یک شماره اختلاف دارد: سه ستاره.' },
   duel: { how: ['یک حریف انتخاب کن؛ یک بازیِ کوتاهِ دونفره روی صفحه می‌آید.', 'برنده: سه ستاره. بازنده: گردونه‌ی سس.', 'اگر بازی به دل‌تان ننشست، یک بار می‌شود عوضش کرد.'],
     ex: 'مثلاً بازی «سنگ، کاغذ، قیچی» از آب درمی‌آید: هر کس دو دست از سه دست را برد، برنده است.' },
   fate: { ex: 'مثلاً اگر جای خوبی در جدول داری، پنج ستاره می‌تواند تو را به فینال برساند. اگر نه، کادوی مطمئن را بردار.' },
-  spy: { more: ['جاسوس لو برود: بقیه هر کدام دو ستاره، جاسوس پای گردونه.', 'جاسوس در برود: پنج ستاره و یک کادو برای او.'],
+  spy: { stake: 'double', more: ['جاسوس لو برود: بقیه هر کدام دو ستاره، جاسوس پای گردونه.', 'جاسوس در برود: پنج ستاره و یک کادو برای او.'],
     ex: 'مثلاً همه می‌دانند در «کتابخانه» هستیم. یکی می‌پرسد «اینجا می‌شود بلند حرف زد؟» جاسوس باید طوری جواب بدهد که انگار می‌داند کجاست.' },
-  emoji: { how: ['سه ضرب‌المثل با شکلک روی صفحه می‌آید؛ همه با هم بازی می‌کنند.', 'هر کس زودتر درست گفت، دو ستاره می‌گیرد.', 'جواب را بلند و کامل بگو.'],
+  emoji: { stake: 'double', how: ['سه ضرب‌المثل با شکلک روی صفحه می‌آید؛ همه با هم بازی می‌کنند.', 'هر کس زودتر درست گفت، دو ستاره می‌گیرد.', 'جواب را بلند و کامل بگو.'],
     ex: 'مثلاً 💧💧➕🌊 یعنی «قطره قطره جمع گردد، وانگهی دریا شود».' },
-  likely: { ex: 'مثلاً سؤال این است: «چه کسی بیشتر احتمال دارد کلیدش را گم کند؟» با شمارشِ سه، همه هم‌زمان به یک نفر اشاره می‌کنند.' },
+  likely: { stake: 'double', ex: 'مثلاً سؤال این است: «چه کسی بیشتر احتمال دارد کلیدش را گم کند؟» با شمارشِ سه، همه هم‌زمان به یک نفر اشاره می‌کنند.' },
   dare: { how: ['یک کارِ بامزه روی صفحه می‌آید.', 'اجرا کنی: سه ستاره.', 'جا بزنی: گردونه‌ی سس.'],
     ex: 'مثلاً اگر نوشته باشد «مثلِ گوینده‌ی اخبار، وضعِ هوای همین اتاق را بگو»، بلند می‌شوی و اجرا می‌کنی. جمع داور است.' },
   luck: { how: ['سه پاکتِ دربسته؛ فقط یکی را برمی‌داری.', 'توی هر پاکت یک اتفاق است و همان لحظه اجرا می‌شود.', 'دو پاکتِ دیگر هیچ‌وقت باز نمی‌شود.'],
     ex: 'مثلاً پاکتِ دوم را برمی‌داری و همان لحظه معلوم می‌شود چه گیرت آمده.' },
-  estimate: { more: ['نزدیک‌ترین حدس: دو ستاره.'],
+  estimate: { stake: 'double', more: ['نزدیک‌ترین حدس: دو ستاره.'],
     ex: 'مثلاً سؤال این است: «چند قاشق در کشوی آشپزخانه است؟» هر کس عددش را می‌گوید، بعد یکی می‌رود و واقعاً می‌شمارد.' },
   memory: { ex: 'مثلاً روی قفسه یک سیب، یک توپ و یک چتر می‌بینی. بعد از پرده، جای توپ یک گیتار نشسته: می‌گویی «توپ عوض شد».' },
   fragments: { ex: 'مثلاً بعد از پنج تکه فکر می‌کنی «دوچرخه» است. می‌گویی «قفل!»، حدست را بلند می‌گویی و بعد تصویر کامل می‌شود.' },
   clue: { ex: 'مثلاً کلمه «دریا» است. هم‌قبیله‌ای‌ها نوبتی می‌گویند «آب»، «موج»، «ساحل»؛ بعد از هر سرنخ یک حدس می‌زنی.' },
-  order: { more: ['درست چیدید: هر نفر یک ستاره.'],
+  order: { stake: 'double', more: ['درست چیدید: هر نفر یک ستاره.'],
     ex: 'مثلاً باید به ترتیبِ قد صف بکشید: بی‌صدا کنارِ هم می‌ایستید و با اشاره جای هم را درست می‌کنید.' },
-  minute: { more: ['نزدیک‌ترین نفر به شصت ثانیه: سه ستاره.'],
+  minute: { stake: 'double', more: ['نزدیک‌ترین نفر به شصت ثانیه: سه ستاره.'],
     ex: 'مثلاً تو دستت را سرِ پنجاه‌وهشت ثانیه بالا می‌بری و نفرِ کناری سرِ هفتاد. تو به شصت نزدیک‌تری و سه ستاره می‌بری.' },
   give: { ex: 'مثلاً می‌گویی «کادو برای نفرِ سمتِ چپم»، و بعد خودت از خزانه برایش جعبه‌ی شماره‌ی سه را انتخاب می‌کنی.' },
   move: { ex: 'مثلاً جعبه‌ی نفرِ اولِ جدول را برمی‌داری و می‌دهی به کسی که هنوز کادو ندارد.' },
@@ -2887,13 +2889,14 @@ const GUIDE = {
   meld: { ex: 'مثلاً موضوع «یک میوه‌ی تابستانی» است. با شمارش، هر دو هم‌زمان می‌گویید؛ اگر هر دو گفتید «هندوانه»، بُردید.' },
   truths: { ex: 'مثلاً می‌گویی: «یک: مارِ زنده دست گرفته‌ام. دو: سه زبان بلدم. سه: تا حالا دریا نرفته‌ام.» بقیه با انگشت نشان می‌دهند کدام دروغ بود.' },
   famil: { ex: 'مثلاً حرفِ «ش» می‌آید با ستون‌های اسم، شهر و میوه: «شیرین، شیراز، شلیل». هر کلمه‌ای که جمع قبول کند یک امتیاز است.' },
-  hoop: { ex: 'مثلاً قانون «مضرب‌های سه» است: یک، دو، هوپ!، چهار، پنج، هوپ!… هر کس به جای «هوپ» عدد بگوید سوخته.' },
-  hotbox: { ex: 'مثلاً جعبه‌ی شماره‌ی پنج بینِ همه می‌چرخد. زنگ که خورد، دستِ هر کس بود، مالِ خودش می‌شود.' }
+  hoop: { stake: 'double', ex: 'مثلاً قانون «مضرب‌های سه» است: یک، دو، هوپ!، چهار، پنج، هوپ!… هر کس به جای «هوپ» عدد بگوید سوخته.' },
+  hotbox: { stake: 'tribe', ex: 'مثلاً جعبه‌ی شماره‌ی پنج بینِ همه می‌چرخد. زنگ که خورد، دستِ هر کس بود، مالِ خودش می‌شود.' }
 };
 
 /* ===== Helpers ===== */
 const FA = '۰۱۲۳۴۵۶۷۸۹';
-const fa = x => String(x).replace(/\d/g, d => FA[d]).replace(/\./g, '٫');
+/* Persian digits. A negative number is wrapped so that its minus stays to the left of the digits in right-to-left text. */
+const fa = x => { const s = String(x).replace(/\d/g, d => FA[d]).replace(/\./g, '٫'); return /^-[۰-۹]/.test(s) ? '\u2066\u2212' + s.slice(1) + '\u2069' : s; };
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -2948,7 +2951,16 @@ const gridOf = n => { const w = WALLS.find(x => x[0] === n); return w ? [w[1], w
 const wallFor = picks => (WALLS.find(w => w[0] >= Math.max(picks + 3, Math.ceil(picks * 1.25))) || WALLS[WALLS.length - 1])[0];
 /* wall: 0 means "size it for me"; any other number is the host's own choice. */
 const wallOf = (d, players) => d.wall || wallFor(Math.max(4, players) * d.passes);
-let DRAFT = { v: 3, text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 0, minutes: 90, mix: 'short', rehearsal: false };
+let DRAFT = { v: 3, text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 0, minutes: 90, mix: 'short', stakes: 'fair', rehearsal: false };
+/* How much protection the night gives. «ملایم» keeps every protection of the first night; each step up takes some away.
+   Forfeits stay voluntary at every level, and nobody's stars are ever stopped at zero. */
+const STAKES = {
+  gentle: { name: 'ملایم', spare: true, shields: true, reserve: true, empty: 2, miss: 1, says: 'بیشترین محافظت: کسی دو بار پشتِ هم هدف نمی‌شود، راه‌های دفاع کار می‌کند و آخرِ شب هیچ‌کس بی‌کادو نمی‌ماند.' },
+  fair: { name: 'جدی', spare: false, shields: true, reserve: true, empty: 1, miss: 1, says: 'راه‌های دفاع کار می‌کند و هیچ‌کس بی‌کادو نمی‌ماند؛ ولی می‌شود یک نفر را چند بار پشتِ هم هدف گرفت.' },
+  bold: { name: 'بی‌رحم', spare: false, shields: false, reserve: false, empty: 0, miss: 2, says: 'بدونِ دفاع و بدونِ تضمینِ کادو: هر چه بردی می‌تواند از دستت برود.' }
+};
+/* A show saved before this setting existed keeps the rules it started with. */
+const stake = () => STAKES[(S && S.stakes) || 'gentle'] || STAKES.gentle;
 const UNDO = [];
 let TX = null;           // an open card: nothing is saved or undoable piecemeal until it commits
 let LAST = null;         // the last saved state, as JSON
@@ -2985,7 +2997,9 @@ const tName = t => DATA.tribes[t].emoji + ' ' + DATA.tribes[t].name;
 const members = t => S.players.filter(p => p.tribe === t);
 const tribeAvg = t => { const m = members(t); return m.length ? m.reduce((a, p) => a + p.stars, 0) / m.length : 0; };
 const liveTribes = () => [...Array(S.T).keys()].filter(t => members(t).length);
-function addStars(pid, n) { mutate(() => { const p = P(pid); p.stars = Math.max(0, p.stars + n); }); }
+/* Penalties always count: stars can go below zero. Spending is different, and needs stars in hand. */
+function addStars(pid, n) { mutate(() => { P(pid).stars += n; }); }
+const canSpend = (p, n) => p.stars >= (n || 1);
 
 /* ----- turns: complete passes in seating order, with a ledger of picks per player ----- */
 const picksLeft = () => S.players.reduce((a, p) => a + Math.max(0, S.passes - p.picks), 0);
@@ -3106,7 +3120,7 @@ function newGame(names, d) {
     passes: d.passes, pass: 0, queue: [], minutes: d.minutes, played: 0,
     plan: d.rehearsal ? rehearsalPlan(total) : buildPlan(names.length, d.passes, d.minutes, d.mix !== 'full').plan,
     ev: { swap: !!d.rehearsal, cut: !!d.rehearsal }, used: {}, final: null, t0: null, nextId: names.length + 1, victim: 0,
-    seen: {}, log: [], briefed: !!d.rehearsal, briefStep: 0
+    seen: {}, log: [], briefed: !!d.rehearsal, briefStep: 0, stakes: STAKES[d.stakes] ? d.stakes : 'fair'
   };
 }
 /* Draw an item no one has seen yet tonight. A rehearsal only ever shows placeholder material. */
@@ -3129,7 +3143,7 @@ function drawWho(pid) {
 /* The last person a hostile card landed on is left alone next time, when anyone else can be chosen. */
 function targets(filter) {
   const all = S.players.filter(filter), soft = all.filter(p => p.id !== S.victim);
-  return soft.length ? soft : all;
+  return stake().spare && soft.length ? soft : all;
 }
 
 /* ===== Sound: tiny synthesised cues, started only from clicks ===== */
@@ -3281,7 +3295,13 @@ function makeTimer(sec, opts) {
 }
 
 /* ===== The card shell: one window that a game walks through, stage by stage ===== */
-function cardShell(n, meta, label, type) {
+const STAKE_LINE = {
+  double: (name, miss) => 'این در را ' + name + ' باز کرد، پس دوبرابر بازی می‌کند: هر ستاره‌ای که در این بازی ببرد دو برابر می‌شود؛ اگر دستِ خالی بماند، ' + miss + ' می‌دهد.',
+  vote: (name, miss) => 'این در را ' + name + ' باز کرد: اگر خودش هم به همان کسی اشاره کرده باشد که بیشترین رأی را آورد، دو ستاره می‌گیرد؛ وگرنه ' + miss + ' می‌دهد.',
+  win: name => 'این در را ' + name + ' باز کرد: اگر خودش برنده شود، سه ستاره هم رویش می‌گیرد.',
+  tribe: name => 'این در را ' + name + ' باز کرد: اگر جعبه دستِ خودش یا یکی از هم‌قبیله‌ای‌هایش بماند، دو ستاره هم می‌گیرد.'
+};
+function cardShell(n, meta, label, type, owner) {
   const kick = h('div', { class: 'kicker' }), ttl = h('h2', { class: 'ctitle' }), say = h('p', { class: 'say' }), body = h('div', { class: 'mbody' }), acts = h('div', { class: 'acts' });
   const flag = h('div', { class: 'live-flag', hidden: true }, 'کنترل با اپراتور · مجری ساکت');
   const timers = [];
@@ -3292,6 +3312,8 @@ function cardShell(n, meta, label, type) {
     let list = body.querySelector('.rules');
     if (!list) { list = rules(guide.how || []); body.append(list); }
     (guide.more || []).forEach(t => list.append(h('li', {}, t)));
+    // a game for the whole room: the card says, before play, what is at stake for whoever opened the door
+    if (n && owner && guide.stake && STAKE_LINE[guide.stake]) list.append(h('li', { class: 'stake' }, STAKE_LINE[guide.stake](owner.name, starsWord(stake().miss))));
     if (!guide.ex) return;
     const box = h('div', { class: 'example' }, h('b', {}, 'نمونه'), h('span', { class: 'ex-text' }, guide.ex));
     if (S && S.seen && S.seen[type] > 0) { box.hidden = true; body.append(h('div', { class: 'row ex-row' }, btn('نمونه را دوباره ببینیم', function () { box.hidden = false; this.parentElement.remove(); }, 'ghost sm'))); }
@@ -3377,7 +3399,7 @@ async function sauceFor(pid, o) {
   if (level == null) level = await spinWheel({ forName: p.name, reason: o.reason });
   const soft = o.voluntary || champ;
   const acts = [{ k: 'ate', label: 'خورد!', kind: 'hot' }];
-  if (!soft && p.shield > 0) acts.push({ k: 'shield', label: 'سپرش را خرج کرد', kind: 'primary' });
+  if (!soft && p.shield > 0 && stake().shields) acts.push({ k: 'shield', label: 'سپرش را خرج کرد', kind: 'primary' });
   acts.push(soft ? { k: 'no', label: 'پشیمان شد', kind: 'ghost' } : { k: 'skip', label: 'جا زد (سه ستاره جریمه)', kind: 'ghost' });
   const r = await dialog({
     kicker: o.voluntary ? 'معامله' : champ ? 'داوطلب' : 'مجازات', title: p.name, cls: 'saucem',
@@ -3390,7 +3412,7 @@ async function sauceFor(pid, o) {
     const q = P(id);
     if (r === 'ate') { q.sauces++; q.maxSauce = Math.max(q.maxSauce || 0, level); if (champ) q.stars++; }
     else if (r === 'shield') q.shield--;
-    else if (r === 'skip') q.stars = Math.max(0, q.stars - 3);
+    else if (r === 'skip') q.stars -= 3;
   });
   if (r === 'ate') SFX.bad();
   return { eaten: r === 'ate', by: id, level, r };
@@ -3434,12 +3456,14 @@ const emptyHanded = () => S.players.filter(p => !giftsOf(p.id).length).length;
 function canGrant(pid) {
   const free = freeGifts().length;
   if (!free) return false;
+  if (!stake().reserve) return true;
   return giftsOf(pid).length ? free - 1 >= emptyHanded() : free >= emptyHanded();
 }
 /* Taking someone's last box is allowed only while the vault can still cover them. */
 function canTake(fromId, toId) {
   const f = giftsOf(fromId).length;
   if (!f) return false;
+  if (!stake().reserve) return true;
   return freeGifts().length >= emptyHanded() + (f === 1 ? 1 : 0) - (giftsOf(toId).length ? 0 : 1);
 }
 function vaultView(onPick, all) {
@@ -3480,7 +3504,7 @@ async function giveGift(pid, why, title) {
   return n;
 }
 async function shieldBlocks(vid, what) {
-  if (P(vid).shield <= 0) return false;
+  if (P(vid).shield <= 0 || !stake().shields) return false;
   const r = await dialog({ kicker: 'سپر', title: P(vid).name + ' سپر دارد!', body: big('می‌خواهد سپرش را خرج کند و جلوی ' + what + ' را بگیرد؟'), actions: [{ k: 'y', label: 'سپر را خرج کرد', kind: 'primary' }, { k: 'n', label: 'نه؛ بگذار بشود', kind: 'ghost' }] });
   if (r === 'y') { mutate(() => { P(vid).shield--; }); return true; }
   return false;
@@ -3629,9 +3653,24 @@ function charadeRound(sh, t) {
 const tScore = rows => h('div', { class: 'tscore' }, rows.map(x => h('div', { class: 'ts', style: { '--tc': DATA.tribes[x.t].color } }, h('b', {}, fa(x.v)), h('span', {}, tName(x.t)))));
 /* A card that cannot be played right now (no legal target) pays a small consolation instead of stalling the show. */
 async function fizzle(sh, pl, text) {
-  await sh.show({ title: 'این در امشب خالی بود', plain: true, body: big(text + ' به جایش ' + pl.name + ' دو ستاره می‌گیرد.') });
-  addStars(pl.id, 2);
-  return 'دو ستاره';
+  const n = stake().empty;
+  await sh.show({ title: 'این در امشب خالی بود', plain: true, body: big(n ? text + ' به جایش ' + pl.name + ' ' + starsWord(n) + ' می‌گیرد.' : text + ' این بار چیزی هم جایش نمی‌آید.') });
+  if (n) addStars(pl.id, n);
+  return n ? starsWord(n) : 'خالی';
+}
+/* Whole-room games: whoever opened the door plays double. What they win in the game is doubled; if they win nothing, it costs them. */
+async function settleStake(sh, pl, before) {
+  const p = P(pl.id);
+  if (!p) return '';
+  const won = p.stars - before, miss = stake().miss;
+  if (won > 0) {
+    addStars(p.id, won); SFX.win();
+    await sh.show({ title: 'سهمِ صاحبِ در', plain: true, body: big(p.name + ' در این بازی ' + starsWord(won) + ' برد. چون در را خودش باز کرده بود، ' + starsWord(won) + ' دیگر هم می‌گیرد.') });
+    return 'صاحبِ در: دوبرابر';
+  }
+  addStars(p.id, -miss); SFX.bad();
+  await sh.show({ title: 'سهمِ صاحبِ در', plain: true, body: big(p.name + ' در را باز کرد و دستِ خالی ماند: ' + starsWord(miss) + ' می‌دهد.') });
+  return 'صاحبِ در: ' + fa(-miss);
 }
 const levelOpts = note => Array.from({ length: S.sauceMax }, (_, i) => ({ k: i + 1, label: fa(i + 1), note: note(i + 1) }));
 
@@ -3717,14 +3756,18 @@ const TYPES = {
     } },
 
   auction: { name: 'مزایده‌ی آتش', icon: '🔨', tone: 'fire',
-    async run({ sh }) {
+    async run({ sh, pl, door }) {
       await sh.show({ title: 'مزایده‌ی آتش', say: 'یک کادوی دربسته روی میز است. پول قبول نمی‌کنیم؛ فقط سس! هر کس شماره‌ی بالاتری بخورد، کادو مالِ اوست.', body: rules(['با صدای بلند پیشنهاد بدهید: «من چهار می‌خورم!»، «من هفت!»', 'بالاترین پیشنهاد باید همان سس را بخورد تا کادو را ببرد.', 'اگر نخورد، مزایده دوباره باز می‌شود.']), actions: [{ k: 'go', label: 'چکش خورد؛ برنده را ثبت کن', kind: 'primary' }] });
       for (;;) {
         const w = await choosePlayer({ kicker: 'مزایده', title: 'بالاترین پیشنهاد مالِ چه کسی بود؟', none: 'کسی پیشنهاد نداد' });
         if (w == null) return 'بی‌برنده';
         const lv = await pickFrom({ kicker: 'مزایده', title: P(w).name + ' چه شماره‌ای پیشنهاد داد؟', cls: 'lvls', wide: true, options: levelOpts(n => heatName(n, S.sauceMax)) });
         const s = await sauceFor(w, { level: lv, voluntary: true });
-        if (s.eaten) { await giveGift(w, 'جایزه‌ی مزایده.'); return P(w).name; }
+        if (s.eaten) {
+          await giveGift(w, 'جایزه‌ی مزایده.');
+          if (door && w === pl.id) { addStars(pl.id, 3); SFX.win(); await sh.show({ title: 'سهمِ صاحبِ در', body: big(pl.name + ' مزایده‌ی درِ خودش را برد: سه ستاره هم رویش.') }); }
+          return P(w).name;
+        }
         const again = await sh.show({ title: 'نخورد!', body: big('کادو روی میز ماند. نفرِ بعدی؟'), actions: [{ k: 'y', label: 'نفرِ بعدی را ثبت کن', kind: 'primary' }, { k: 'n', label: 'مزایده تمام', kind: 'ghost' }] });
         if (again === 'n') return 'بی‌برنده';
       }
@@ -3756,7 +3799,7 @@ const TYPES = {
       let holder = pl, passes = 0;
       const seen = [pl.id];
       for (;;) {
-        const canPass = passes < 4 && holder.stars >= 2 && S.players.some(p => !seen.includes(p.id));
+        const canPass = passes < 4 && canSpend(holder, 2) && S.players.some(p => !seen.includes(p.id));
         const acts = [{ k: 'eat', label: holder.name + ' می‌خورد', kind: 'hot' }];
         if (canPass) acts.push({ k: 'pass', label: 'دو ستاره می‌دهد و پاس می‌دهد', kind: 'primary' });
         const r = await sh.show({
@@ -3810,7 +3853,7 @@ const TYPES = {
     } },
 
   council: { name: 'شورای خانواده', icon: '🗳️', tone: 'twist',
-    async run({ sh }) {
+    async run({ sh, pl, door }) {
       const t = sh.timer(30);
       const tb = btn('سی ثانیه پچ‌پچ', () => { t.start(); tb.disabled = true; }, 'ghost sm');
       await sh.show({ title: 'شورای خانواده', say: 'وقتِ رأی است. یک نفر امشب با رأیِ همین جمع پای گردونه می‌رود. ولی حواستان باشد: او هم یکی از شما را با خودش می‌برد.', body: [rules(['اول کمی پچ‌پچ و معامله؛ هر قولی آزاد است.', 'با شمارشِ «یک، دو، سه» همه هم‌زمان به یک نفر اشاره کنید.', 'بیشترین رأی: گردونه‌ی سس. بعد او از بینِ رأی‌دهنده‌هایش یکی را انتخاب می‌کند تا او هم بچرخاند!']), t.el, h('div', { class: 'row' }, tb)], actions: [{ k: 'v', label: 'رأی دادند؛ نتیجه را ثبت کن', kind: 'primary' }] });
@@ -3818,6 +3861,12 @@ const TYPES = {
       const v = await choosePlayer({ kicker: 'شورا', title: 'بیشترین رأی به چه کسی رسید؟' });
       if (v == null) return 'لغو';
       mutate(() => { S.victim = v; });
+      if (door) {
+        const g = await choosePlayer({ kicker: 'سهمِ صاحبِ در', title: pl.name + ' خودش به چه کسی اشاره کرده بود؟', none: 'به کسی اشاره نکرد' });
+        const hit = g === v;
+        addStars(pl.id, hit ? 2 : -stake().miss); if (hit) SFX.win(); else SFX.bad();
+        await sh.show({ title: 'سهمِ صاحبِ در', body: big(hit ? pl.name + ' با جمع هم‌نظر بود: دو ستاره می‌گیرد.' : pl.name + ' با جمع هم‌نظر نبود: ' + starsWord(stake().miss) + ' می‌دهد.') });
+      }
       await sauceFor(v, { reason: 'رأیِ شورا.' });
       const x = await choosePlayer({ kicker: 'انتقام', title: P(v).name + ' کدام رأی‌دهنده را با خودش می‌برد؟', filter: p => p.id !== v, none: 'بخشید؛ هیچ‌کس' });
       if (x != null) await sauceFor(x, { reason: 'انتقامِ ' + P(v).name + '.' });
@@ -3923,13 +3972,14 @@ const TYPES = {
       await sh.show({ title: 'سه پاکت', say: pl.name + '، سه پاکتِ دربسته داری. یکی را بردار؛ دو تای دیگر برای همیشه بسته می‌مانند.', actions: [{ k: 'go', label: 'پاکت‌ها را بیاور', kind: 'primary' }] });
       const i = await pickFrom({ kicker: 'سه پاکت', title: 'کدام پاکت؟', cls: 'envs', options: [0, 1, 2].map(k => ({ k, label: 'پاکتِ ' + fa(k + 1) })) });
       const kind = kinds[i];
+      if (kind === 'shield' && !stake().shields) { addStars(pl.id, 2); SFX.win(); await sh.show({ title: 'ستاره‌ی شانس', body: big('دو ستاره‌ی بی‌دردسر مالِ توست.') }); return 'دو ستاره'; }
       if (kind === 'shield') { mutate(() => { P(pl.id).shield++; }); SFX.win(); await sh.show({ title: 'سپرِ یخی', body: big('یک بار جلوی سس یا دزدی را می‌گیرد. هر وقت خواستی خرجش کن.') }); return 'سپر'; }
       if (kind === 'bandit') {
         let got = 0;
-        mutate(() => { S.players.forEach(p => { if (p.id !== pl.id && p.stars > 0) { p.stars--; got++; } }); P(pl.id).stars += got; });
+        mutate(() => { S.players.forEach(p => { if (p.id !== pl.id) { p.stars--; got++; } }); P(pl.id).stars += got; });
         SFX.win(); await sh.show({ title: 'راهزن', body: big('از هر بازیکن یک ستاره گرفتی: روی هم ' + fa(got) + ' ستاره.') }); return 'راهزن';
       }
-      const sorted = S.players.slice().sort((a, b) => b.stars - a.stars), rich = sorted[0], poor = sorted[sorted.length - 1], amt = Math.min(3, rich.stars);
+      const sorted = S.players.slice().sort((a, b) => b.stars - a.stars), rich = sorted[0], poor = sorted[sorted.length - 1], amt = Math.max(0, Math.min(3, rich.stars));
       if (rich.id !== poor.id) mutate(() => { P(rich.id).stars -= amt; P(poor.id).stars += amt; });
       SFX.reveal(); await sh.show({ title: 'رابین‌هود', body: big(rich.id === poor.id || !amt ? 'همه مساوی‌اند؛ اتفاقی نیفتاد.' : rich.name + ' ' + fa(amt) + ' ستاره به ' + poor.name + ' می‌دهد.') });
       return 'رابین‌هود';
@@ -4088,19 +4138,18 @@ const TYPES = {
 
   transfer: { name: 'حواله', icon: '💸', tone: 'twist',
     async run({ sh, pl }) {
-      const donors = targets(p => p.id !== pl.id && p.stars > 0);
-      if (!donors.length || S.players.length < 3) return fizzle(sh, pl, 'هنوز ستاره‌ای برای جابه‌جا کردن نیست.');
+      const donors = targets(p => p.id !== pl.id);
+      if (!donors.length || S.players.length < 3) return fizzle(sh, pl, 'کسی نیست که ستاره‌اش جابه‌جا شود.');
       await sh.show({ title: 'حواله', say: pl.name + '، قدرتِ بانک دستِ توست. تا سه ستاره از حسابِ یک نفر بردار و به حسابِ یک نفرِ دیگر بریز.', body: rules(['نه دهنده می‌توانی خودت باشی، نه گیرنده.', 'تصمیمت که قفل شد، دیگر برگشتی نیست.']), actions: [{ k: 'go', label: 'دهنده را انتخاب کن', kind: 'hot' }] });
       const from = await choosePlayer({ kicker: 'حواله', title: 'ستاره از حسابِ چه کسی؟', list: donors });
       if (from == null) return 'لغو';
       const to = await choosePlayer({ kicker: 'حواله', title: 'به حسابِ چه کسی؟', filter: p => p.id !== pl.id && p.id !== from });
       if (to == null) return 'لغو';
-      const max = Math.min(3, P(from).stars);
-      const amt = max > 1 ? await pickNumber({ kicker: 'حواله', title: 'چند ستاره؟', min: 1, max, start: max }) : 1;
+      const amt = await pickNumber({ kicker: 'حواله', title: 'چند ستاره؟', min: 1, max: 3, start: 3 });
       await sh.show({ title: 'قفل شد', say: 'صبر کنید… بانک یک کارمزد هم دارد.', body: big(fa(amt) + ' ستاره از ' + P(from).name + ' به ' + P(to).name + '.'), actions: [{ k: 'go', label: 'کارمزد را نشان بده', kind: 'hot' }] });
       // second reveal: the actor pays half of it too, rounded up, to the same person. Both moves are one change.
       const who = [P(from), P(to), P(pl.id)], before = who.map(p => p.stars);
-      const fee = Math.min(Math.ceil(amt / 2), P(pl.id).stars);
+      const fee = Math.ceil(amt / 2);
       mutate(() => { P(from).stars -= amt; P(pl.id).stars -= fee; P(to).stars += amt + fee; S.victim = from; });
       SFX.reveal();
       const after = [P(from), P(to), P(pl.id)].map(p => p.stars), role = ['دهنده', 'گیرنده', 'صاحبِ حواله'];
@@ -4126,7 +4175,7 @@ const TYPES = {
 };
 
 /* ===== Version 3: ten more formats. They walk through the same stages as the rest: talk, read, live, settle. ===== */
-const starsWord = n => (['هیچ', 'یک', 'دو', 'سه', 'چهار', 'پنج'][n] || fa(n)) + ' ستاره';
+const starsWord = n => (['هیچ', 'یک', 'دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'نُه', 'ده'][n] || fa(n)) + ' ستاره';
 
 /* One attempt against the clock. The prompt is shown with the clock stopped, so it can be read out calmly first;
    the operator starts the clock with S. With survive:true the player wins by lasting until zero. */
@@ -4272,7 +4321,7 @@ Object.assign(TYPES, {
     } },
 
   hotbox: { name: 'کادوی داغ', icon: '🎶', tone: 'gift',
-    async run({ sh, pl }) {
+    async run({ sh, pl, door }) {
       if (!freeGifts().length) return fizzle(sh, pl, 'خزانه خالی شده.');
       await sh.show({ title: 'کادوی داغ', say: 'یک جعبه از خزانه بیرون می‌آید و دست‌به‌دست می‌چرخد. ساعتِ مخفی که زنگ زد، جعبه دستِ هر کس بود… مالِ خودش!', body: rules([pl.name + ' جعبه را انتخاب می‌کند و اول دستِ اوست.', 'جعبه را فقط به نفرِ کناری بده؛ نگه داشتن ممنوع!', 'هیچ‌کس نمی‌داند ساعت کِی زنگ می‌زند.']), actions: [{ k: 'go', label: 'جعبه را انتخاب کن', kind: 'primary' }] });
       const n = await vaultPick({ title: pl.name + '، جعبه‌ی این دور را انتخاب کن', sub: 'هنوز مالِ هیچ‌کس نیست!' });
@@ -4287,6 +4336,7 @@ Object.assign(TYPES, {
       await sh.show({ title: 'ایست!', body: [box, big('جعبه دستِ هر کس هست، همان‌جا بماند.')], actions: [{ k: 'w', label: 'ثبت کن دستِ کیست', kind: 'primary' }] });
       const w = await choosePlayer({ kicker: 'کادوی داغ', title: 'جعبه‌ی ' + fa(n) + ' دستِ چه کسی ماند؟' });
       if (w == null) return 'لغو';
+      if (door && (w === pl.id || P(w).tribe === pl.tribe)) { addStars(pl.id, 2); await sh.show({ title: 'سهمِ صاحبِ در', body: big('جعبه در قبیله‌ی ' + pl.name + ' ماند: دو ستاره برای او.') }); }
       if (!canGrant(w)) {
         await dialog({ kicker: 'خزانه‌ی کادو', title: 'این جعبه برای آخرِ شب کنار گذاشته شده', body: big('به جای کادو، ' + P(w).name + ' سه ستاره می‌گیرد.') });
         addStars(w, 3); return P(w).name + ' · سه ستاره';
@@ -4734,11 +4784,12 @@ async function openDoor(n) {
 }
 /* One card is one transaction: finished, it is a single undo step; closed early, nothing of it remains. */
 async function playCard(type, n) {
-  const meta = TYPES[type], pl = turnP(), sh = cardShell(n, meta, null, type), began = Date.now();
+  const meta = TYPES[type], pl = turnP(), sh = cardShell(n, meta, null, type, pl), began = Date.now(), had = pl.stars;
   ACTIVE = n; begin();
   sh.onCancel = () => { ACTIVE = 0; rollback(); };
   SFX.reveal();
-  const note = await meta.run({ sh, pl });
+  const note = await meta.run({ sh, pl, door: n });
+  if (n && GUIDE[type] && GUIDE[type].stake === 'double') await settleStake(sh, pl, had);
   sh.onCancel = null; sh.close(); ACTIVE = 0;
   if (n) {
     const d = S.doors.find(x => x.n === n);
@@ -4896,9 +4947,10 @@ async function runFinale() {
         body: [big(fa(freeGifts().length) + ' جعبه مانده است.'), h('div', { class: 'stars-row' }, S.players.slice().sort((a, b) => b.stars - a.stars).map(p => h('span', { class: 'chip' }, p.name + ' ' + fa(p.stars))))],
         actions: [{ k: 's', label: 'فروخته شد؛ خریدار را ثبت کن', kind: 'primary' }, { k: 'e', label: 'حراج تمام', kind: 'ghost' }] });
       if (r === 'e') break;
-      const b = await choosePlayer({ kicker: 'حراج', title: 'چه کسی خرید؟', none: 'برگرد' });
+      // spending needs stars in hand: a player below zero watches this one
+      const b = await choosePlayer({ kicker: 'حراج', title: 'چه کسی خرید؟', sub: S.players.some(p => p.stars < 0) ? 'کسی که ستاره‌اش زیرِ صفر است نمی‌تواند بخرد.' : '', filter: p => p.stars >= 0, none: 'برگرد' });
       if (b == null) continue;
-      const price = await pickNumber({ kicker: 'حراج', title: P(b).name + ' چند ستاره داد؟', min: 0, max: P(b).stars, start: Math.min(1, P(b).stars) });
+      const price = await pickNumber({ kicker: 'حراج', title: P(b).name + ' چند ستاره داد؟', min: 0, max: Math.max(0, P(b).stars), start: Math.min(1, Math.max(0, P(b).stars)) });
       const n = await vaultPick({ title: 'کدام جعبه را خرید؟', sub: P(b).name + ' · ' + fa(price) + ' ستاره' });
       // the price and the box change hands in one step, so an undo can never leave one without the other
       mutate(() => { P(b).stars -= price; S.gifts.find(g => g.n === n).owner = b; });
@@ -4937,12 +4989,12 @@ function briefPages() {
     { title: 'امشب چه خبر است؟', say: 'خوش آمدید! قبل از اینکه اولین در باز شود، یک دقیقه گوش کنید تا بدانید امشب چطور برنده می‌شوید.',
       body: rules(['روی این دیوار ' + fa(S.wall) + ' در هست. هر نفر ' + fa(S.passes) + ' بار، به نوبت و به ترتیبِ نشستن، یک در انتخاب می‌کند.', 'پشتِ هر در یک بازی، یک کادو، یک سس یا یک غافلگیری است.', sealed > 0 ? fa(sealed) + ' در تا آخرِ شب بسته می‌ماند؛ هیچ‌کس نمی‌فهمد پشت‌شان چه بود.' : 'امشب همه‌ی درها باز می‌شود.', 'آخرِ شب، فقط یک نفر جایزه‌ی بزرگ را می‌برد.']) },
     { title: 'ستاره‌ها مالِ خودِ توست', say: 'همه چیزِ امشب سرِ ستاره است. ستاره را خودت می‌بری و خودت می‌بازی.',
-      body: rules(['در هر بازی که ببری ستاره می‌گیری. بعضی درها هم ستاره کم می‌کنند.', 'وقتی درها تمام شد، سه نفری که بیشترین ستاره را دارند به فینال می‌روند و سرِ جایزه‌ی بزرگ بازی می‌کنند.', 'ستاره‌ای که آخرِ شب برایت مانده باشد هم بی‌مصرف نمی‌ماند. نگهش دار!']) },
+      body: rules(['در هر بازی که ببری ستاره می‌گیری. بعضی درها هم ستاره کم می‌کنند، حتی تا زیرِ صفر.', 'وقتی درها تمام شد، سه نفری که بیشترین ستاره را دارند به فینال می‌روند و سرِ جایزه‌ی بزرگ بازی می‌کنند.', 'ستاره‌ای که آخرِ شب برایت مانده باشد هم بی‌مصرف نمی‌ماند. نگهش دار!']) },
     { title: 'پس قبیله برای چیست؟', say: 'ستاره شخصی است، ولی تنها نیستید. قبیله‌تان را خوب نگاه کنید.',
       body: [h('div', { class: 'stars-row' }, liveTribes().map(t => h('span', { class: 'chip big', style: { '--tc': DATA.tribes[t].color } }, tName(t) + ' · ' + fa(members(t).length) + ' نفر'))),
         rules(['در بازی‌های گروهی با قبیله‌ات بازی می‌کنی و با هم می‌برید.', 'میانگینِ ستاره‌ی هر قبیله همیشه روی جدول است. بی‌دلیل آنجا نیست: وضعِ قبیله‌ات می‌تواند سرنوشتِ خودت را عوض کند.', 'پس هم ستاره‌ی خودت مهم است، هم ستاره‌ی هم‌قبیله‌ای‌هایت.'])] },
     { title: 'کادو و سس', say: 'دو چیزِ دیگر هم امشب دست‌به‌دست می‌شود: یکی شیرین، یکی تند.',
-      body: rules([S.gifts.length ? fa(S.gifts.length) + ' جعبه‌ی کادوی دربسته در خزانه است. هر جعبه یک شماره دارد و تا آخرِ شب باز نمی‌شود.' : 'امشب خزانه‌ی کادو خالی است؛ بازی سرِ ستاره و جایزه‌ی بزرگ است.', 'جعبه‌ای که بردی هنوز کاملاً مالِ تو نیست: تا آخرِ شب ممکن است دست‌به‌دست شود.', 'گردونه‌ی سس ' + fa(S.sauceMax) + ' خانه دارد، از ملایم تا جهنمی. نوکِ یک خلال‌دندان کافی است.', 'سس همیشه اختیاری است: هر کس نخواهد «جا می‌زند» و سه ستاره می‌دهد. کسی که از اول گفته نمی‌خورد، هیچ‌وقت مجبور نمی‌شود.']) },
+      body: rules([S.gifts.length ? fa(S.gifts.length) + ' جعبه‌ی کادوی دربسته در خزانه است. هر جعبه یک شماره دارد و تا آخرِ شب باز نمی‌شود.' : 'امشب خزانه‌ی کادو خالی است؛ بازی سرِ ستاره و جایزه‌ی بزرگ است.', 'جعبه‌ای که بردی هنوز کاملاً مالِ تو نیست: تا آخرِ شب ممکن است دست‌به‌دست شود.', 'گردونه‌ی سس ' + fa(S.sauceMax) + ' خانه دارد، از ملایم تا جهنمی. نوکِ یک خلال‌دندان کافی است.', 'سس همیشه اختیاری است: هر کس نخواهد «جا می‌زند» و سه ستاره می‌دهد. کسی که از اول گفته نمی‌خورد، هیچ‌وقت مجبور نمی‌شود.', 'سخت‌گیریِ امشب «' + stake().name + '» است: ' + stake().says]) },
     { title: 'نوبتِ تو که شد', say: 'و حالا خودِ بازی. خیلی ساده است.',
       body: rules(['اسمت را صدا می‌زنیم؛ فقط یک شماره‌ی در بگو.', 'قبل از هر بازی قانونش را می‌گوییم و یک نمونه نشان می‌دهیم. اگر چیزی روشن نبود، همان‌جا بپرس.', 'هر وقت ساعت راه افتاد، داوری با اپراتور است.', 'بعد از هر دورِ کامل، جدول را با هم نگاه می‌کنیم.']) }
   ];
@@ -5019,7 +5071,7 @@ function openPlayer(id) {
     const queued = S.phase === 'board' && S.queue.indexOf(id) > 0;
     setKids(body, 
       h('div', { class: 'kicker' }, tName(p.tribe) + (p.out ? ' · هیئتِ داوران' : '') + ' · ' + fa(p.picks) + ' انتخاب از ' + fa(S.passes)), h('h2', { class: 'ctitle' }, p.name),
-      line('ستاره', btn('یکی کم', () => set(q => { q.stars = Math.max(0, q.stars - 1); }), 'ghost sm'), h('b', { class: 'st-val' }, fa(p.stars)), btn('یکی بیشتر', () => set(q => { q.stars++; }), 'ghost sm'), btn('سه تا بیشتر', () => set(q => { q.stars += 3; }), 'ghost sm')),
+      line('ستاره', btn('یکی کم', () => set(q => { q.stars--; }), 'ghost sm'), h('b', { class: 'st-val' }, fa(p.stars)), btn('یکی بیشتر', () => set(q => { q.stars++; }), 'ghost sm'), btn('سه تا بیشتر', () => set(q => { q.stars += 3; }), 'ghost sm')),
       line('سپر', btn('کم', () => set(q => { q.shield = Math.max(0, q.shield - 1); }), 'ghost sm'), h('b', { class: 'st-val' }, fa(p.shield)), btn('بیشتر', () => set(q => { q.shield++; }), 'ghost sm')),
       line('قبیله', liveTribes().concat(liveTribes().includes(p.tribe) ? [] : [p.tribe]).map(t => btn(tName(t), () => set(q => { q.tribe = t; }), 'sm ' + (t === p.tribe ? 'primary' : 'ghost')))),
       line('وضعیت', btn(p.exempt ? 'بدونِ سس: بله' : 'بدونِ سس: نه', () => set(q => { q.exempt = !q.exempt; }), 'sm ' + (p.exempt ? 'primary' : 'ghost')), btn(p.out ? 'داور: بله' : 'داور: نه', () => set(q => { q.out = !q.out; }), 'sm ' + (p.out ? 'primary' : 'ghost'))),
@@ -5182,11 +5234,13 @@ function setupView() {
       seg('هر نفر چند بار در انتخاب کند؟', [[2, 'دو بار'], [3, 'سه بار']], () => DRAFT.passes, v => { DRAFT.passes = v; }),
       wallField(n),
       seg('ضرب‌آهنگ', [['short', 'فشرده'], ['full', 'کامل']], () => DRAFT.mix, v => { DRAFT.mix = v; }),
+      seg('سخت‌گیری', Object.keys(STAKES).map(k => [k, STAKES[k].name]), () => DRAFT.stakes, v => { DRAFT.stakes = v; }),
       h('div', { class: 'field' }, h('span', { class: 'f-l' }, 'این اجرا'), h('div', { class: 'row' }, [[false, 'مسابقه‌ی اصلی'], [true, 'تمرین']].map(o => btn(o[1], () => switchSave(o[0]), 'sm ' + (!!DRAFT.rehearsal === o[0] ? 'primary' : 'ghost'))))));
     const est = n >= 4 ? buildPlan(n, DRAFT.passes, DRAFT.minutes, DRAFT.mix !== 'full', seeded(7)).est : 0;
     setKids(info, 
       n >= 4 ? h('p', {}, fa(n) + ' بازیکن، هر کدام ' + fa(DRAFT.passes) + ' انتخاب: ' + fa(n * DRAFT.passes) + ' در از ' + fa(wallOf(DRAFT, n)) + ' در باز می‌شود. ' + (n >= 9 ? 'سه' : 'دو') + ' قبیله.') : null,
       est ? h('p', { id: 'est-line' }, 'برآوردِ زمان، با حسابِ توضیح و خنده: حدودِ ' + hoursText(est) + (est > DRAFT.minutes + 6 ? '؛ بیشتر از ' + fa(DRAFT.minutes) + ' دقیقه‌ای که می‌خواستی. دو انتخاب برای هر نفر کوتاه‌ترش می‌کند.' : '.')) : null,
+      h('p', { id: 'stakes-line' }, 'سخت‌گیریِ «' + (STAKES[DRAFT.stakes] || STAKES.fair).name + '»: ' + (STAKES[DRAFT.stakes] || STAKES.fair).says + ' سس در هر حالتی اختیاری است.'),
       DRAFT.rehearsal ? h('p', { class: 'reh' }, 'تمرین: کلمه‌ها و اسم‌ها نمونه‌اند، هیچ غافلگیری‌ای لو نمی‌رود و ذخیره‌اش از مسابقه‌ی اصلی جداست.') : null);
     heroName.textContent = brandName(wallOf(DRAFT, n));
     check(names);
@@ -5493,6 +5547,7 @@ function start(d) {
     if (dr.v !== 3) DRAFT.wall = 0;
   }
   if (DRAFT.wall && !WALLS.some(w => w[0] === DRAFT.wall)) DRAFT.wall = 0;
+  if (!STAKES[DRAFT.stakes]) DRAFT.stakes = 'fair';
   DRAFT.v = 3;
   const saved = d.S || fetchStore(keyFor(DRAFT.rehearsal));
   if (saved && saved.v === 3 && Array.isArray(saved.players) && saved.players.length) { S = saved; LAST = JSON.stringify(S); }

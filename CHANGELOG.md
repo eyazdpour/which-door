@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0, 27 December 2026
+
+Fairer, with more bite. On the first night a penalty on a player with no stars cost nothing, some doors started a game for everyone in which the choice of door changed nothing, and the game felt too safe.
+
+- **Stars can go below zero.** A penalty always counts, at every stakes level. The board, the spotlight, the tribe averages and the final ranking show the minus.
+- **Spending needs stars.** A player below zero cannot buy at the closing auction or pay their way out of anything until they are back above zero.
+- **The door owner has a stake.** In the thirteen games that involve the whole room, the player who opened the door has something extra to win or lose, and the card says so before play. In most of them the owner plays double: what they win is doubled, and an empty hand costs a star.
+- **A stakes setting** on the first screen: «ملایم» keeps every protection of the first night, «جدی» (the default) lets the same player be targeted again and pays less for an empty door, «بی‌رحم» removes shields and the promise that nobody goes home without a gift. Hot sauce is voluntary at every level.
+- A show saved by an earlier version keeps the rules it started with.
+
 ## 1.3.0, 27 December 2026
 
 Clearer. On the first night nobody knew how the evening would unfold, games started with people unsure what to do, the scoreboard could not be read from the sofa, and the clock ran well past the estimate.

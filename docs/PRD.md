@@ -243,7 +243,7 @@ Change any of these and the work follows.
 |---|---|---|
 | 1.2 A host that keeps up | #1 #2 #3 | Shipped in 1.2.0 |
 | 1.3 Clearer | #4 #5 #6 #7 | Shipped in 1.3.0. The two room checks wait for the next real night. |
-| 1.4 Fairer, with more bite | #8 #9 #10 | Not started |
+| 1.4 Fairer, with more bite | #8 #9 #10 | Shipped in 1.4.0. How each level feels waits for a real night. |
 | 1.5 Themes, and more games | #11 #12 #21 | Not started |
 | 1.6 Everyone's phone | #13 #14 #15 | Not started |
 | 2.0 Content packs, forfeits and languages | #16 #17 #18 | Not started |

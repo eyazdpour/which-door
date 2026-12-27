@@ -1,5 +1,5 @@
 /* ===== Version 3: ten more formats. They walk through the same stages as the rest: talk, read, live, settle. ===== */
-const starsWord = n => (['هیچ', 'یک', 'دو', 'سه', 'چهار', 'پنج'][n] || fa(n)) + ' ستاره';
+const starsWord = n => (['هیچ', 'یک', 'دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'نُه', 'ده'][n] || fa(n)) + ' ستاره';
 
 /* One attempt against the clock. The prompt is shown with the clock stopped, so it can be read out calmly first;
    the operator starts the clock with S. With survive:true the player wins by lasting until zero. */
@@ -145,7 +145,7 @@ Object.assign(TYPES, {
     } },
 
   hotbox: { name: 'کادوی داغ', icon: '🎶', tone: 'gift',
-    async run({ sh, pl }) {
+    async run({ sh, pl, door }) {
       if (!freeGifts().length) return fizzle(sh, pl, 'خزانه خالی شده.');
       await sh.show({ title: 'کادوی داغ', say: 'یک جعبه از خزانه بیرون می‌آید و دست‌به‌دست می‌چرخد. ساعتِ مخفی که زنگ زد، جعبه دستِ هر کس بود… مالِ خودش!', body: rules([pl.name + ' جعبه را انتخاب می‌کند و اول دستِ اوست.', 'جعبه را فقط به نفرِ کناری بده؛ نگه داشتن ممنوع!', 'هیچ‌کس نمی‌داند ساعت کِی زنگ می‌زند.']), actions: [{ k: 'go', label: 'جعبه را انتخاب کن', kind: 'primary' }] });
       const n = await vaultPick({ title: pl.name + '، جعبه‌ی این دور را انتخاب کن', sub: 'هنوز مالِ هیچ‌کس نیست!' });
@@ -160,6 +160,7 @@ Object.assign(TYPES, {
       await sh.show({ title: 'ایست!', body: [box, big('جعبه دستِ هر کس هست، همان‌جا بماند.')], actions: [{ k: 'w', label: 'ثبت کن دستِ کیست', kind: 'primary' }] });
       const w = await choosePlayer({ kicker: 'کادوی داغ', title: 'جعبه‌ی ' + fa(n) + ' دستِ چه کسی ماند؟' });
       if (w == null) return 'لغو';
+      if (door && (w === pl.id || P(w).tribe === pl.tribe)) { addStars(pl.id, 2); await sh.show({ title: 'سهمِ صاحبِ در', body: big('جعبه در قبیله‌ی ' + pl.name + ' ماند: دو ستاره برای او.') }); }
       if (!canGrant(w)) {
         await dialog({ kicker: 'خزانه‌ی کادو', title: 'این جعبه برای آخرِ شب کنار گذاشته شده', body: big('به جای کادو، ' + P(w).name + ' سه ستاره می‌گیرد.') });
         addStars(w, 3); return P(w).name + ' · سه ستاره';

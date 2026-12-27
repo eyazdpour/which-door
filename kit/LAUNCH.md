@@ -84,7 +84,8 @@ To start again from zero: **«ابزار»**, then **«بازیِ جدید از 
 - **How many choices each**: two or three. Everyone always gets the same number.
 - **Wall**: on «خودکار» it sizes itself to the table, from 12 to 50 doors, so that every choice has a door and about a quarter stay shut. «کمتر» and «بیشتر» set it by hand; the page tells you if your wall is too small.
 - **Pace**: «فشرده» keeps the evening close to your time; «کامل» lets the longer rounds run in full.
-- **Minutes**: how long you have. The page shows its own estimate for the table and the pace you chose.
+- **Stakes** («سخت‌گیری»): how much protection the night gives. «ملایم» is the gentlest and suits a mixed-age family; «جدی» is the default; «بی‌رحم» takes the safety nets away. The page says in a sentence what the chosen level means. Hot sauce is voluntary at every level, and stars can go below zero at every level.
+- **Minutes**: how long you have. The page shows its own estimate for the table and the pace you chose. The estimate allows for explaining and laughing, and each real night makes the next one more accurate on this laptop.
 
 ## During the show
 

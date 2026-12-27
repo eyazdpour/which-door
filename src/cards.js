@@ -114,9 +114,24 @@ function charadeRound(sh, t) {
 const tScore = rows => h('div', { class: 'tscore' }, rows.map(x => h('div', { class: 'ts', style: { '--tc': DATA.tribes[x.t].color } }, h('b', {}, fa(x.v)), h('span', {}, tName(x.t)))));
 /* A card that cannot be played right now (no legal target) pays a small consolation instead of stalling the show. */
 async function fizzle(sh, pl, text) {
-  await sh.show({ title: 'این در امشب خالی بود', plain: true, body: big(text + ' به جایش ' + pl.name + ' دو ستاره می‌گیرد.') });
-  addStars(pl.id, 2);
-  return 'دو ستاره';
+  const n = stake().empty;
+  await sh.show({ title: 'این در امشب خالی بود', plain: true, body: big(n ? text + ' به جایش ' + pl.name + ' ' + starsWord(n) + ' می‌گیرد.' : text + ' این بار چیزی هم جایش نمی‌آید.') });
+  if (n) addStars(pl.id, n);
+  return n ? starsWord(n) : 'خالی';
+}
+/* Whole-room games: whoever opened the door plays double. What they win in the game is doubled; if they win nothing, it costs them. */
+async function settleStake(sh, pl, before) {
+  const p = P(pl.id);
+  if (!p) return '';
+  const won = p.stars - before, miss = stake().miss;
+  if (won > 0) {
+    addStars(p.id, won); SFX.win();
+    await sh.show({ title: 'سهمِ صاحبِ در', plain: true, body: big(p.name + ' در این بازی ' + starsWord(won) + ' برد. چون در را خودش باز کرده بود، ' + starsWord(won) + ' دیگر هم می‌گیرد.') });
+    return 'صاحبِ در: دوبرابر';
+  }
+  addStars(p.id, -miss); SFX.bad();
+  await sh.show({ title: 'سهمِ صاحبِ در', plain: true, body: big(p.name + ' در را باز کرد و دستِ خالی ماند: ' + starsWord(miss) + ' می‌دهد.') });
+  return 'صاحبِ در: ' + fa(-miss);
 }
 const levelOpts = note => Array.from({ length: S.sauceMax }, (_, i) => ({ k: i + 1, label: fa(i + 1), note: note(i + 1) }));
 
@@ -202,14 +217,18 @@ const TYPES = {
     } },
 
   auction: { name: 'مزایده‌ی آتش', icon: '🔨', tone: 'fire',
-    async run({ sh }) {
+    async run({ sh, pl, door }) {
       await sh.show({ title: 'مزایده‌ی آتش', say: 'یک کادوی دربسته روی میز است. پول قبول نمی‌کنیم؛ فقط سس! هر کس شماره‌ی بالاتری بخورد، کادو مالِ اوست.', body: rules(['با صدای بلند پیشنهاد بدهید: «من چهار می‌خورم!»، «من هفت!»', 'بالاترین پیشنهاد باید همان سس را بخورد تا کادو را ببرد.', 'اگر نخورد، مزایده دوباره باز می‌شود.']), actions: [{ k: 'go', label: 'چکش خورد؛ برنده را ثبت کن', kind: 'primary' }] });
       for (;;) {
         const w = await choosePlayer({ kicker: 'مزایده', title: 'بالاترین پیشنهاد مالِ چه کسی بود؟', none: 'کسی پیشنهاد نداد' });
         if (w == null) return 'بی‌برنده';
         const lv = await pickFrom({ kicker: 'مزایده', title: P(w).name + ' چه شماره‌ای پیشنهاد داد؟', cls: 'lvls', wide: true, options: levelOpts(n => heatName(n, S.sauceMax)) });
         const s = await sauceFor(w, { level: lv, voluntary: true });
-        if (s.eaten) { await giveGift(w, 'جایزه‌ی مزایده.'); return P(w).name; }
+        if (s.eaten) {
+          await giveGift(w, 'جایزه‌ی مزایده.');
+          if (door && w === pl.id) { addStars(pl.id, 3); SFX.win(); await sh.show({ title: 'سهمِ صاحبِ در', body: big(pl.name + ' مزایده‌ی درِ خودش را برد: سه ستاره هم رویش.') }); }
+          return P(w).name;
+        }
         const again = await sh.show({ title: 'نخورد!', body: big('کادو روی میز ماند. نفرِ بعدی؟'), actions: [{ k: 'y', label: 'نفرِ بعدی را ثبت کن', kind: 'primary' }, { k: 'n', label: 'مزایده تمام', kind: 'ghost' }] });
         if (again === 'n') return 'بی‌برنده';
       }
@@ -241,7 +260,7 @@ const TYPES = {
       let holder = pl, passes = 0;
       const seen = [pl.id];
       for (;;) {
-        const canPass = passes < 4 && holder.stars >= 2 && S.players.some(p => !seen.includes(p.id));
+        const canPass = passes < 4 && canSpend(holder, 2) && S.players.some(p => !seen.includes(p.id));
         const acts = [{ k: 'eat', label: holder.name + ' می‌خورد', kind: 'hot' }];
         if (canPass) acts.push({ k: 'pass', label: 'دو ستاره می‌دهد و پاس می‌دهد', kind: 'primary' });
         const r = await sh.show({
@@ -295,7 +314,7 @@ const TYPES = {
     } },
 
   council: { name: 'شورای خانواده', icon: '🗳️', tone: 'twist',
-    async run({ sh }) {
+    async run({ sh, pl, door }) {
       const t = sh.timer(30);
       const tb = btn('سی ثانیه پچ‌پچ', () => { t.start(); tb.disabled = true; }, 'ghost sm');
       await sh.show({ title: 'شورای خانواده', say: 'وقتِ رأی است. یک نفر امشب با رأیِ همین جمع پای گردونه می‌رود. ولی حواستان باشد: او هم یکی از شما را با خودش می‌برد.', body: [rules(['اول کمی پچ‌پچ و معامله؛ هر قولی آزاد است.', 'با شمارشِ «یک، دو، سه» همه هم‌زمان به یک نفر اشاره کنید.', 'بیشترین رأی: گردونه‌ی سس. بعد او از بینِ رأی‌دهنده‌هایش یکی را انتخاب می‌کند تا او هم بچرخاند!']), t.el, h('div', { class: 'row' }, tb)], actions: [{ k: 'v', label: 'رأی دادند؛ نتیجه را ثبت کن', kind: 'primary' }] });
@@ -303,6 +322,12 @@ const TYPES = {
       const v = await choosePlayer({ kicker: 'شورا', title: 'بیشترین رأی به چه کسی رسید؟' });
       if (v == null) return 'لغو';
       mutate(() => { S.victim = v; });
+      if (door) {
+        const g = await choosePlayer({ kicker: 'سهمِ صاحبِ در', title: pl.name + ' خودش به چه کسی اشاره کرده بود؟', none: 'به کسی اشاره نکرد' });
+        const hit = g === v;
+        addStars(pl.id, hit ? 2 : -stake().miss); if (hit) SFX.win(); else SFX.bad();
+        await sh.show({ title: 'سهمِ صاحبِ در', body: big(hit ? pl.name + ' با جمع هم‌نظر بود: دو ستاره می‌گیرد.' : pl.name + ' با جمع هم‌نظر نبود: ' + starsWord(stake().miss) + ' می‌دهد.') });
+      }
       await sauceFor(v, { reason: 'رأیِ شورا.' });
       const x = await choosePlayer({ kicker: 'انتقام', title: P(v).name + ' کدام رأی‌دهنده را با خودش می‌برد؟', filter: p => p.id !== v, none: 'بخشید؛ هیچ‌کس' });
       if (x != null) await sauceFor(x, { reason: 'انتقامِ ' + P(v).name + '.' });
@@ -408,13 +433,14 @@ const TYPES = {
       await sh.show({ title: 'سه پاکت', say: pl.name + '، سه پاکتِ دربسته داری. یکی را بردار؛ دو تای دیگر برای همیشه بسته می‌مانند.', actions: [{ k: 'go', label: 'پاکت‌ها را بیاور', kind: 'primary' }] });
       const i = await pickFrom({ kicker: 'سه پاکت', title: 'کدام پاکت؟', cls: 'envs', options: [0, 1, 2].map(k => ({ k, label: 'پاکتِ ' + fa(k + 1) })) });
       const kind = kinds[i];
+      if (kind === 'shield' && !stake().shields) { addStars(pl.id, 2); SFX.win(); await sh.show({ title: 'ستاره‌ی شانس', body: big('دو ستاره‌ی بی‌دردسر مالِ توست.') }); return 'دو ستاره'; }
       if (kind === 'shield') { mutate(() => { P(pl.id).shield++; }); SFX.win(); await sh.show({ title: 'سپرِ یخی', body: big('یک بار جلوی سس یا دزدی را می‌گیرد. هر وقت خواستی خرجش کن.') }); return 'سپر'; }
       if (kind === 'bandit') {
         let got = 0;
-        mutate(() => { S.players.forEach(p => { if (p.id !== pl.id && p.stars > 0) { p.stars--; got++; } }); P(pl.id).stars += got; });
+        mutate(() => { S.players.forEach(p => { if (p.id !== pl.id) { p.stars--; got++; } }); P(pl.id).stars += got; });
         SFX.win(); await sh.show({ title: 'راهزن', body: big('از هر بازیکن یک ستاره گرفتی: روی هم ' + fa(got) + ' ستاره.') }); return 'راهزن';
       }
-      const sorted = S.players.slice().sort((a, b) => b.stars - a.stars), rich = sorted[0], poor = sorted[sorted.length - 1], amt = Math.min(3, rich.stars);
+      const sorted = S.players.slice().sort((a, b) => b.stars - a.stars), rich = sorted[0], poor = sorted[sorted.length - 1], amt = Math.max(0, Math.min(3, rich.stars));
       if (rich.id !== poor.id) mutate(() => { P(rich.id).stars -= amt; P(poor.id).stars += amt; });
       SFX.reveal(); await sh.show({ title: 'رابین‌هود', body: big(rich.id === poor.id || !amt ? 'همه مساوی‌اند؛ اتفاقی نیفتاد.' : rich.name + ' ' + fa(amt) + ' ستاره به ' + poor.name + ' می‌دهد.') });
       return 'رابین‌هود';
@@ -573,19 +599,18 @@ const TYPES = {
 
   transfer: { name: 'حواله', icon: '💸', tone: 'twist',
     async run({ sh, pl }) {
-      const donors = targets(p => p.id !== pl.id && p.stars > 0);
-      if (!donors.length || S.players.length < 3) return fizzle(sh, pl, 'هنوز ستاره‌ای برای جابه‌جا کردن نیست.');
+      const donors = targets(p => p.id !== pl.id);
+      if (!donors.length || S.players.length < 3) return fizzle(sh, pl, 'کسی نیست که ستاره‌اش جابه‌جا شود.');
       await sh.show({ title: 'حواله', say: pl.name + '، قدرتِ بانک دستِ توست. تا سه ستاره از حسابِ یک نفر بردار و به حسابِ یک نفرِ دیگر بریز.', body: rules(['نه دهنده می‌توانی خودت باشی، نه گیرنده.', 'تصمیمت که قفل شد، دیگر برگشتی نیست.']), actions: [{ k: 'go', label: 'دهنده را انتخاب کن', kind: 'hot' }] });
       const from = await choosePlayer({ kicker: 'حواله', title: 'ستاره از حسابِ چه کسی؟', list: donors });
       if (from == null) return 'لغو';
       const to = await choosePlayer({ kicker: 'حواله', title: 'به حسابِ چه کسی؟', filter: p => p.id !== pl.id && p.id !== from });
       if (to == null) return 'لغو';
-      const max = Math.min(3, P(from).stars);
-      const amt = max > 1 ? await pickNumber({ kicker: 'حواله', title: 'چند ستاره؟', min: 1, max, start: max }) : 1;
+      const amt = await pickNumber({ kicker: 'حواله', title: 'چند ستاره؟', min: 1, max: 3, start: 3 });
       await sh.show({ title: 'قفل شد', say: 'صبر کنید… بانک یک کارمزد هم دارد.', body: big(fa(amt) + ' ستاره از ' + P(from).name + ' به ' + P(to).name + '.'), actions: [{ k: 'go', label: 'کارمزد را نشان بده', kind: 'hot' }] });
       // second reveal: the actor pays half of it too, rounded up, to the same person. Both moves are one change.
       const who = [P(from), P(to), P(pl.id)], before = who.map(p => p.stars);
-      const fee = Math.min(Math.ceil(amt / 2), P(pl.id).stars);
+      const fee = Math.ceil(amt / 2);
       mutate(() => { P(from).stars -= amt; P(pl.id).stars -= fee; P(to).stars += amt + fee; S.victim = from; });
       SFX.reveal();
       const after = [P(from), P(to), P(pl.id)].map(p => p.stars), role = ['دهنده', 'گیرنده', 'صاحبِ حواله'];

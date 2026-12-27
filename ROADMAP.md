@@ -19,7 +19,7 @@ The to-do list is the [issue tracker](https://github.com/eyazdpour/which-door/is
 - **A standings spotlight after every round.** The scoreboard at the side is too small to follow from the sofa. After each round the whole screen will show every tribe and player, and the host will read the table. ([#6](https://github.com/eyazdpour/which-door/issues/6))
 - **Honest time estimates.** The estimate counts play and nothing else. It will count setting up, explaining and laughing, and the game will record how long each card really took so the defaults can be tuned from real nights. ([#7](https://github.com/eyazdpour/which-door/issues/7))
 
-## 1.4 Fairer, with more bite
+## 1.4 Fairer, with more bite (shipped in 1.4.0)
 
 - **Stars can go below zero.** A penalty on a player with no stars cost nothing, which let someone who should have finished well under zero finish near the top. Penalties will always count. A player in debt cannot spend stars at an auction until they are back above zero. ([#8](https://github.com/eyazdpour/which-door/issues/8))
 - **Whole-room cards give the chooser a stake.** Some doors started a game for everyone, with the same small reward for all, so the choice of door changed nothing and tribes did not matter. These cards will put something extra on the chooser or their tribe. ([#9](https://github.com/eyazdpour/which-door/issues/9))

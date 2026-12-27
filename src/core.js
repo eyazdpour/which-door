@@ -1,7 +1,8 @@
 'use strict';
 /* ===== Helpers ===== */
 const FA = '۰۱۲۳۴۵۶۷۸۹';
-const fa = x => String(x).replace(/\d/g, d => FA[d]).replace(/\./g, '٫');
+/* Persian digits. A negative number is wrapped so that its minus stays to the left of the digits in right-to-left text. */
+const fa = x => { const s = String(x).replace(/\d/g, d => FA[d]).replace(/\./g, '٫'); return /^-[۰-۹]/.test(s) ? '\u2066\u2212' + s.slice(1) + '\u2069' : s; };
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -56,7 +57,16 @@ const gridOf = n => { const w = WALLS.find(x => x[0] === n); return w ? [w[1], w
 const wallFor = picks => (WALLS.find(w => w[0] >= Math.max(picks + 3, Math.ceil(picks * 1.25))) || WALLS[WALLS.length - 1])[0];
 /* wall: 0 means "size it for me"; any other number is the host's own choice. */
 const wallOf = (d, players) => d.wall || wallFor(Math.max(4, players) * d.passes);
-let DRAFT = { v: 3, text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 0, minutes: 90, mix: 'short', rehearsal: false };
+let DRAFT = { v: 3, text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 0, minutes: 90, mix: 'short', stakes: 'fair', rehearsal: false };
+/* How much protection the night gives. «ملایم» keeps every protection of the first night; each step up takes some away.
+   Forfeits stay voluntary at every level, and nobody's stars are ever stopped at zero. */
+const STAKES = {
+  gentle: { name: 'ملایم', spare: true, shields: true, reserve: true, empty: 2, miss: 1, says: 'بیشترین محافظت: کسی دو بار پشتِ هم هدف نمی‌شود، راه‌های دفاع کار می‌کند و آخرِ شب هیچ‌کس بی‌کادو نمی‌ماند.' },
+  fair: { name: 'جدی', spare: false, shields: true, reserve: true, empty: 1, miss: 1, says: 'راه‌های دفاع کار می‌کند و هیچ‌کس بی‌کادو نمی‌ماند؛ ولی می‌شود یک نفر را چند بار پشتِ هم هدف گرفت.' },
+  bold: { name: 'بی‌رحم', spare: false, shields: false, reserve: false, empty: 0, miss: 2, says: 'بدونِ دفاع و بدونِ تضمینِ کادو: هر چه بردی می‌تواند از دستت برود.' }
+};
+/* A show saved before this setting existed keeps the rules it started with. */
+const stake = () => STAKES[(S && S.stakes) || 'gentle'] || STAKES.gentle;
 const UNDO = [];
 let TX = null;           // an open card: nothing is saved or undoable piecemeal until it commits
 let LAST = null;         // the last saved state, as JSON
@@ -93,7 +103,9 @@ const tName = t => DATA.tribes[t].emoji + ' ' + DATA.tribes[t].name;
 const members = t => S.players.filter(p => p.tribe === t);
 const tribeAvg = t => { const m = members(t); return m.length ? m.reduce((a, p) => a + p.stars, 0) / m.length : 0; };
 const liveTribes = () => [...Array(S.T).keys()].filter(t => members(t).length);
-function addStars(pid, n) { mutate(() => { const p = P(pid); p.stars = Math.max(0, p.stars + n); }); }
+/* Penalties always count: stars can go below zero. Spending is different, and needs stars in hand. */
+function addStars(pid, n) { mutate(() => { P(pid).stars += n; }); }
+const canSpend = (p, n) => p.stars >= (n || 1);
 
 /* ----- turns: complete passes in seating order, with a ledger of picks per player ----- */
 const picksLeft = () => S.players.reduce((a, p) => a + Math.max(0, S.passes - p.picks), 0);
@@ -214,7 +226,7 @@ function newGame(names, d) {
     passes: d.passes, pass: 0, queue: [], minutes: d.minutes, played: 0,
     plan: d.rehearsal ? rehearsalPlan(total) : buildPlan(names.length, d.passes, d.minutes, d.mix !== 'full').plan,
     ev: { swap: !!d.rehearsal, cut: !!d.rehearsal }, used: {}, final: null, t0: null, nextId: names.length + 1, victim: 0,
-    seen: {}, log: [], briefed: !!d.rehearsal, briefStep: 0
+    seen: {}, log: [], briefed: !!d.rehearsal, briefStep: 0, stakes: STAKES[d.stakes] ? d.stakes : 'fair'
   };
 }
 /* Draw an item no one has seen yet tonight. A rehearsal only ever shows placeholder material. */
@@ -237,7 +249,7 @@ function drawWho(pid) {
 /* The last person a hostile card landed on is left alone next time, when anyone else can be chosen. */
 function targets(filter) {
   const all = S.players.filter(filter), soft = all.filter(p => p.id !== S.victim);
-  return soft.length ? soft : all;
+  return stake().spare && soft.length ? soft : all;
 }
 
 /* ===== Sound: tiny synthesised cues, started only from clicks ===== */
@@ -389,7 +401,13 @@ function makeTimer(sec, opts) {
 }
 
 /* ===== The card shell: one window that a game walks through, stage by stage ===== */
-function cardShell(n, meta, label, type) {
+const STAKE_LINE = {
+  double: (name, miss) => 'این در را ' + name + ' باز کرد، پس دوبرابر بازی می‌کند: هر ستاره‌ای که در این بازی ببرد دو برابر می‌شود؛ اگر دستِ خالی بماند، ' + miss + ' می‌دهد.',
+  vote: (name, miss) => 'این در را ' + name + ' باز کرد: اگر خودش هم به همان کسی اشاره کرده باشد که بیشترین رأی را آورد، دو ستاره می‌گیرد؛ وگرنه ' + miss + ' می‌دهد.',
+  win: name => 'این در را ' + name + ' باز کرد: اگر خودش برنده شود، سه ستاره هم رویش می‌گیرد.',
+  tribe: name => 'این در را ' + name + ' باز کرد: اگر جعبه دستِ خودش یا یکی از هم‌قبیله‌ای‌هایش بماند، دو ستاره هم می‌گیرد.'
+};
+function cardShell(n, meta, label, type, owner) {
   const kick = h('div', { class: 'kicker' }), ttl = h('h2', { class: 'ctitle' }), say = h('p', { class: 'say' }), body = h('div', { class: 'mbody' }), acts = h('div', { class: 'acts' });
   const flag = h('div', { class: 'live-flag', hidden: true }, 'کنترل با اپراتور · مجری ساکت');
   const timers = [];
@@ -400,6 +418,8 @@ function cardShell(n, meta, label, type) {
     let list = body.querySelector('.rules');
     if (!list) { list = rules(guide.how || []); body.append(list); }
     (guide.more || []).forEach(t => list.append(h('li', {}, t)));
+    // a game for the whole room: the card says, before play, what is at stake for whoever opened the door
+    if (n && owner && guide.stake && STAKE_LINE[guide.stake]) list.append(h('li', { class: 'stake' }, STAKE_LINE[guide.stake](owner.name, starsWord(stake().miss))));
     if (!guide.ex) return;
     const box = h('div', { class: 'example' }, h('b', {}, 'نمونه'), h('span', { class: 'ex-text' }, guide.ex));
     if (S && S.seen && S.seen[type] > 0) { box.hidden = true; body.append(h('div', { class: 'row ex-row' }, btn('نمونه را دوباره ببینیم', function () { box.hidden = false; this.parentElement.remove(); }, 'ghost sm'))); }
@@ -485,7 +505,7 @@ async function sauceFor(pid, o) {
   if (level == null) level = await spinWheel({ forName: p.name, reason: o.reason });
   const soft = o.voluntary || champ;
   const acts = [{ k: 'ate', label: 'خورد!', kind: 'hot' }];
-  if (!soft && p.shield > 0) acts.push({ k: 'shield', label: 'سپرش را خرج کرد', kind: 'primary' });
+  if (!soft && p.shield > 0 && stake().shields) acts.push({ k: 'shield', label: 'سپرش را خرج کرد', kind: 'primary' });
   acts.push(soft ? { k: 'no', label: 'پشیمان شد', kind: 'ghost' } : { k: 'skip', label: 'جا زد (سه ستاره جریمه)', kind: 'ghost' });
   const r = await dialog({
     kicker: o.voluntary ? 'معامله' : champ ? 'داوطلب' : 'مجازات', title: p.name, cls: 'saucem',
@@ -498,7 +518,7 @@ async function sauceFor(pid, o) {
     const q = P(id);
     if (r === 'ate') { q.sauces++; q.maxSauce = Math.max(q.maxSauce || 0, level); if (champ) q.stars++; }
     else if (r === 'shield') q.shield--;
-    else if (r === 'skip') q.stars = Math.max(0, q.stars - 3);
+    else if (r === 'skip') q.stars -= 3;
   });
   if (r === 'ate') SFX.bad();
   return { eaten: r === 'ate', by: id, level, r };
@@ -542,12 +562,14 @@ const emptyHanded = () => S.players.filter(p => !giftsOf(p.id).length).length;
 function canGrant(pid) {
   const free = freeGifts().length;
   if (!free) return false;
+  if (!stake().reserve) return true;
   return giftsOf(pid).length ? free - 1 >= emptyHanded() : free >= emptyHanded();
 }
 /* Taking someone's last box is allowed only while the vault can still cover them. */
 function canTake(fromId, toId) {
   const f = giftsOf(fromId).length;
   if (!f) return false;
+  if (!stake().reserve) return true;
   return freeGifts().length >= emptyHanded() + (f === 1 ? 1 : 0) - (giftsOf(toId).length ? 0 : 1);
 }
 function vaultView(onPick, all) {
@@ -588,7 +610,7 @@ async function giveGift(pid, why, title) {
   return n;
 }
 async function shieldBlocks(vid, what) {
-  if (P(vid).shield <= 0) return false;
+  if (P(vid).shield <= 0 || !stake().shields) return false;
   const r = await dialog({ kicker: 'سپر', title: P(vid).name + ' سپر دارد!', body: big('می‌خواهد سپرش را خرج کند و جلوی ' + what + ' را بگیرد؟'), actions: [{ k: 'y', label: 'سپر را خرج کرد', kind: 'primary' }, { k: 'n', label: 'نه؛ بگذار بشود', kind: 'ghost' }] });
   if (r === 'y') { mutate(() => { P(vid).shield--; }); return true; }
   return false;

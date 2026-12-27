@@ -40,6 +40,7 @@ async function setup(page, names, opts) {
   if (names.includes('مامان‌بزرگ')) await page.locator('.chip.pick', { hasText: 'مامان‌بزرگ' }).click();
   if (opts.passes === 2) await page.click('text=دو بار');
   if (opts.full) await page.locator('.fmt .btn', { hasText: 'کامل' }).click();
+  if (opts.stakes) await page.locator('.fmt .btn', { hasText: { gentle: 'ملایم', fair: 'جدی', bold: 'بی‌رحم' }[opts.stakes] }).click();
   if (opts.wall) for (let i = 0; i < 12; i++) {       // the wall sizes itself; step it by hand to the size this run wants
     const cur = await page.evaluate(() => wallOf(DRAFT, parseNames(DRAFT.text).length));
     if (cur === opts.wall) break;
@@ -155,29 +156,33 @@ async function playShow(browser, seed, names, opts) {
   const picks = s.players.map(p => p.picks), gifts = s.players.map(p => s.gifts.filter(g => g.owner === p.id).length);
   if (s.phase !== 'done' || !s.final || !s.final.winner) fail(`seed ${seed}: show did not finish (phase ${s.phase}, pass ${s.pass}/${s.passes}, queue ${s.queue.length}); last: ${log.slice(-6).join(' | ')}`);
   if (new Set(picks).size !== 1 || picks[0] !== s.passes) fail(`seed ${seed}: unequal picks ${picks.join(',')} for ${s.passes} passes`);
-  if (s.players.some(p => p.stars < 0 || p.shield < 0)) fail(`seed ${seed}: negative stars or shields`);
+  if (s.players.some(p => p.shield < 0 || !Number.isInteger(p.stars))) fail(`seed ${seed}: bad stars or shields`);
+  if (s.stakes !== (opts.stakes || 'fair')) fail(`seed ${seed}: the show ran at «${s.stakes}», wanted «${opts.stakes || 'fair'}»`);
+  if (s.stakes === 'bold' && s.players.some(p => p.shield > 0)) fail(`seed ${seed}: a shield was handed out on a night without shields`);
   if (!s.t1 || s.t1 < s.t0 || !s.log || s.log.length !== s.played || s.log.some(x => !(x.ms >= 0))) fail(`seed ${seed}: the show did not record its time (${s.log && s.log.length} durations for ${s.played} doors)`);
   await page.evaluate(() => { closeAllModals(); showCredits(); });
   if (!/طولِ شب/.test(await page.textContent('.credits'))) fail(`seed ${seed}: the closing screen does not show how long the night took`);
   if (s.players.some(p => p.exempt && p.sauces > 0)) fail(`seed ${seed}: a sauce-free player was given sauce`);
-  if (s.gifts.length >= s.players.length && gifts.some(g => g === 0)) fail(`seed ${seed}: someone ended with no gift: ${gifts.join(',')}`);
+  // the two gentler levels promise that nobody goes home empty-handed; the third promises nothing
+  if (s.stakes !== 'bold' && s.gifts.length >= s.players.length && gifts.some(g => g === 0)) fail(`seed ${seed}: someone ended with no gift at «${s.stakes}»: ${gifts.join(',')}`);
   const opened = s.doors.filter(d => d.done).length;
   if (opened > s.players.reduce((a, p) => a + p.picks, 0)) fail(`seed ${seed}: more doors opened than picks`);
-  console.log(`seed ${seed}: ${names.length}${opts.late ? '+1' : ''} players, ${s.passes} passes, ${opened}/${s.wall} doors, picks each ${picks[0]}, sauces ${s.players.reduce((a, p) => a + p.sauces, 0)}, gifts ${gifts.join('')}, swap ${s.ev.swap} cut ${s.ev.cut}, steps ${log.length}`);
+  console.log(`seed ${seed}: ${names.length}${opts.late ? '+1' : ''} players, ${s.passes} passes, ${opened}/${s.wall} doors, picks each ${picks[0]}, sauces ${s.players.reduce((a, p) => a + p.sauces, 0)}, gifts ${gifts.join('')}, stakes ${s.stakes}, lowest ${Math.min(...s.players.map(p => p.stars))} stars, swap ${s.ev.swap} cut ${s.ev.cut}, steps ${log.length}`);
   await page.context().close();
 }
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: process.env.CHROME_NO_SANDBOX ? ['--no-sandbox'] : [] });
 
 if (MODE === 'all' || MODE === 'shows') {
-  await playShow(browser, 1, NAMES.slice(0, 8));
+  await playShow(browser, 1, NAMES.slice(0, 8), { stakes: 'gentle' });
   await playShow(browser, 2, NAMES.slice(0, 10));
-  await playShow(browser, 3, NAMES.slice(0, 11));
-  await playShow(browser, 4, NAMES.slice(0, 10), { full: true });
-  await playShow(browser, 5, NAMES.slice(0, 10), { late: true, decline: true });
+  await playShow(browser, 3, NAMES.slice(0, 11), { stakes: 'bold' });
+  await playShow(browser, 4, NAMES.slice(0, 10), { full: true, stakes: 'bold' });
+  await playShow(browser, 5, NAMES.slice(0, 10), { late: true, decline: true, stakes: 'gentle' });
   await playShow(browser, 6, NAMES.slice(0, 9), { passes: 2 });
-  await playShow(browser, 7, NAMES.slice(0, 12));
-  await playShow(browser, 8, NAMES.slice(0, 5), { wall: 24 });
+  await playShow(browser, 7, NAMES.slice(0, 12), { stakes: 'bold' });
+  await playShow(browser, 8, NAMES.slice(0, 5), { wall: 24, stakes: 'gentle' });
+  await playShow(browser, 9, NAMES.slice(0, 6), { passes: 2, stakes: 'bold' });
 }
 
 if (MODE === 'all' || MODE === 'types') {
@@ -200,7 +205,7 @@ if (MODE === 'all' || MODE === 'types') {
     if (!await drain(page, rng, log, 600)) { fail(`type ${t}: stuck; last: ${log.slice(-8).join(' | ')}`); await page.evaluate(() => { closeAllModals(); if (TX) rollback(); }); }
   }
   const s = await state(page);
-  if (s.players.some(p => p.stars < 0 || p.shield < 0 || (p.exempt && p.sauces))) fail('types run: bad player state');
+  if (s.players.some(p => p.shield < 0 || (p.exempt && p.sauces))) fail('types run: bad player state');
   if (s.players.some(p => p.picks !== 0)) fail('types run: free play consumed picks');
   const never = types.filter(t => !explained[t] && !['move', 'queue', 'transfer', 'exile'].includes(t));   // these four need something to act on, which free play at the very start lacks
   if (never.length) fail('types run: the opening of these games was never seen: ' + never.join(', '));
@@ -429,6 +434,104 @@ if (MODE === 'all' || MODE === 'checks') {
     const sp16 = await big.evaluate(() => { const m = document.querySelector('.modal.spotm'), w = m.parentElement, n = [...m.querySelectorAll('.sp-n')]; return { rows: n.length, name: Math.min(...n.map(x => x.getBoundingClientRect().height)), fits: w.scrollHeight <= w.clientHeight + 1 }; });
     if (sp16.rows !== 16 || sp16.name < 30 || !sp16.fits) fail('standings for sixteen players: ' + JSON.stringify(sp16));
     await big.context().close();
+  }
+  // --- penalties below zero, spending needs stars, the door owner's stake, the stakes setting ---
+  {
+    const page = await newPage(browser, true);
+    // the first screen says what the chosen level means, and names nothing that is coming
+    await page.fill('#names', NAMES.slice(0, 10).join('\n'));
+    const lines = [];
+    for (const name of ['ملایم', 'جدی', 'بی‌رحم']) { await page.locator('.fmt .btn', { hasText: name }).click(); lines.push(await page.textContent('#stakes-line')); }
+    if (new Set(lines).size !== 3 || lines.some(t => !t.includes('اختیاری'))) fail('stakes: each level needs its own description, and each must say that sauce is voluntary');
+    for (const w of ['سپر', 'دزد', 'تبعید', 'جاسوس']) if (lines.join(' ').includes(w)) fail('stakes: the first screen names «' + w + '»');
+    await page.locator('.fmt .btn', { hasText: 'جدی' }).click();
+    await page.fill('#names', '');
+    await setup(page, NAMES.slice(0, 10));
+    const top = sel => page.locator('#modals > :last-child ' + sel);
+    const press = async text => { await ready(page); await top('button').filter({ hasText: text }).first().click(); };
+    const pick = async name => { await ready(page); await top('.pbtn').filter({ hasText: name }).first().click(); };
+    const door = async type => { await page.evaluate(t => { S.players.forEach(p => { p.exempt = false; }); S.plan[S.played] = t; persist(); }, type); await page.locator('.door:not(.done)').first().click(); await page.waitForSelector('.modal.card .ctitle'); await ready(page); return page.evaluate(() => { const p = turnP(); return { id: p.id, name: p.name, stars: p.stars, tribe: p.tribe }; }); };
+    const starsOf = id => page.evaluate(i => P(i).stars, id);
+    const idle = () => page.waitForFunction(() => !document.getElementById('modals').firstElementChild);
+    // a penalty always counts: three off one star is minus two, and the board and the spotlight show the minus
+    const p0 = await page.evaluate(() => { const p = turnP(); p.stars = 1; persist(); render(); addStars(p.id, -3); return { id: p.id, name: p.name }; });
+    if (await starsOf(p0.id) !== -2) fail('stars: three off one star should leave minus two, got ' + await starsOf(p0.id));
+    const shown = await page.evaluate(n => [...document.querySelectorAll('.prow')].find(r => r.querySelector('.p-name').textContent.startsWith(n)).querySelector('.p-stars').textContent, p0.name);
+    if (!/\u2212۲/.test(shown)) fail('stars: the board should show minus two with a minus sign: ' + JSON.stringify(shown));
+    await page.click('.tools >> text=جدول'); await page.waitForSelector('.modal.spotm');
+    const inSpot = await page.evaluate(n => [...document.querySelectorAll('.spot-t li')].find(r => r.querySelector('.sp-n').textContent === n).querySelector('.sp-s').textContent, p0.name);
+    if (!/\u2212۲/.test(inSpot)) fail('stars: the spotlight should show minus two: ' + JSON.stringify(inSpot));
+    await press('بستن'); await idle();
+    // refusing a forfeit is always possible, and its price counts below zero too
+    await page.evaluate(id => { P(id).stars = 0; persist(); begin(); sauceFor(id).then(() => { commit(); render(); }); }, p0.id);
+    await press('بچرخان!'); await page.waitForSelector('.w-level'); await press('ادامه'); await press('جا زد');   // the wheel lands by itself
+    await idle();
+    if (await starsOf(p0.id) !== -3) fail('stars: backing out at zero should leave minus three, got ' + await starsOf(p0.id));
+    // spending needs stars in hand: no paying to pass with one star
+    await page.evaluate(() => { turnP().stars = 1; persist(); });
+    let o = await door('trap');
+    if (await top('button').filter({ hasText: 'پاس می‌دهد' }).count()) fail('spending: a player with one star was offered to pay two');
+    await page.evaluate(() => { document.querySelector('.modal.card .xbtn').click(); }); await idle();
+    // the door owner plays double: the card says so before play; a win is doubled, an empty hand costs a star
+    o = await door('estimate');
+    const stakeLine = await page.evaluate(() => { const e = document.querySelector('.modal.card .rules li.stake'); return e ? e.textContent : ''; });
+    if (!stakeLine.includes(o.name) || !stakeLine.includes('دو برابر')) fail('stake: the card should say before play what the door owner has at stake: ' + stakeLine);
+    await press('شمردیم؛ برنده را ثبت کن'); await pick(o.name); await press('تأیید');
+    await page.waitForFunction(() => /سهمِ صاحبِ در/.test(document.querySelector('.modal.card .ctitle').textContent)); await press('ادامه'); await idle();
+    if (await starsOf(o.id) !== o.stars + 4) fail(`stake: the door owner won two and should have four more, has ${await starsOf(o.id) - o.stars}`);
+    o = await door('estimate');
+    await press('شمردیم؛ برنده را ثبت کن'); await press('هیچ‌کس');
+    await page.waitForFunction(() => /سهمِ صاحبِ در/.test(document.querySelector('.modal.card .ctitle').textContent)); await press('ادامه'); await idle();
+    if (await starsOf(o.id) !== o.stars - 1) fail(`stake: an empty-handed door owner should lose one star at «جدی», change was ${await starsOf(o.id) - o.stars}`);
+    // free play has no door, so nobody owns it
+    const free = await page.evaluate(() => { const p = turnP(), before = p.stars; playCard('estimate', 0); return { id: p.id, name: p.name, before, line: !!document.querySelector('.modal.card .rules li.stake') }; });
+    await press('شمردیم؛ برنده را ثبت کن'); await pick(free.name); await press('تأیید'); await idle();
+    if (free.line || await starsOf(free.id) !== free.before + 2) fail('stake: free play must not carry a door owner\'s stake');
+    // a vote: the owner is paid for reading the room
+    o = await door('council');
+    const other = await page.evaluate(id => S.players.find(p => p.id !== id).name, o.id);
+    await press('رأی دادند؛ نتیجه را ثبت کن'); await pick(other); await pick(other);
+    await page.waitForFunction(() => /سهمِ صاحبِ در/.test(document.querySelector('.modal.card .ctitle').textContent));
+    if (await starsOf(o.id) !== o.stars + 2) fail('stake: pointing with the room should pay the door owner two stars');
+    if (!await drain(page, mulberry(41), [], 200)) fail('stake: the vote card did not finish');
+    // an auction the owner wins pays three stars on top
+    o = await door('auction');
+    await press('چکش خورد؛ برنده را ثبت کن'); await pick(o.name); await ready(page); await top('.opt').first().click(); await press('خورد!');
+    await ready(page); await top('.gbox:not(:disabled)').first().click();   // the hand-over closes by itself
+    await page.waitForFunction(() => /سهمِ صاحبِ در/.test(document.querySelector('.modal.card .ctitle').textContent)); await press('ادامه'); await idle();
+    if (await starsOf(o.id) !== o.stars + 3) fail('stake: winning your own auction should pay three stars, change was ' + (await starsOf(o.id) - o.stars));
+    // a box that stays in the owner's tribe pays the owner
+    o = await door('hotbox');
+    const mate = await page.evaluate(x => { const m = S.players.find(p => p.tribe === x.tribe && p.id !== x.id); return m ? m.name : x.name; }, o);
+    await press('جعبه را انتخاب کن'); await ready(page); await top('.gbox:not(:disabled)').first().click(); await press('دستش است؛ ساعتِ مخفی را بزن');
+    await page.waitForFunction(() => /ایست/.test(document.querySelector('.modal.card .ctitle').textContent), null, { timeout: 5000 }); await press('ثبت کن دستِ کیست'); await pick(mate);
+    await page.waitForFunction(() => /سهمِ صاحبِ در/.test(document.querySelector('.modal.card .ctitle').textContent));
+    if (await starsOf(o.id) !== o.stars + 2) fail('stake: a box that stays in the tribe should pay the door owner two stars');
+    if (!await drain(page, mulberry(42), [], 200)) fail('stake: the passing card did not finish');
+    // every whole-room game settles the owner's stake, and the sums are right whatever happens in the game
+    await page.evaluate(() => { window.__stake = []; const orig = settleStake; settleStake = async (sh, pl, before) => { const mid = P(pl.id).stars - before; const r = await orig(sh, pl, before); window.__stake.push({ mid, end: P(pl.id).stars - before, miss: stake().miss }); return r; }; });
+    const doubles = await page.evaluate(() => Object.keys(GUIDE).filter(k => GUIDE[k].stake === 'double'));
+    for (const [i, t] of doubles.entries()) { await door(t); if (!await drain(page, mulberry(300 + i), [], 700)) { fail(`stake: ${t} did not finish`); break; } }
+    const recs = await page.evaluate(() => window.__stake);
+    if (recs.length !== doubles.length) fail(`stake: ${recs.length} settlements for ${doubles.length} whole-room games`);
+    for (const r of recs) if (r.end !== (r.mid > 0 ? 2 * r.mid : r.mid - r.miss)) fail('stake: wrong sum ' + JSON.stringify(r));
+    // the closing auction: a player below zero cannot buy, and nobody pays more than they have
+    const deb = await page.evaluate(() => {
+      closeAllModals(); if (TX) rollback();
+      const d = S.players[2], rich = S.players[3]; d.stars = -2; rich.stars = 4;
+      S.gifts.forEach(g => { g.owner = null; });
+      S.phase = 'final'; S.final = { step: 'auction', finalists: [], field: [], results: [], round: 0, sec: 60, winner: S.players[0].id, hailed: true };
+      persist(); render(); runFinale(); return { debtor: d.name, rich: rich.name, richId: rich.id };
+    });
+    await press('فروخته شد؛ خریدار را ثبت کن');
+    await ready(page);
+    const buyers = await top('.pbtn .pb-name').allTextContents();
+    if (buyers.includes(deb.debtor) || !buyers.includes(deb.rich)) fail('auction: a player below zero must not be offered as a buyer: ' + buyers.join('، '));
+    await pick(deb.rich);
+    for (let i = 0; i < 9; i++) { await ready(page); await top('button').filter({ hasText: 'بیشتر' }).click(); }
+    const price = await top('.st-val').textContent();
+    if (price !== '۴') fail('auction: the price stopped at ' + price + ' for a buyer with four stars');
+    await page.context().close();
   }
   // --- rehearsal: its own save, placeholder words, no twists ---
   {

@@ -94,6 +94,7 @@ All on the first screen:
 | Choices per player | Two or three |
 | Wall | «خودکار» sizes it to the players and choices; or set it by hand, from 12 to 50 doors |
 | Pace | «فشرده» keeps close to your time; «کامل» lets long rounds run in full |
+| Stakes | «ملایم», «جدی» or «بی‌رحم»: how much protection the night gives. Hot sauce is voluntary at all three |
 | Time, sauces, gifts | 45 to 180 minutes, 3 to 15 sauces, 0 to 40 gifts |
 | «تمرین» | A rehearsal with placeholder words, its own save and no surprises |
 
@@ -132,7 +133,6 @@ npm test
 
 The first night produced a clear list. In short:
 
-- **Fairer, with more bite**: penalties that count below zero, a stake for whoever chose the door, and a stakes setting.
 - **Themes for the next occasions**: New Year's Eve, Nowruz, Yalda and birthdays.
 - **Everyone's phone**: join by QR code, get your secret role on your own screen, and draw on your phone while the TV shows the picture.
 - **Content packs and languages**: questions, wording and customs for other cultures, in files anyone can edit.

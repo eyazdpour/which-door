@@ -137,3 +137,62 @@ test('durations read naturally', () => {
   assert.equal(g13('hoursText(120)'), '۲ ساعت');
   assert.equal(g13('hoursText(102)'), '۱ ساعت و ۴۲ دقیقه');
 });
+
+/* ----- 1.4: stars below zero, spending, stakes ----- */
+test('a negative number keeps its minus on the left, in right-to-left text', () => {
+  assert.equal(g13('fa(-3)'), '\u2066\u2212۳\u2069');
+  assert.equal(g13('fa("-0.3")'), '\u2066\u2212۰٫۳\u2069');
+  assert.equal(g13('fa("a-3")'), 'a-۳', 'a hyphen inside text is left alone');
+});
+
+test('a penalty always counts: three off one star leaves minus two', () => {
+  const g = loadEngine(['data.js', 'data2.js', 'guide.js', 'core.js', 'cards.js', 'cards2.js']).get;
+  g(`S = newGame(['a', 'b', 'c', 'd'], Object.assign({}, DRAFT, { exempt: {}, gifts: 6 }))`);
+  g('P(1).stars = 1; addStars(1, -3)');
+  assert.equal(g('P(1).stars'), -2);
+  assert.equal(g('canSpend(P(1), 1)'), false, 'in debt: nothing to spend');
+  g('addStars(1, 4)');
+  assert.equal(g('canSpend(P(1), 2)'), true);
+  assert.equal(g('canSpend(P(1), 3)'), false);
+  assert.equal(g('tribeAvg(P(1).tribe) < 3'), true);
+});
+
+test('three stakes levels: each step up removes protections, none touches the voluntary forfeit', () => {
+  const st = plain(g13('STAKES'));
+  assert.deepEqual(Object.keys(st), ['gentle', 'fair', 'bold']);
+  assert.deepEqual([st.gentle.spare, st.fair.spare, st.bold.spare], [true, false, false]);
+  assert.deepEqual([st.gentle.shields, st.fair.shields, st.bold.shields], [true, true, false]);
+  assert.deepEqual([st.gentle.reserve, st.fair.reserve, st.bold.reserve], [true, true, false]);
+  assert.ok(st.gentle.empty > st.fair.empty && st.fair.empty > st.bold.empty);
+  assert.ok(st.bold.miss > st.gentle.miss);
+  for (const k of Object.keys(st)) { assert.ok(st[k].says.length > 20); for (const w of ['سپر', 'دزد']) assert.ok(!st[k].says.includes(w), 'the first screen must not name «' + w + '»'); }
+  assert.equal(g13('DRAFT.stakes'), 'fair', 'a new night starts one step up from the first night');
+});
+
+test('the stakes level changes who can be targeted, what the vault promises and what an empty door pays', () => {
+  const g = loadEngine(['data.js', 'data2.js', 'guide.js', 'core.js', 'cards.js', 'cards2.js']).get;
+  const start = stakes => g(`S = newGame(['a', 'b', 'c', 'd'], Object.assign({}, DRAFT, { exempt: {}, gifts: 4, stakes: '${stakes}' })); S.victim = 2; S.stakes`);
+  assert.equal(start('gentle'), 'gentle');
+  assert.deepEqual(plain(g('targets(p => p.id !== 1).map(p => p.id)')), [3, 4], 'gentle: the last victim is left alone');
+  g('S.gifts[0].owner = 1');
+  assert.equal(g('canGrant(1)'), false, 'gentle: the reserve holds');
+  assert.equal(start('fair'), 'fair');
+  assert.deepEqual(plain(g('targets(p => p.id !== 1).map(p => p.id)')), [2, 3, 4], 'fair: anyone can be targeted again');
+  g('S.gifts[0].owner = 1');
+  assert.equal(g('canGrant(1)'), false, 'fair: the reserve still holds');
+  assert.equal(start('bold'), 'bold');
+  g('S.gifts[0].owner = 1; S.gifts[1].owner = 1; S.gifts[2].owner = 1');
+  assert.equal(g('canGrant(1)'), true, 'bold: no reserve');
+  assert.equal(g('canTake(1, 1)'), true);
+  assert.equal(g('stake().shields'), false);
+  assert.equal(start('nonsense'), 'fair', 'an unknown level falls back to the default');
+  g('delete S.stakes');
+  assert.equal(g('stake() === STAKES.gentle'), true, 'a show saved before the setting keeps the first night\'s rules');
+});
+
+test('thirteen whole-room games put something at stake for whoever opened the door, and no other game does', () => {
+  const kinds = plain(g13('Object.fromEntries(Object.keys(GUIDE).filter(k => GUIDE[k].stake).map(k => [k, GUIDE[k].stake]))'));
+  assert.deepEqual(Object.keys(kinds).sort(), ['auction', 'charades', 'council', 'drawspy', 'emoji', 'estimate', 'forehead', 'hoop', 'hotbox', 'likely', 'minute', 'order', 'spy']);
+  for (const k of Object.values(kinds)) assert.equal(typeof g13(`STAKE_LINE['${k}']`), 'function');
+  assert.match(g13(`STAKE_LINE.double('نیما', 'یک ستاره')`), /نیما.*دو برابر.*یک ستاره/);
+});

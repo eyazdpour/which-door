@@ -113,7 +113,7 @@ Keyboard, for the operator:
 ## 5. Before the show
 
 1. First screen, box **«بازیکن‌ها»**: one name per line, in Persian, in seating order. Turns follow this order all night. Through the interface: `names <name، name، …>`. Press the name of anyone who does not eat hot sauce; it turns red and says «بدونِ سس».
-2. Panel **«برنامه»**. Leave it as the operator set it. The wall sizes itself to the table («دیوار» on «خودکار»). The page shows how many doors there are and how many will be opened, how many tribes there will be (two for four to eight players, three for nine or more) and an estimate of the running time. If the estimate is well over the time there is, say the number and let the operator choose: «فشرده», or two choices each.
+2. Panel **«برنامه»**. Leave it as the operator set it, including **«سخت‌گیری»** (the stakes: «ملایم», «جدی» or «بی‌رحم»). The wall sizes itself to the table («دیوار» on «خودکار»). The page shows how many doors there are and how many will be opened, how many tribes there will be (two for four to eight players, three for nine or more) and an estimate of the running time. If the estimate is well over the time there is, say the number and let the operator choose: «فشرده», or two choices each.
 3. «این اجرا» must say **«مسابقه‌ی اصلی»** for the real show. «تمرین» is a rehearsal: four plain formats only, placeholder words, no twists, and a separate save. A light blue «تمرین» ribbon shows on every rehearsal screen.
 4. Press **«قرعه‌کشیِ قبیله‌ها»**, announce the tribes, then **«شروعِ مسابقه»**. The show clock starts.
 
@@ -142,7 +142,7 @@ Screens inside cards:
 - **Pick a player**: a grid of names.
 - **Sauce wheel**: «بچرخان!», about four seconds, then «ادامه». Pressing again while it spins stops it at once; the result was fixed at the first press.
 - **Vault**: numbered parcels. The player says a number; click it. Then a hand-off screen shows that parcel with its number and the new owner's name for a few seconds. This is the moment for a helper to hand over the real box. «تحویل شد» closes it sooner.
-- **Reserve.** The page keeps enough boxes back so that nobody is empty-handed at the end. If a gift would eat into that, the player gets three stars instead and the page says so.
+- **Reserve.** At «ملایم» and «جدی» the page keeps enough boxes back so that nobody is empty-handed at the end. If a gift would eat into that, the player gets three stars instead and the page says so. At «بی‌رحم» there is no reserve: a box can be lost for good.
 
 ## 8. Turns, passes and pace
 
@@ -150,7 +150,7 @@ Screens inside cards:
 - **Turn tools** are under «ابزار» (safe to show): a turn can wait until the end of the pass («نوبتِ … بماند برای آخرِ دور»), or a player can give up one choice («… این نوبت را نمی‌خواهد»), which counts as used. The operator decides.
 - **A late guest**: «ابزار» then «بازیکنِ تازه». They get every choice the others get; the ones they missed are made up before the current pass ends. If the wall has no room the page says so.
 - **Finishing early**: «ابزار» then «بعد از همین دور، فینال». The show always stops at the end of a complete pass.
-- **Stars never go below zero.** A penalty on someone with no stars simply costs nothing. Make a joke of it: «زیرِ صفر نمی‌ریم؛ اینجا بانک نیست!»
+- **Stars can go below zero.** A penalty always counts, at every stakes level, and the board shows the minus. Make a joke of it: «بدهکار شدی! اینجا بانک نیست، ولی دفترِ حساب داریم.» A player below zero cannot buy at the closing auction or pay for anything until they are back above zero.
 - **«بازیِ جدید از صفحه‌ی اول»** under «ابزار» wipes the current show after one confirmation. Never press it unless the operator asks for it in so many words.
 - **At the end of every pass the standings fill the screen** before anything else happens. Read the table to the room: who leads, where the race is tightest, which tribe is ahead on average. Make it a moment, then «ادامه». The same table is one press away at any time under «جدول» in the top bar.
 - The top bar shows elapsed minutes and «سرِ وقت», «جلو» or «عقب», measured against an estimate that already allows for explaining and laughing. Never cut an explanation short to save time. If you are more than ten minutes behind, tell the operator the number quietly and let them decide.
@@ -174,6 +174,8 @@ To see the next card or change it: «ابزار», then «پشتِ صحنه (خ�
 
 ⭐ means stars. "Wheel" means the sauce wheel. "Live" marks the operator's interval.
 
+**The door owner's stake.** When a door opens a game for the whole room, the last rule on the card is a gold line about the player who opened it: that player has something extra to win or lose. Read that line out with the rules. In most of these games the owner **plays double**: whatever stars they win in the game are doubled, and if they win nothing they pay one star (two at «بی‌رحم»). The page settles it by itself after the game, on a screen titled «سهمِ صاحبِ در». Announce it. Three games have their own line: in «شورای خانواده» the owner is paid for pointing with the room, in «مزایده‌ی آتش» for winning their own auction, and in «کادوی داغ» when the box stays in their tribe.
+
 **کیستم؟** The turn player sits with their back to the TV. «پشتش به ماست؛ اسم را نشان بده» only once they cannot see the screen. Live: a name and a clock. The room answers «آره» or «نه». Operator: Space «درست گفت!» (3 ⭐), N «نشد» (wheel), S swaps the name once. At zero nothing is scored by itself: «وقت تمام شد؛ نشد», or «قبل از صفر درست گفته بود» if the guess came in time.
 
 **درِ طلایی** A gift from the vault.
@@ -188,7 +190,7 @@ To see the next card or change it: «ابزار», then «پشتِ صحنه (خ�
 
 **جاسوسِ نقاش** Roles are dealt on the phone (section 13). Then a shared canvas: each player draws one line in turn, two laps. Live. Then the vote, then record who the spy was and the outcome: «لو رفت» (others 2 ⭐, spy to the wheel), «لو رفت، ولی کلمه را گفت» (spy 3 ⭐, others 1 ⭐), «در رفت!» (spy 5 ⭐ and a gift, and sends someone to the wheel).
 
-**مزایده‌ی آتش** People bid sauce numbers aloud for one gift. Highest bidder eats that sauce to win it.
+**مزایده‌ی آتش** People bid sauce numbers aloud for one gift. Highest bidder eats that sauce to win it. If the door owner wins it, 3 ⭐ on top.
 
 **تقسیم یا دزدی** The turn player picks a partner. Red card means share, black means steal. Both red: a gift each. One black: that person takes both. Both black: both to the wheel.
 
@@ -196,7 +198,7 @@ To see the next card or change it: «ابزار», then «پشتِ صحنه (خ�
 
 **پیشانی‌نوشت** Names on sticky notes on foreheads; one yes/no question per turn, ask again on «آره». Live: the operator clicks each name the moment that player gets it; the order matters. E ends the round. First 5 ⭐ and a gift, second 3 ⭐, third 2 ⭐, later finishers 1 ⭐; one of those left behind goes to the wheel.
 
-**شورای خانواده** Thirty seconds of whispering, then everyone points. Most votes goes to the wheel and takes one of their voters along.
+**شورای خانواده** Thirty seconds of whispering, then everyone points. Record who got the most votes, then whom the door owner pointed at: pointing with the room pays the owner 2 ⭐, anything else costs them one. Most votes goes to the wheel and takes one of their voters along.
 
 **سس‌شناس** The player (or a volunteer for a sauce-free player) tastes a hidden sauce and guesses its number. Exact: a gift and 3 ⭐. One off: 3 ⭐. They may decline before tasting.
 
@@ -222,7 +224,7 @@ To see the next card or change it: «ابزار», then «پشتِ صحنه (خ�
 
 **تهِ صف!** The turn player sends someone who still has a turn in this pass to the end of the line. The turn is not lost.
 
-**حواله** The turn player moves up to three stars from one rival to another. After it is locked comes the second reveal: the turn player also pays half that amount, rounded up, to the same recipient. The screen shows all three balances before and after. Hold the pause before «کارمزد را نشان بده».
+**حواله** The turn player moves up to three stars from one rival to another, even from a rival who has none: the balance simply goes below zero. After it is locked comes the second reveal: the turn player also pays half that amount, rounded up, to the same recipient. The screen shows all three balances before and after. Hold the pause before «کارمزد را نشان بده».
 
 **آره و نه ممنوع** The turn player answers a rain of questions for 45 seconds without saying «آره», «نه», «بله» or «نخیر», and without nodding. The operator starts the clock with S. The flag tells you to ask: fire quick, friendly traps («مطمئنی؟», «الان گفتی نه؟», «سس دوست داری؟»). Sample questions also show on screen for the room. Live: N «گفت!». At zero: «دوام آورد!» pays 4 ⭐. If they slipped, record who caught them: 2 ⭐ to that person. No sauce.
 
@@ -242,15 +244,15 @@ To see the next card or change it: «ابزار», then «پشتِ صحنه (خ�
 
 **هوپ!** Everyone counts round the room and says «هوپ!» in place of the numbers the card names. No clock; keep it relaxed. Record the first person who slips: they go to the wheel and everyone else gets 1 ⭐. If the room reaches thirty cleanly, everyone gets 1 ⭐.
 
-**کادوی داغ** The turn player picks a parcel in the vault; it belongs to nobody yet. A helper hands them the real box. The operator presses S and a hidden clock runs while the box goes hand to hand round the circle. When the buzzer sounds, record who is holding it: it is theirs. If the reserve needs that box, they get 3 ⭐ instead.
+**کادوی داغ** The turn player picks a parcel in the vault; it belongs to nobody yet. A helper hands them the real box. The operator presses S and a hidden clock runs while the box goes hand to hand round the circle. When the buzzer sounds, record who is holding it: it is theirs. If the reserve needs that box, they get 3 ⭐ instead. If the box stays with the door owner or one of their tribe mates, the owner gets 2 ⭐.
 
 **Others in the pool**: «جاسوس» (questions instead of drawing), «ضرب‌المثلِ تصویری», «انگشتِ اتهام», «جرئت», «سه پاکت».
 
 **Optional, off unless someone who is not playing enables it from the private window**: «تحریمِ فینال». One player loses direct entry to the final but keeps playing and can still be brought back by the jury. The page refuses it if it would leave too few finalists.
 
-If a card has no legal target (nobody to steal from, nobody later in the line) the page says the door was empty tonight and pays two stars. Treat it as a small joke and move on.
+If a card has no legal target (nobody to steal from, nobody later in the line) the page says the door was empty tonight and pays a consolation: two stars at «ملایم», one at «جدی», nothing at «بی‌رحم». Treat it as a small joke and move on.
 
-The page avoids aiming two hostile cards in a row at the same person when anyone else can be chosen.
+At «ملایم» the page avoids aiming two hostile cards in a row at the same person when anyone else can be chosen. At the other levels anyone can be chosen again. At «بی‌رحم» there are no shields: the page never offers one.
 
 ## 11. The two twists
 
