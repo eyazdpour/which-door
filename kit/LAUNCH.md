@@ -32,14 +32,26 @@ If port 8000 is busy the launcher moves to the next free port and prints it. Use
 
 **Without the launcher.** You can open `index.html` directly. Everything works except the phone link; roles can still be dealt by hand on any phone that has the page.
 
-## Connect the phone (do this before anyone arrives)
+## Connect the phones
 
-1. Phone and laptop on the **same home Wi-Fi**. Not a guest network: many routers keep guests apart from each other.
-2. In the game: **«ابزار»**, then **«اتصالِ گوشی»**. A QR code appears.
-3. Scan it with the phone's camera. The phone should say **«وصل شد»**.
-4. That phone is now the only one that can deal. To use another, open «اتصالِ گوشی» again and choose **«این گوشی را جدا کن»**.
+Phones are optional. Two games use them for secret roles and for drawing, and there are three ways to play those: everyone on their own phone, one phone passed round, or no phone at all. You choose when the game gets there, and you can change your mind.
 
-If the phone does not connect:
+**Everyone's own phone (best).** Do it while people are arriving:
+
+1. Phones and laptop on the **same home Wi-Fi**. Not a guest network: many routers keep guests apart from each other.
+2. Type the names on the first screen, then **«اتصالِ گوشی»** (also under «ابزار» during the show). A QR code appears.
+3. Each guest scans it with their own camera and taps their own name. The phone says **«سلام …»** and the name gets a tick on the laptop.
+4. A phone that sleeps, reloads or loses the Wi-Fi for a moment keeps its seat. If someone took the wrong name or changed phones, tap the ticked name on the laptop to free the seat.
+
+During those games each phone shows its owner's role and nobody else's, and in the drawing game each player draws on their own screen while the TV shows the picture. The answer appears nowhere until you press **«جواب را آزاد کن»** on the laptop, after the vote.
+
+**One phone, passed round.** In the same window choose **«فقط یک گوشی داریم»**, scan the code with that phone, and it says **«وصل شد»**. It is the only phone that can deal; to use another, choose **«این گوشی را جدا کن»**. After the last role this phone locks itself: the answer opens only from the laptop.
+
+**No phone.** Skip all of this. The game explains what to do when it gets there.
+
+What the laptop keeps about phones lives in memory only, and is gone when you close the black window: who took which seat, and, for a round on everyone's phones, who the spy is and what the word is. Nothing is written to disk and nothing leaves the house.
+
+If a phone does not connect:
 
 | What you see | Likely cause | What to do |
 | --- | --- | --- |
@@ -49,7 +61,7 @@ If the phone does not connect:
 | «این کد دیگر معتبر نیست» | The code was already used | Scan the code that is on screen now |
 | «یک گوشیِ دیگر قبلاً وصل شده است» | Another phone is paired | «این گوشی را جدا کن» on the laptop, then scan again |
 
-If it still fails, skip it. When the game reaches that point, choose **«بدونِ گوشیِ وصل ادامه بده»** and pass around any phone that has the page open.
+If it still fails, skip it. When the game reaches that point, choose **«بدونِ گوشی»**, or **«یک گوشی، دست‌به‌دست»** if at least one phone can open the page.
 
 A phone that locks or switches apps hides whatever was on its screen.
 

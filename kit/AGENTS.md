@@ -286,16 +286,17 @@ Starts from «برو به فینال» when the last pass ends. Every step is sa
 5. The winner is announced once. Anyone without a gift takes one. Then **حراجِ ستاره‌ها**: record the buyer, the price and the parcel; price and parcel change hands in one step.
 6. Closing credits, then: «حالا… نوبتِ حکم است!»
 
-## 13. The phone that deals roles
+## 13. Phones and secret roles
 
-One phone is paired with the laptop over the home Wi-Fi (`LAUNCH.md`). Roles are drawn on the phone and never appear on the TV or in anything you say.
+In two games some players hold a secret. The secret never appears on the TV, in your status, or in anything you say, until the operator releases it after the vote. There are three ways to deal it, and the operator chooses on the card after «گوشیِ نقش‌ها را آماده کن»:
 
-1. When a role card starts, press «گوشیِ نقش‌ها را آماده کن». The TV shows a neutral waiting screen with a count («۳ از ۱۰»), and a QR code if no phone is paired yet.
-2. On the phone the round appears with the seat order. «شروعِ پخش», then the phone goes hand to hand: «منم؛ نقشم را نشان بده», then «دیدم؛ پنهان کن».
-3. When everyone has seen their role the TV says «نقش‌ها آماده است». The public game starts only when «شروعِ بازی» is pressed.
-4. If the phone cannot connect, press «بدونِ گوشیِ وصل ادامه بده» and deal by hand on any phone that has the page open.
+**«هر کس با گوشیِ خودش»** Every guest has scanned the code on the TV («ابزار», «اتصالِ گوشی») and chosen their own name, so each phone is a seat. The roles are drawn by the launcher on the laptop and each phone is shown its own role only. The TV shows how many have looked («۷ از ۱۰») and who has not; it shows the code again while someone has yet to join. Ask the ones who are missing to look at their phones. When everyone has looked the TV says «نقش‌ها آماده است». In the drawing game each player draws on their own phone in their turn, and the TV and every other phone show the line as it is drawn: call the turns from the TV, «نوبتِ …».
 
-After the vote, «بعد از رأی‌گیری: جواب را نشان بده» on the phone shows the answer to whoever holds it.
+**«یک گوشی، دست‌به‌دست»** One phone is paired with the laptop and goes from hand to hand: «منم؛ نقشم را نشان بده», then «دیدم؛ پنهان کن». After the last role the phone locks: nothing on it can open the answer, and it cannot go back to an earlier role by itself. If someone needs to look again, the operator presses «یک نفر عقب برگرد» on the laptop. In the drawing game the same phone carries the canvas and goes round again, one line each.
+
+**«بدونِ گوشی»** The first night's way: roles are dealt by hand on any phone that has the page open, and the drawing is done with the laptop's mouse.
+
+After the vote, and only then, the operator presses **«جواب را آزاد کن»**. With everyone's phones, the TV shows who the spy was and what the word was, and the phones show it too: announce it with all the drama you have. With one phone, the answer opens on that phone only, and the operator records who the spy was. Never guess aloud before the release, and never ask anyone to show you a phone.
 
 ## 14. Tools
 

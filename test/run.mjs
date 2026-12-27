@@ -22,6 +22,7 @@ async function newPage(browser, fast, viewport, url, scale) {
   const ctx = await browser.newContext({ viewport: viewport || { width: 1920, height: 1080 }, deviceScaleFactor: scale || 1 });
   const page = await ctx.newPage();
   page.on('pageerror', e => fail('pageerror: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
+  await page.exposeFunction('reportJunk', m => fail(m));
   page.on('console', m => { if (m.type() === 'error' && !/api\/info|ERR_FILE_NOT_FOUND|Failed to load resource/.test(m.text())) fail('console: ' + m.text()); });
   if (fast) await page.addInitScript(() => {
     const st = window.setTimeout, si = window.setInterval;
@@ -55,6 +56,25 @@ async function setup(page, names, opts) {
   if (!opts.brief) await skipBrief(page);
 }
 // the opening briefing has its own checks; everywhere else the table says «بلدیم»
+/* How many pixels of a shared canvas have ink on them: an expression a page can evaluate. */
+const INKED = `(() => { const c = document.querySelector('canvas.cv'); if (!c) return -1; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 16) if (Math.abs(d[i] - 251) + Math.abs(d[i + 1] - 247) + Math.abs(d[i + 2] - 238) > 40) n++; return n; })()`;
+const inked = page => page.evaluate(INKED);
+/* From the first touch of a line on one device to the moment each screen shows more ink than it had. */
+async function lagOf(from, line, screens) {
+  const before = await Promise.all(screens.map(inked)), t0 = Date.now(), drawing = drawLine(from, ...line);
+  const r = await Promise.all(screens.map((pg, i) => pg.waitForFunction(`${INKED} > ${before[i]}`, null, { timeout: 5000, polling: 20 }).then(() => Date.now() - t0, () => 9999)));
+  await drawing;
+  return r;
+}
+/* Secret words for the phone tests that occur nowhere in the interface, so finding one on a screen can only mean a leak. */
+const MARKED = () => { const w = Array.from({ length: 12 }, (_, i) => 'رمزواژه‌ی ' + (i + 1)); DATA.drawWords = { 'آزمون': w }; DATA.spyPlaces = w; };
+/* One line with a finger (the mouse) across a canvas on a page. */
+async function drawLine(page, x0, y0, x1, y1) {
+  const b = await page.locator('canvas.cv').boundingBox();
+  await page.mouse.move(b.x + b.width * x0, b.y + b.height * y0); await page.mouse.down();
+  for (let k = 1; k <= 6; k++) await page.mouse.move(b.x + b.width * (x0 + (x1 - x0) * k / 6), b.y + b.height * (y0 + (y1 - y0) * k / 6));
+  await page.mouse.up();
+}
 async function skipBrief(page) {
   if (!await page.$('.modal.brief')) return;
   await ready(page);
@@ -76,6 +96,12 @@ function step(page, rng) {
   return page.evaluate(({ r }) => {
     const top = document.getElementById('modals').lastElementChild;
     if (!top) return null;
+    // a value that was never filled in shows up as one of these words; no screen of the game should ever carry one
+    const junk = /undefined|NaN|\[object /.exec(top.innerText);
+    if (junk && !window.__junk && window.reportJunk) { window.__junk = 1; window.reportJunk('a window shows «' + junk[0] + '»: ' + top.innerText.replace(/\s+/g, ' ').slice(0, 160)); }
+    // and a line that is there to carry words (a title, a big word, a row of pictures) is never empty
+    const hollow = [...top.querySelectorAll('.ctitle, .bigword, .emojis, .bigtext')].find(e => !e.textContent.trim() && !e.children.length);
+    if (hollow && !window.__hollow && window.reportJunk) { window.__hollow = 1; window.reportJunk('a window has an empty ' + hollow.className + ': ' + top.innerText.replace(/\s+/g, ' ').slice(0, 160)); }
     const title = (top.querySelector('.ctitle') || {}).textContent || '';
     const q = s => [...top.querySelectorAll(s)];
     const at = (a, x) => a[Math.min(a.length - 1, Math.floor(x * a.length))];
@@ -615,6 +641,24 @@ if (MODE === 'all' || MODE === 'checks') {
     console.log(`themes checked: ${ids.join(' ')}; today suggests ${today}`);
     await page.context().close();
   }
+  // --- no phone at all: the round is dealt by hand and drawn with the laptop's mouse, as on the first night ---
+  {
+    const page = await newPage(browser, true);
+    await setup(page, NAMES.slice(0, 6));
+    await page.evaluate(() => { playCard('drawspy', 0); });
+    await page.waitForSelector('.modal.card .acts .btn'); await ready(page); await page.locator('.modal.card .acts .btn').first().click();
+    await page.waitForFunction(() => /پخشِ نقش با گوشی/.test(document.querySelector('.modal.card .ctitle').textContent)).catch(() => fail('no phone: without the launcher the card should explain how to deal by hand'));
+    await ready(page); await page.locator('.modal.card .acts .btn').first().click();
+    await page.waitForSelector('canvas.cv');
+    const who = await page.textContent('.cv-who');
+    if (await page.locator('.cv-wrap button', { hasText: 'با موسِ همین لپ‌تاپ' }).count()) fail('no phone: the board offers to leave the phones when there are none');
+    await drawLine(page, 0.2, 0.3, 0.7, 0.6);
+    if (!(await inked(page) > 0) || await page.textContent('.cv-who') === who) fail('no phone: a line drawn with the mouse should stay on the board and pass the turn');
+    await page.locator('.cv-wrap button').first().click();
+    if (await inked(page) !== 0 || await page.textContent('.cv-who') !== who) fail('no phone: taking the last line back should clear it and give the turn back');
+    await page.evaluate(() => { document.querySelector('.modal.card .xbtn').click(); });
+    await page.context().close();
+  }
   // --- rehearsal: its own save, placeholder words, no twists ---
   {
     const page = await newPage(browser, true);
@@ -913,7 +957,7 @@ if (MODE === 'docs') {
       await setup(tv, cast.slice(0, 9), { theme: 'christmas' });
       await tv.waitForFunction(() => NET.ok);
       await tv.evaluate(() => { playCard('drawspy', 0); });
-      await tv.click('text=گوشیِ نقش‌ها را آماده کن'); await tv.waitForSelector('.wait .qr svg');
+      await tv.click('text=گوشیِ نقش‌ها را آماده کن'); await tv.locator('.modal.card button', { hasText: 'هر کس با گوشیِ خودش' }).click(); await tv.locator('.modal.card button', { hasText: 'یک جاسوس' }).click(); await tv.waitForSelector('.wait .qr svg');
       await tv.waitForTimeout(500); await pic(tv, 'phone-pairing');
       await ctx.close();
     } finally { srv.kill(); }
@@ -922,47 +966,292 @@ if (MODE === 'docs') {
 }
 
 if (MODE === 'all' || MODE === 'net') {
-  // two devices against the local server: the TV prepares a deal, one phone pairs and deals, the TV shows ready
-  const srv = spawn(process.execPath, [SERVER, '8791'], { stdio: 'ignore' });
+  // --- one phone passed round: the TV prepares a deal, one phone pairs and deals, locks, draws, and opens the answer only on the laptop's word ---
+  let srv = spawn(process.execPath, [SERVER, '8791'], { stdio: 'ignore' }), at = 0;
   await new Promise(r => setTimeout(r, 900));
   try {
+    at = 1;
     const tv = await newPage(browser, false, { width: 1920, height: 1080 }, 'http://localhost:8791/');
+    at = 2;
     await setup(tv, NAMES.slice(0, 9));
+    at = 3;
     await tv.waitForFunction(() => NET.ok);
+    at = 4;
+    await tv.evaluate(MARKED);
     await tv.evaluate(() => { playCard('drawspy', 0); });
+    at = 5;
     await tv.click('text=گوشیِ نقش‌ها را آماده کن');
+    at = 6;
+    await tv.locator('.modal.card button', { hasText: 'یک گوشی، دست‌به‌دست' }).click();
+    at = 7;
     await tv.waitForSelector('.wait .qr svg');
+    at = 8;
     await shot(tv, 'tv-waiting');
+    at = 9;
     const tvText = await tv.textContent('.card');
+    at = 10;
     const code = (await tv.textContent('.code')).trim();
+    at = 11;
     const phone = await newPage(browser, false, { width: 390, height: 844 }, 'http://localhost:8791/?k=' + code + '#dealer');
+    at = 12;
     await phone.waitForSelector('text=شروعِ پخش', { timeout: 8000 });
+    await phone.evaluate(MARKED);
+    at = 13;
     await shot(phone, 'phone-confirm');
     // a second phone is refused while the first is paired
+    at = 14;
     const intruder = await newPage(browser, false, { width: 390, height: 844 }, 'http://localhost:8791/?k=' + code + '#dealer');
+    at = 15;
     await intruder.waitForSelector('#pair-code', { timeout: 8000 });
+    at = 16;
     await intruder.fill('#pair-code', code); await intruder.click('text=وصل شو'); await intruder.waitForTimeout(500);
+    at = 17;
     if (!await intruder.$('#pair-code')) fail('net: a second phone got in');
+    at = 18;
     await intruder.context().close();
+    at = 19;
     await phone.click('text=شروعِ پخش');
+    at = 20;
     let spies = 0;
+    at = 21;
     for (let i = 0; i < 9; i++) {
       await phone.click('text=منم؛ نقشم را نشان بده');
       if (await phone.$('.role.spy')) spies++;
       if (i === 2) { await phone.reload(); await phone.waitForSelector('text=منم؛ نقشم را نشان بده', { timeout: 8000 }); if (await phone.$('.role')) fail('net: a role was visible after reload'); await phone.click('text=منم؛ نقشم را نشان بده'); }
       await phone.click('text=دیدم؛ پنهان کن');
+      if (i === 4) {
+        // the phone itself cannot go back to an earlier role; the laptop can send it one person back
+        if (await phone.$('text=برگرد به نفرِ قبل')) fail('net: the linked phone still offers to go back by itself');
+        const at = await phone.evaluate(() => DL.i);
+        await tv.click('text=یک نفر عقب برگرد');
+        await phone.waitForFunction(n => DL.i === n - 1 && DL.step === 'pass', at, { timeout: 8000 }).catch(() => fail('net: the laptop\'s step back did not reach the phone'));
+        await phone.click('text=منم؛ نقشم را نشان بده'); await phone.click('text=دیدم؛ پنهان کن');
+      }
     }
-    if (spies !== 1) fail('net: expected one spy, saw ' + spies);
+    at = 22;
+    if (spies !== 1 && spies !== 2) fail('net: expected one spy (two if the repeated seat was the spy), saw ' + spies);
+    at = 23;
     await tv.waitForSelector('text=نقش‌ها آماده است', { timeout: 8000 });
+    at = 24;
     await shot(tv, 'tv-ready');
-    const all = tvText + await tv.textContent('.card');
+    at = 25;
     const secret = await phone.evaluate(() => DL.word);
-    if (all.includes(secret)) fail('net: the TV showed the secret word');
+    at = 26;
+    if ((tvText + await tv.textContent('.card')).includes(secret)) fail('net: the TV showed the secret word');
+    // after the last role the phone is locked: no button opens the answer, and the answer is nowhere on its screen
+    at = 27;
+    const locked = await phone.evaluate(() => ({ text: document.body.innerText, role: !!document.querySelector('.role'), buttons: [...document.querySelectorAll('.deal button')].map(b => b.textContent) }));
+    if (!/^رمزواژه/.test(secret)) fail('net: the phone did not deal from the test\'s own words');
+    at = 28;
+    if (locked.text.includes(secret) || locked.role || locked.buttons.length || !/قفل/.test(locked.text)) fail('net: after the last role the phone should be locked with nothing to press: ' + JSON.stringify(locked.buttons));
+    at = 29;
     await tv.click('text=شروعِ بازی');
+    at = 30;
     await tv.waitForSelector('canvas.cv');
+    // the same phone now carries the canvas: a line drawn on it reaches the TV within half a second
+    at = 31;
+    await phone.waitForSelector('canvas.cv', { timeout: 8000 });
+    at = 32;
+    if (await inked(tv) !== 0) fail('net: the TV canvas should start empty');
+    at = 33;
+    const who0 = await tv.textContent('.cv-who');
+    // a busy test machine can stall a screen once, so three lines are timed and the quickest has to make it
+    let lag = 9999;
+    for (let k = 0; k < 3 && lag > 500; k++) lag = Math.min(lag, (await lagOf(phone, [0.2, 0.3 + k * 0.1, 0.7, 0.6 + k * 0.1], [tv]))[0]);
+    if (lag > 500) fail(`net: the line took ${lag} ms from the first touch on the phone to the TV; half a second is the limit`);
+    at = 39;
+    await tv.waitForFunction(w => document.querySelector('.cv-who').textContent !== w, who0, { timeout: 5000 }).catch(() => fail('net: the turn did not move on after the line'));
+    await tv.click('text=نقاشی تمام؛ رأی‌گیری'); await tv.click('text=نتیجه را ثبت کن');
+    at = 41;
+    await tv.waitForSelector('text=جواب را آزاد کن');
+    at = 42;
+    if ((await phone.evaluate(() => document.body.innerText)).includes(secret)) fail('net: the phone showed the answer before the laptop released it');
+    at = 43;
+    await tv.click('text=جواب را آزاد کن');
+    at = 44;
+    await phone.waitForFunction(w => document.body.innerText.includes(w), secret, { timeout: 8000 }).catch(() => fail('net: the phone did not open the answer after the release'));
+    at = 45;
+    await shot(phone, 'phone-released');
+    at = 46;
+    await tv.waitForSelector('.pgrid', { timeout: 5000 }).catch(() => fail('net: with one phone the TV should ask who the spy was'));
+    at = 47;
     await tv.context().close(); await phone.context().close();
-    console.log('two-device deal done');
-  } catch (e) { fail('net test: ' + e.message.split('\n')[0]); }
+    console.log(`one phone passed round: dealt, locked, drew (line on the TV after ${lag} ms from first touch), released`);
+  } catch (e) { fail(`net test (one phone), step ${at}: ` + e.message.split('\n')[0]); }
+  srv.kill();
+
+  // --- everyone's phone: ten phones join, each sees its own role only, a line is seen everywhere, and the answer waits for the laptop ---
+  srv = spawn(process.execPath, [SERVER, '8795'], { stdio: 'ignore' });
+  await new Promise(r => setTimeout(r, 900));
+  try {
+    at = 48;
+    const cast = NAMES.slice(0, 10), LOCAL = 'http://localhost:8795';
+    at = 49;
+    const lan = await fetch(LOCAL + '/api/info').then(q => q.json()).then(j => j.lan[0]).catch(() => null);
+    at = 50;
+    const far = lan || LOCAL;            // phones come in by the network address when the machine has one, as real phones do
+    at = 51;
+    const tv = await newPage(browser, false, { width: 1920, height: 1080 }, LOCAL + '/');
+    at = 52;
+    await setup(tv, cast);
+    at = 53;
+    await tv.waitForFunction(() => NET.ok);
+    at = 54;
+    await tv.waitForFunction(() => tableSent.length > 2);
+    at = 55;
+    const phones = {};
+    at = 56;
+    for (const n of cast) {
+      const ph = await newPage(browser, false, { width: 390, height: 844 }, far + '/#join');
+      await ph.locator('.seats button', { hasText: n }).first().click({ timeout: 8000 });
+      await ph.waitForSelector('text=سلام ' + n, { timeout: 8000 });
+      phones[n] = ph;
+    }
+    at = 57;
+    await shot(phones[cast[0]], 'seat-idle');
+    // a device that has not joined sees the names, all taken, and nothing to press; it cannot take a claimed seat or read the laptop's view
+    at = 58;
+    const guest = await newPage(browser, false, { width: 390, height: 844 }, far + '/#join');
+    at = 59;
+    await guest.waitForSelector('.seats button', { timeout: 8000 });
+    at = 60;
+    const g = await guest.evaluate(async () => ({ free: [...document.querySelectorAll('.seats button')].filter(b => !b.disabled).length, roles: document.querySelectorAll('.role, canvas.cv').length, take: (await fetch('api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: document.querySelector('.seats button').textContent.split(' · ')[0] }) })).status, status: (await fetch('api/status')).status, release: (await fetch('api/release', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status }));
+    at = 61;
+    if (g.free || g.roles || g.take !== 409) fail('net: a device that has not joined should see only taken names: ' + JSON.stringify(g));
+    at = 62;
+    if (lan && (g.status !== 403 || g.release !== 403)) fail('net: a phone could reach the laptop\'s controls: ' + JSON.stringify(g));
+    // the TV starts a round on everyone's phones
+    at = 63;
+    await tv.evaluate(MARKED);
+    await tv.evaluate(() => { playCard('drawspy', 0); });
+    at = 64;
+    await tv.click('text=گوشیِ نقش‌ها را آماده کن');
+    at = 65;
+    await tv.locator('.modal.card button', { hasText: 'هر کس با گوشیِ خودش' }).click();
+    at = 66;
+    await tv.locator('.modal.card button', { hasText: 'یک جاسوس' }).click();
+    at = 67;
+    await tv.waitForSelector('text=نقش‌ها روی گوشی‌هاست');
+    at = 68;
+    await shot(tv, 'tv-all-phones');
+    at = 69;
+    const roles = {};
+    at = 70;
+    for (const [k, n] of cast.entries()) {
+      const ph = phones[n];
+      await ph.waitForSelector('text=نقشم را نشان بده', { timeout: 8000 });
+      if (k === 3) { await ph.reload(); await ph.waitForSelector('text=نقشم را نشان بده', { timeout: 8000 }); if (await ph.$('.role')) fail('net: a role was on screen right after a reload'); }
+      await ph.click('text=نقشم را نشان بده'); await ph.waitForSelector('.role');
+      roles[n] = await ph.evaluate(() => ({ spy: !!document.querySelector('.role.spy'), word: document.querySelector('.role.spy') ? '' : document.querySelector('.role b').textContent, all: document.body.innerText + JSON.stringify(SEAT.d) }));
+      if (k === 0) await shot(ph, 'seat-role');
+      await ph.click('text=دیدم؛ پنهان کن');
+    }
+    at = 71;
+    const spyNames = cast.filter(n => roles[n].spy), word = roles[cast.find(n => !roles[n].spy)].word;
+    at = 72;
+    if (spyNames.length !== 1) fail('net: expected one spy among ten phones, found ' + spyNames.length);
+    if (!/^رمزواژه/.test(word)) fail('net: the round was not dealt from the test\'s own words: ' + word);
+    at = 73;
+    for (const n of cast) {
+      if (!roles[n].spy && roles[n].word !== word) fail(`net: ${n} was shown a different word`);
+      if (roles[n].spy && roles[n].all.includes(word)) fail('net: the spy\'s phone was sent the word');
+      if (/"spies"|"answer"/.test(roles[n].all)) fail(`net: ${n}'s phone was told who the spy is`);
+    }
+    at = 74;
+    await tv.waitForSelector('text=نقش‌ها آماده است', { timeout: 8000 });
+    // before the release the answer is nowhere on the laptop: not in the game's state, its save, the host's status, the screen, or the launcher's replies
+    at = 75;
+    const leak = async where => {
+      const t = await tv.evaluate(() => JSON.stringify(S) + JSON.stringify(Object.assign({}, localStorage)) + whichDoor.status() + document.body.innerText + JSON.stringify(whichDoor.json()));
+      const replies = await (await fetch(LOCAL + '/api/status')).text() + await (await fetch(far + '/api/join')).text();
+      if (t.includes(word) || replies.includes(word) || /"spies"|"answer"/.test(replies)) fail(`net: the secret word was on the laptop ${where}`);
+    };
+    at = 76;
+    await leak('when the roles were ready');
+    at = 77;
+    await tv.click('text=شروعِ بازی');
+    at = 78;
+    await tv.waitForSelector('canvas.cv');
+    // the first to draw is whoever opened the door; that phone draws, and the TV and another phone show the line
+    at = 79;
+    const first = await tv.evaluate(() => turnP().name), other = cast.find(n => n !== first), third = cast.find(n => n !== first && n !== other);
+    at = 80;
+    for (const n of [first, other]) await phones[n].waitForSelector('canvas.cv', { timeout: 8000 });
+    at = 81;
+    await phones[other].waitForFunction(() => /نوبتِ/.test(document.getElementById('seat-turn').textContent));
+    // a phone whose turn it is not cannot draw
+    at = 82;
+    await drawLine(phones[other], 0.2, 0.2, 0.6, 0.2); await tv.waitForTimeout(400);
+    at = 83;
+    if (await inked(tv) !== 0) fail('net: a phone drew out of turn');
+    at = 84;
+    if (!/نوبتِ توست/.test(await phones[first].textContent('#seat-turn'))) fail('net: the first phone was not told it is its turn');
+    at = 85;
+    let onTv = 9999, onPhone = 9999;
+    for (let k = 0; k < 3 && Math.max(onTv, onPhone) > 500; k++) {
+      if (k) { await tv.click('text=خطِ آخر را پاک کن'); await tv.waitForFunction(`${INKED} === 0`, null, { timeout: 5000 }); await phones[first].waitForFunction(() => /نوبتِ توست/.test(document.getElementById('seat-turn').textContent), null, { timeout: 5000 }); }
+      const [a, b] = await lagOf(phones[first], [0.2, 0.3, 0.7, 0.6], [tv, phones[other]]);
+      if (Math.max(a, b) < Math.max(onTv, onPhone)) { onTv = a; onPhone = b; }
+    }
+    if (Math.max(onTv, onPhone) > 500) fail(`net: the line took ${onTv} ms to the TV and ${onPhone} ms to another phone from the first touch; half a second is the limit`);
+    await shot(phones[other], 'seat-draw');
+    at = 91;
+    await tv.waitForFunction(n => !document.querySelector('.cv-who').textContent.includes(n), first, { timeout: 5000 }).catch(() => fail('net: the turn did not pass to the next player'));
+    // the laptop takes the line back: every screen loses it
+    at = 92;
+    await tv.click('text=خطِ آخر را پاک کن');
+    at = 93;
+    await tv.waitForFunction(`${INKED} === 0`, null, { timeout: 5000 }).catch(() => fail('net: the line was not taken back on the TV'));
+    at = 94;
+    await leak('during the drawing');
+    at = 95;
+    await tv.click('text=نقاشی تمام؛ رأی‌گیری'); await tv.click('text=نتیجه را ثبت کن');
+    at = 96;
+    await tv.waitForSelector('text=جواب را آزاد کن');
+    at = 97;
+    await leak('just before the release');
+    at = 98;
+    if ((await phones[third].evaluate(() => document.body.innerText + JSON.stringify(SEAT.d))).match(/"answer"/)) fail('net: a phone had the answer before the release');
+    at = 99;
+    await tv.click('text=جواب را آزاد کن');
+    at = 100;
+    await tv.waitForSelector('.modal.card .bigword', { timeout: 5000 });
+    at = 101;
+    const shown = await tv.evaluate(() => ({ title: document.querySelector('.modal.card .ctitle').textContent, word: document.querySelector('.modal.card .bigword').textContent }));
+    at = 102;
+    if (shown.word !== word || !shown.title.includes(spyNames[0])) fail(`net: after the release the TV should show «${word}» and ${spyNames[0]}; it shows ${JSON.stringify(shown)}`);
+    at = 103;
+    await phones[spyNames[0]].waitForFunction(w => document.body.innerText.includes(w), word, { timeout: 8000 }).catch(() => fail('net: the phones did not show the answer after the release'));
+    at = 104;
+    await shot(tv, 'tv-released');
+    // the verdict needs no guessing on the laptop: the spy is known; then the round ends and the phones rest
+    at = 105;
+    await tv.click('text=نتیجه را ثبت کن');
+    at = 106;
+    if (await tv.$('.pgrid')) fail('net: with everyone\'s phones the TV should not have to ask who the spy was');
+    at = 107;
+    await tv.evaluate(() => { document.querySelector('.modal.card .xbtn').click(); });
+    at = 108;
+    await phones[other].waitForSelector('text=سلام ' + other, { timeout: 8000 }).catch(() => fail('net: the phones did not go back to rest after the round'));
+    // the operator frees a seat: that phone is asked to choose again, and the seat can be taken
+    at = 109;
+    await tv.click('.tools >> text=ابزار'); await tv.locator('#modals > :last-child button', { hasText: 'اتصالِ گوشی' }).click();
+    at = 110;
+    await tv.locator('.seats .chip.on', { hasText: third }).click({ timeout: 8000 });
+    at = 111;
+    await tv.locator('#modals > :last-child button', { hasText: 'آزاد کن' }).click();
+    at = 112;
+    await phones[third].waitForSelector('text=تو کدام هستی؟', { timeout: 8000 }).catch(() => fail('net: a freed seat did not send its phone back to the list'));
+    at = 113;
+    await guest.locator('.seats button', { hasText: third }).first().click({ timeout: 8000 });
+    at = 114;
+    await guest.waitForSelector('text=سلام ' + third, { timeout: 8000 }).catch(() => fail('net: a freed seat could not be taken by another phone'));
+    at = 115;
+    for (const n of cast) await phones[n].context().close();
+    at = 116;
+    await guest.context().close(); await tv.context().close();
+    console.log(`everyone's phone: ten joined${lan ? ' by the network address' : ''}, one spy, the line on the TV after ${onTv} ms and on another phone after ${onPhone} ms from first touch, answer released by the laptop`);
+  } catch (e) { fail(`net test (all phones), step ${at}: ` + e.message.split('\n')[0]); }
   srv.kill();
 }
 

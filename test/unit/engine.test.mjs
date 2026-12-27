@@ -196,3 +196,25 @@ test('fourteen whole-room games put something at stake for whoever opened the do
   for (const k of Object.values(kinds)) assert.equal(typeof g13(`STAKE_LINE['${k}']`), 'function');
   assert.match(g13(`STAKE_LINE.double('نیما', 'یک ستاره')`), /نیما.*دو برابر.*یک ستاره/);
 });
+
+test('a shared picture: a screen keeps its finished lines, takes the new ones, and loses a line the laptop took back', () => {
+  const g = loadEngine().get;
+  g('var box = { strokes: [], cur: null, pending: null }');
+  g(`takeLines(box, { from: 0, k: 0, tail: [{ by: 'a', i: 0, pts: [1, 1, 2, 2], done: false }] })`);
+  assert.deepEqual(plain(g('[box.strokes.length, box.cur.pts.length]')), [0, 4]);
+  g(`takeLines(box, { from: 0, k: 1, tail: [{ by: 'a', i: 0, pts: [1, 1, 2, 2, 3, 3], done: true }] })`);
+  assert.deepEqual(plain(g('[box.strokes.length, box.cur]')), [1, null]);
+  g(`takeLines(box, { from: 1, k: 2, tail: [{ by: 'b', i: 1, pts: [5, 5, 6, 6], done: true }, { by: 'c', i: 2, pts: [7, 7, 8, 8], done: false }] })`);
+  assert.deepEqual(plain(g('[box.strokes.map(s => s.by), box.cur.by]')), [['a', 'b'], 'c']);
+  // the laptop took two lines back: the screen is told to keep only the first
+  g(`takeLines(box, { from: 1, k: 1, tail: [] })`);
+  assert.deepEqual(plain(g('[box.strokes.map(s => s.by), box.cur]')), [['a'], null]);
+  // a line this device has just finished stays on its screen until the launcher has counted it
+  g(`box.pending = { i: 1, pts: [9, 9, 10, 10], done: true }; takeLines(box, { from: 1, k: 1, tail: [] })`);
+  assert.equal(g('!!box.pending'), true);
+  g(`takeLines(box, { from: 1, k: 2, tail: [{ by: 'b', i: 1, pts: [9, 9, 10, 10], done: true }] })`);
+  assert.equal(g('box.pending'), null);
+  // each player keeps one colour through both rounds
+  assert.equal(g('inkOf(0, 4)'), g('inkOf(4, 4)'));
+  assert.notEqual(g('inkOf(0, 4)'), g('inkOf(1, 4)'));
+});

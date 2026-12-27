@@ -39,7 +39,8 @@ The game is plain JavaScript with no framework. `build.mjs` joins the files in `
 | `src/data.js`, `src/data2.js`, `src/data3.js` | Words and prompts, and the pools the running order is drawn from |
 | `src/guide.js` | A worked example for every game, and what the door owner has at stake |
 | `src/themes.js`, `src/themes.css` | The themes |
-| `src/screens.js` | First screen, tribes, board, final, tools, the phone dealer |
+| `src/screens.js` | First screen, tribes, board, final, tools, the one phone that is passed round |
+| `src/phones.js` | Everyone's phone: a guest's seat, the TV's list of seats, roles on every phone, the shared drawing |
 | `src/head.html` | Page shell and base styles; the colours are variables near the top |
 | `src/fx.css`, `src/fx.js` | The base look (Christmas): doors, tree, lights; and everything that moves |
 | `kit/server.mjs` | The launcher: serves the page and pairs one phone |

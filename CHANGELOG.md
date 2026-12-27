@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.6.0, 27 December 2026
+
+Everyone's phone. On the first night the secret-role games shared one phone, the last person to hold it could tap on to the answer, and the drawing game asked a whole table to share one mouse.
+
+- **Join from your own phone.** One code on the TV («اتصالِ گوشی»): a guest on the same Wi-Fi scans it and taps their own name, and that phone becomes their seat. A phone that sleeps or reloads keeps its seat; a second device cannot take a claimed seat; the operator can free one. The phone wears the night's theme and shows its owner's tribe and stars.
+- **Private roles.** In the two secret-role games every phone shows its owner's role and nobody else's. The spies and the word are drawn by the launcher on the laptop, kept in memory only, and told to each phone for its own seat alone. The TV shows how many have looked, never a role.
+- **Draw on your own phone.** In the drawing game each player draws one line on their own screen in their turn, and the TV and every other phone show the line as it is drawn. The laptop can take a line back or pass over a turn.
+- **The answer waits for the laptop.** After the vote the operator presses «جواب را آزاد کن». Until then the answer is on no screen, in no saved game and in no reply the launcher gives. With everyone's phones the TV then shows the spy and the word itself, so nobody has to say who it was.
+- **One phone passed round is still a full option**, for roles and for drawing. After the last role that phone locks: nothing on it opens the answer, and it cannot go back to an earlier role by itself; the laptop can send it one person back. The same phone carries the canvas for the drawing.
+- **No phone at all still works**, the first night's way.
+- **Fixed:** in 1.5.0 the picture-proverb game («ضرب‌المثلِ تصویری») came up empty, because a new list had been given the name of its list. The lists have separate names again, a unit test refuses a name used twice, and the automated player now fails if any window ever shows an unfilled value.
+- The launcher's banner, the launch guide, the host's playbook and both READMEs follow.
+- Tests: unit tests for the launcher's seats, roles, release, drawing and the fairness of the draw; integration tests with ten simulated phones joining by the machine's network address (own role only, no secret on the laptop before the release, a line on the TV and on another phone within half a second, a reload keeps the seat, a freed seat can be retaken), the one-phone lock and release, and the no-phone way.
+
 ## 1.5.0, 27 December 2026
 
 Themes for the next occasions, and more behind the doors.

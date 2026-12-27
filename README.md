@@ -18,7 +18,7 @@ A wall of numbered doors on the TV. Behind each one: a party game, a wrapped gif
 
 ## What it is
 
-Which Door? («کدوم در؟», *kodoom dar*) turns a family gathering into a TV game show. One laptop, mirrored to the TV, shows a wall of numbered doors. Players take turns choosing a door, and what is behind it is drawn fresh for every show from forty-seven formats: quick solo challenges, team rounds, secret-role games dealt on a phone, gifts that change hands, and hot sauce for the unlucky. Stars decide who reaches the final, and one person takes the grand prize.
+Which Door? («کدوم در؟», *kodoom dar*) turns a family gathering into a TV game show. One laptop, mirrored to the TV, shows a wall of numbered doors. Players take turns choosing a door, and what is behind it is drawn fresh for every show from forty-seven formats: quick solo challenges, team rounds, secret-role games dealt to everyone's own phone, gifts that change hands, and hot sauce for the unlucky. Stars decide who reaches the final, and one person takes the grand prize.
 
 Everything on screen is in Persian and reads right to left. The name is the question the host asks on every turn. The game was written for a Christmas Eve gathering in 2026 and first played that night by a table of ten.
 
@@ -33,7 +33,7 @@ Everything on screen is in Persian and reads right to left. The name is the ques
 |---|---|
 | ![First screen: names and settings](docs/screenshots/first-screen.jpg) | ![Tribes drawn by lot](docs/screenshots/tribes.jpg) |
 | ![A card: the question is read before the clock starts](docs/screenshots/card.jpg) | ![A gift changes hands](docs/screenshots/gift-handoff.jpg) |
-| ![A phone is paired by QR code to deal secret roles](docs/screenshots/phone-pairing.jpg) | ![On an ultrawide screen the wall stays centred](docs/screenshots/board-ultrawide.jpg) |
+| ![One code on the TV: everyone joins from their own phone, and each phone is shown its own secret role](docs/screenshots/phone-pairing.jpg) | ![On an ultrawide screen the wall stays centred](docs/screenshots/board-ultrawide.jpg) |
 
 The same wall in the other four themes:
 
@@ -48,7 +48,7 @@ The same wall in the other four themes:
 2. **Start it.**
    - Windows: double-click `kit/start.cmd`.
    - macOS and Linux: run `./start.sh` inside `kit`.
-   - No Node.js? Open `kit/index.html` in a browser. Everything works except pairing a phone.
+   - No Node.js? Open `kit/index.html` in a browser. Everything works except the phones.
 3. **Set the table.** Mirror the laptop to the TV, type the players' names, one per line in seating order, and press «قرعه‌کشیِ قبیله‌ها».
 
 [`kit/LAUNCH.md`](kit/LAUNCH.md) covers the phone, the rehearsal mode, the settings and what to do when something goes wrong. It contains no spoilers.
@@ -58,11 +58,11 @@ The same wall in the other four themes:
 ### What to have ready
 
 - A laptop with a current browser, and a TV to mirror it to.
-- [Node.js](https://nodejs.org) 18 or newer for the launcher. It is only needed for the phone link.
+- [Node.js](https://nodejs.org) 18 or newer for the launcher. It is only needed for the phones.
 - Small wrapped gifts, numbered from 1 with stickers (17 by default; any number from 0 to 40), and one grand prize kept apart.
 - Hot sauces in order from mild to fierce (11 by default; 3 to 15), with toothpicks, bread, milk and yogurt.
 - Sticky notes and a marker, two red and two black playing cards, a bead or a coin.
-- One phone on the same Wi-Fi, for dealing secret roles.
+- Phones on the same Wi-Fi, if you like: two games deal secret roles and let people draw. Everyone can use their own, one phone can be passed round, or you can play those games with no phone at all.
 
 Hot sauce is always optional: anyone can be marked «بدونِ سس» on the first screen, and anyone may decline at the table. For children and teenagers, their parents decide.
 
@@ -132,7 +132,8 @@ npm test
 | `src/data.js`, `src/data2.js`, `src/data3.js` | Words and prompts, and the pools the running order is drawn from |
 | `src/themes.js`, `src/themes.css` | The themes: names, tribes, scenery and occasion words; palettes and door styles |
 | `src/host.js` | The host interface: the game's state as text, and named actions |
-| `src/screens.js` | First screen, tribes, board, final, tools, the phone dealer |
+| `src/screens.js` | First screen, tribes, board, final, tools, the one phone that is passed round |
+| `src/phones.js` | Everyone's phone: a guest's seat, the TV's list of seats, roles on every phone, the shared drawing |
 | `src/head.html`, `src/fx.css`, `src/fx.js` | Page shell, base styles, the base (Christmas) look, and what moves on screen |
 | `test/run.mjs` | Integration tests. An automated player: full shows, every card, recovery, input guards, screen sizes, the two-device deal, and a scripted host that runs whole shows through the host interface |
 | `test/unit/` | Unit tests for the engine, the launcher and the host wrapper: `node test/unit.mjs` |
@@ -143,14 +144,13 @@ npm test
 
 The first night produced a clear list. In short:
 
-- **Everyone's phone**: join by QR code, get your secret role on your own screen, and draw on your phone while the TV shows the picture.
 - **Content packs and languages**: questions, wording and customs for other cultures, in files anyone can edit.
 
 Details are in [ROADMAP.md](ROADMAP.md). Ideas and pull requests are welcome.
 
 ## Privacy
 
-The game keeps its state in your browser's local storage and nowhere else. The launcher serves one page to your own Wi-Fi and has no public address. Secret roles are drawn on the paired phone and never reach the TV, the links or the logs. There is no analytics and no telemetry.
+The game keeps its state in your browser's local storage and nowhere else. The launcher serves one page to your own Wi-Fi and has no public address. Secret roles never reach the TV, the links or the logs before you release the answer: with one phone passed round they are drawn on that phone and stay there, and with everyone's phones they are drawn by the launcher on your laptop, kept in memory only, and shown to each phone for its own seat alone. There is no analytics and no telemetry.
 
 ## Credits and licence
 

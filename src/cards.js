@@ -32,8 +32,18 @@ async function hotSeat(sh, pl, sec, intro) {
 }
 
 /* Shared ending for both Spy games. */
-async function spyVerdict(sh) {
-  const spies = await chooseMany({ kicker: 'لحظه‌ی حقیقت', title: 'جاسوس چه کسی بود؟', sub: 'اگر دو جاسوس داشتید، هر دو را انتخاب کنید.' });
+async function spyVerdict(sh, link) {
+  let spies = [];
+  if (link && link.phones !== 'none') {
+    // nothing on any screen has shown the answer so far: it is released here, after the vote, from the laptop only
+    await sh.show({ title: 'رأی‌ها شمرده شد؟', body: big(link.phones === 'all' ? 'جواب تا این لحظه روی هیچ صفحه‌ای نیست. با این دکمه روی تلویزیون و گوشی‌ها باز می‌شود.' : 'گوشی قفل است. با این دکمه جواب روی همان گوشی باز می‌شود.'), actions: [{ k: 'go', label: 'جواب را آزاد کن', kind: 'primary' }] });
+    const r = await api('release', {});
+    if (r && r.answer) {
+      spies = r.answer.spies.map(n => S.players.find(p => p.name === n)).filter(Boolean).map(p => p.id);
+      await sh.show({ title: 'جاسوس: ' + r.answer.spies.join(' و '), body: [h('p', { class: 'cat' }, link.mode === 'draw' ? 'کلمه این بود' : 'ما اینجا بودیم'), h('p', { class: 'bigword' }, r.answer.word)], actions: [{ k: 'go', label: 'نتیجه را ثبت کن', kind: 'primary' }] });
+    }
+  }
+  if (!spies.length) spies = await chooseMany({ kicker: 'لحظه‌ی حقیقت', title: 'جاسوس چه کسی بود؟', sub: 'اگر دو جاسوس داشتید، هر دو را انتخاب کنید.' });
   const r = await sh.show({
     title: 'جاسوس: ' + spies.map(i => P(i).name).join(' و '),
     body: rules(['لو رفت: بقیه هر کدام دو ستاره؛ جاسوس پای گردونه.', 'لو رفت ولی کلمه را درست حدس زد: جاسوس سه ستاره، بقیه یک ستاره.', 'در رفت: جاسوس پنج ستاره و یک کادو می‌برد و یک نفر را به گردونه می‌فرستد.']),
@@ -54,43 +64,47 @@ async function spyVerdict(sh) {
 }
 
 /* The shared canvas: one stroke per turn, two laps. */
-function drawBoard(order) {
-  const W = 1600, H = 900, total = order.length * 2;
-  const cv = h('canvas', { class: 'cv', width: W, height: H, 'aria-label': 'بومِ نقاشیِ مشترک' });
-  const ctx = cv.getContext('2d'), strokes = [];
-  let cur = null, idx = 0;
-  const who = h('div', { class: 'cv-who' }), legend = h('div', { class: 'legend' });
-  const colorAt = i => INK[(i % order.length) % INK.length];
-  function redraw() {
-    ctx.fillStyle = '#fbf7ee'; ctx.fillRect(0, 0, W, H);
-    ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for (const s of (cur ? strokes.concat([cur]) : strokes)) {
-      ctx.strokeStyle = s.c; ctx.beginPath();
-      s.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
-      if (s.pts.length === 1) ctx.lineTo(s.pts[0][0] + 0.5, s.pts[0][1] + 0.5);
-      ctx.stroke();
-    }
-  }
+/* The shared canvas on the TV. With phones in the round, the lines arrive from the launcher as they are drawn and this screen only shows them;
+   with no phone, players draw here with the mouse, one line each, as on the first night. */
+function drawBoard(order, link, sh) {
+  const total = order.length * 2, box = { strokes: [], cur: null, pending: null };
+  let idx = 0, remote = !!link && link.phones !== 'none';
+  const who = h('div', { class: 'cv-who' }), legend = h('div', { class: 'legend' }), hint = h('p', { class: 'cat' });
+  const colorAt = i => inkOf(i, order.length);
   function paint() {
     if (idx >= total) { who.textContent = 'دو دور تمام شد. وقتِ رأی‌گیری!'; who.style.setProperty('--ink', '#f4c35a'); }
     else { who.textContent = 'دورِ ' + fa(Math.floor(idx / order.length) + 1) + ' از ۲ · نوبتِ ' + order[idx % order.length].name; who.style.setProperty('--ink', colorAt(idx)); }
     setKids(legend, ...order.map((p, i) => h('span', { class: 'lg' + (idx < total && i === idx % order.length ? ' on' : ''), style: { '--ink': INK[i % INK.length] } }, p.name)));
+    hint.textContent = !remote ? '' : link.phones === 'all' ? 'هر کس در نوبتش روی گوشیِ خودش می‌کشد.' : 'گوشی دست‌به‌دست می‌چرخد؛ هر کس یک خط می‌کشد.';
   }
-  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
-  cv.addEventListener('pointerdown', e => {
-    if (idx >= total) return;
-    e.preventDefault();
-    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* not capturable */ }
-    cur = { c: colorAt(idx), pts: [pos(e)] }; redraw();
-  });
-  cv.addEventListener('pointermove', e => { if (cur) { cur.pts.push(pos(e)); redraw(); } });
-  const end = () => { if (!cur) return; strokes.push(cur); cur = null; idx++; SFX.tock(); paint(); redraw(); };
-  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-  redraw(); paint();
+  const pad = sketch({ strokes: () => box.strokes, cur: () => box.cur, color: colorAt, turn: () => idx, can: () => !remote && idx < total, send: () => {},
+    done: line => { box.strokes.push(Object.assign(line, { done: true })); idx++; SFX.tock(); paint(); } });
+  if (remote) {
+    api('draw/open', {});
+    (async () => {
+      let rv = null;
+      while (remote) {
+        const st = await api('status?have=' + box.strokes.length + (rv == null ? '' : '&rev=' + rv), null, 25000);
+        if (!remote) break;
+        if (!st || st.error) { rv = null; await nap(600); continue; }
+        rv = st.rev;
+        const d = st.deal;
+        if (!d || d.id !== link.id || d.mode !== 'draw') continue;
+        const was = idx;
+        takeLines(box, d); idx = d.k;
+        if (idx !== was) { if (idx > was) SFX.tock(); paint(); }
+        pad.redraw();
+      }
+    })();
+    if (sh) sh.cleanup(() => { remote = false; });
+  }
+  paint();
+  const local = btn('با موسِ همین لپ‌تاپ می‌کشیم', () => { remote = false; box.cur = null; local.remove(); paint(); pad.redraw(); }, 'ghost sm');
   const tools = h('div', { class: 'row' },
-    btn('خطِ آخر را پاک کن', () => { if (strokes.length) { strokes.pop(); idx = Math.max(0, idx - 1); paint(); redraw(); } }, 'ghost sm'),
-    btn('نوبتش را رد کن', () => { if (idx < total) { idx++; paint(); } }, 'ghost sm'));
-  return { el: h('div', { class: 'cv-wrap' }, who, cv, legend, tools) };
+    btn('خطِ آخر را پاک کن', () => { if (remote) { api('draw/undo', {}); return; } if (box.strokes.length) { box.strokes.pop(); idx = Math.max(0, idx - 1); paint(); pad.redraw(); } }, 'ghost sm'),
+    btn('نوبتش را رد کن', () => { if (remote) { api('draw/skip', {}); return; } if (idx < total) { idx++; paint(); } }, 'ghost sm'),
+    remote ? local : null);
+  return { el: h('div', { class: 'cv-wrap' }, who, hint, pad.el, legend, tools) };
 }
 
 /* One tribe's turn at reverse charades. The operator scores; at zero the word hides and the count waits to be confirmed. */
@@ -208,12 +222,12 @@ const TYPES = {
   drawspy: { name: 'جاسوسِ نقاش', icon: '🎨', tone: 'big',
     async run({ sh, pl }) {
       await sh.show({ title: 'جاسوسِ نقاش', say: 'همه یک کلمه را می‌دانند و با هم نقاشی‌اش می‌کنند. جاسوس فقط دسته‌اش را می‌داند… و باید وانمود کند.', body: rules(['نقش‌ها روی گوشی پخش می‌شود؛ هر کس نقشش را تنها می‌بیند.', 'هر نفر در نوبتش فقط یک خط می‌کشد: دست را که برداشتی، نوبتِ بعدی است.', 'دو دور می‌چرخیم. خطت آن‌قدر واضح نباشد که جاسوس کلمه را بفهمد.']), actions: [{ k: 'go', label: 'گوشیِ نقش‌ها را آماده کن', kind: 'primary' }] });
-      await dealStage(sh, 'draw');
+      const link = await dealStage(sh, 'draw', pl);
       const s = Math.max(0, S.players.findIndex(p => p.id === pl.id));
       const order = S.players.map((_, i) => S.players[(s + i) % S.players.length]);
-      await sh.show({ title: 'بومِ مشترک', live: true, body: drawBoard(order).el, actions: [{ k: 'v', label: 'نقاشی تمام؛ رأی‌گیری', kind: 'primary' }] });
+      await sh.show({ title: 'بومِ مشترک', live: true, body: drawBoard(order, link, sh).el, actions: [{ k: 'v', label: 'نقاشی تمام؛ رأی‌گیری', kind: 'primary' }] });
       await sh.show({ title: 'رأی‌گیری', say: 'با شمارشِ من همه به مظنون‌شان اشاره کنند. اگر جاسوس گیر افتاد یک شانس دارد: کلمه را درست بگوید.', actions: [{ k: 'r', label: 'نتیجه را ثبت کن', kind: 'primary' }] });
-      return spyVerdict(sh);
+      return spyVerdict(sh, link);
     } },
 
   auction: { name: 'مزایده‌ی آتش', icon: '🔨', tone: 'fire',
@@ -383,14 +397,14 @@ const TYPES = {
     } },
 
   spy: { name: 'جاسوس', icon: '🕵️', tone: 'big',
-    async run({ sh }) {
+    async run({ sh, pl }) {
       await sh.show({ title: 'جاسوس', say: 'همه‌ی ما در یک جا هستیم… جز یک نفر، که نمی‌داند کجاست و دارد نقش بازی می‌کند.', body: rules(['نقش‌ها روی گوشی پخش می‌شود؛ هر کس نقشش را تنها می‌بیند.', 'بعد نوبتی از هم سؤال می‌پرسیم.']), actions: [{ k: 'go', label: 'گوشیِ نقش‌ها را آماده کن', kind: 'primary' }] });
-      await dealStage(sh, 'spy');
+      const link = await dealStage(sh, 'spy', pl);
       const t = sh.timer(300); t.start();
       await sh.show({ title: 'بازجویی', say: 'نوبتی از هر کس که خواستی یک سؤال درباره‌ی «آنجا» بپرس. نه آن‌قدر واضح که جاسوس بفهمد، نه آن‌قدر گنگ که خودت مشکوک شوی.', body: [t.el, h('div', { class: 'row' }, btn('یک دقیقه بیشتر', () => t.add(60), 'ghost sm'), btn('یک دقیقه کمتر', () => t.add(-60), 'ghost sm'))], actions: [{ k: 'v', label: 'وقتِ رأی‌گیری', kind: 'primary' }] });
       t.stop();
       await sh.show({ title: 'رأی‌گیری', say: 'با شمارشِ من همه به مظنون‌شان اشاره کنند. اگر جاسوس گیر افتاد یک شانس دارد: اسمِ آنجا را درست بگوید.', actions: [{ k: 'r', label: 'نتیجه را ثبت کن', kind: 'primary' }] });
-      return spyVerdict(sh);
+      return spyVerdict(sh, link);
     } },
 
   emoji: { name: 'ضرب‌المثلِ تصویری', icon: '🧩', tone: 'play',

@@ -102,7 +102,7 @@ Object.assign(TYPES, {
       await sh.show({ title: 'تهِ ضرب‌المثل', say: pl.name + '، نیمه‌ی اولِ یک ضرب‌المثل روی صفحه می‌آید. تو باید تمامش کنی.',
         body: rules([fa(sec) + ' ثانیه. هر ضرب‌المثلِ درست یک ستاره، تا چهار ستاره.', 'بلد نبودی بگو «رد»؛ رد کردن جریمه ندارد.', 'داور جمع است: اگر معنی همان بود، قبول است.', 'هیچ‌کدام نشد: گردونه‌ی سس.']),
         actions: [{ k: 'go', label: 'آماده است؛ برو!', kind: 'primary' }] });
-      const n = await tallyRound(sh, { title: 'تهِ ضرب‌المثل', sec, draw: () => h('div', { class: 'bigword sm' }, drawFrom('proverbs') + '…') });
+      const n = await tallyRound(sh, { title: 'تهِ ضرب‌المثل', sec, draw: () => h('div', { class: 'bigword sm' }, drawFrom('proverbHalves') + '…') });
       return paySolo(sh, pl, n, 'هیچ ضرب‌المثلی کامل نشد.');
     } },
 

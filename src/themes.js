@@ -29,8 +29,9 @@ function themeForDate(d) {
   const k = (d.getMonth() + 1) * 100 + d.getDate();
   return k >= 1219 && k <= 1221 ? 'yalda' : k >= 1222 && k <= 1226 ? 'christmas' : (k >= 1227 || k <= 102) ? 'newyear' : k >= 314 && k <= 402 ? 'nowruz' : 'party';
 }
-/* A show keeps the theme it was given; a show saved before themes existed keeps the look of the first night. */
-const themeId = () => { const id = S ? (S.theme || 'christmas') : (DRAFT.theme || themeForDate(new Date())); return THEMES[id] ? id : 'christmas'; };
+/* A show keeps the theme it was given; a show saved before themes existed keeps the look of the first night.
+   A guest's phone wears whatever the TV is wearing. */
+const themeId = () => { const id = VIEW === 'seat' && SEAT.theme ? SEAT.theme : S ? (S.theme || 'christmas') : (DRAFT.theme || themeForDate(new Date())); return THEMES[id] ? id : 'christmas'; };
 const THEME = () => THEMES[themeId()];
 const occasion = () => { const t = THEME(), own = S ? S.occasion : DRAFT.occasion; return t.own && own ? own : t.sub; };
 

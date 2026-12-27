@@ -49,7 +49,7 @@ const OK = [{ k: 'ok', label: 'ادامه', kind: 'primary' }];
 const DKEY = 'shab24-draft-v2';
 const keyFor = reh => reh ? 'shab24-rehearsal-v3' : 'shab24-live-v3';
 let S = null;            // the running show
-let VIEW = 'main';       // 'main' | 'dealer'
+let VIEW = 'main';       // 'main' (the TV), 'dealer' (the one phone passed round), 'seat' (a guest's own phone)
 /* The walls the layout can draw: doors, columns, rows. */
 const WALLS = [[12, 4, 3], [15, 5, 3], [18, 6, 3], [20, 5, 4], [24, 6, 4], [28, 7, 4], [32, 8, 4], [36, 9, 4], [40, 8, 5], [45, 9, 5], [50, 10, 5]];
 const gridOf = n => { const w = WALLS.find(x => x[0] === n); return w ? [w[1], w[2]] : [8, Math.ceil(n / 8)]; };

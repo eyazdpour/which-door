@@ -107,11 +107,26 @@ test('a show keeps the theme it was given, and an older save keeps the first nig
 });
 
 test('the new decks: no repeats, and the flying game has both kinds', () => {
-  for (const k of ['whispers', 'tunes', 'proverbs', 'songwords']) { const d = plain(get(`DATA.${k}`)); assert.equal(new Set(d).size, d.length, `${k} repeats an entry`); assert.ok(d.length >= 24, `${k} is too short for a night`); }
+  for (const k of ['whispers', 'tunes', 'proverbHalves', 'songwords']) { const d = plain(get(`DATA.${k}`)); assert.equal(new Set(d).size, d.length, `${k} repeats an entry`); assert.ok(d.length >= 24, `${k} is too short for a night`); }
   const f = plain(get('DATA.flies'));
   assert.equal(new Set(f.map(x => x.w)).size, f.length);
   assert.ok(f.filter(x => x.f).length >= 15 && f.filter(x => !x.f).length >= 15);
   for (const s of plain(get('DATA.whispers'))) assert.ok(s.length <= 64, `too long to whisper: ${s}`);
+});
+
+test('no content file takes the name of a list another file already has', () => {
+  // each file adds its lists to the same table; a name used twice would silently replace the first list (it happened once, in 1.5.0)
+  const keysAfter = files => plain(loadEngine(files).get('Object.keys(DATA)'));
+  const a = keysAfter(['data.js']), b = keysAfter(['data.js', 'data2.js']), c = keysAfter(['data.js', 'data2.js', 'guide.js', 'data3.js']);
+  const text = f => fs.readFileSync(path.join(SRC, f), 'utf8');
+  for (const [file, before, after] of [['data2.js', a, b], ['data3.js', b, c]]) {
+    const added = after.filter(k => !before.includes(k));
+    const named = [.../Object\.assign\(DATA, \{([\s\S]*?)\n\}\);/.exec(text(file))[1].matchAll(/^  ([a-zA-Z]+): [\[{]/gm)].map(m => m[1]);
+    assert.deepEqual(named.filter(k => before.includes(k)), [], `${file} reuses the name of an existing list`);
+    assert.deepEqual(added.sort(), [...new Set(named)].sort(), `${file}: every list it names should be new`);
+  }
+  // and the picture-proverb game still gets pictures with answers
+  assert.ok(plain(get('DATA.proverbs')).every(q => typeof q.e === 'string' && typeof q.a === 'string' && q.e && q.a));
 });
 
 test('forty-seven games, and the six newest are in the running order', () => {

@@ -77,3 +77,13 @@
 #occasion::placeholder{color:var(--mute);font-family:var(--body);font-size:.6em}
 #occasion:focus{outline:none;border-bottom-color:var(--gold)}
 @media (max-width:1279px),(max-aspect-ratio:13/10){.hero-pick{position:static;margin-top:.5rem;flex-wrap:wrap}}
+
+/* Everyone's phone: the list of seats on the TV, and the list of names on a phone */
+.seats{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
+.chip.seat{cursor:default}
+.chip.seat.on{background:rgba(85,209,143,.2);border-color:#55d18f;color:var(--snow);cursor:pointer}
+.chip.seat:disabled{opacity:.6}
+.page.seat .seats{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;width:100%}
+.page.seat .seats .btn{width:100%;padding:.8rem .5rem;font-size:1.15rem}
+.page.seat .cv,.page.dealer .cv{width:100%}
+#seat-turn.mine{box-shadow:0 0 0 .22rem var(--gold)}

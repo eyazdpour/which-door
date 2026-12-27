@@ -588,10 +588,10 @@ function boardView() {
   return h('div', { class: 'board' }, S.rehearsal ? h('div', { class: 'ribbon' }, 'تمرین') : null, top, lights, resume, h('div', { class: 'stage' }, wall, score));
 }
 
-/* ===== Home Wi-Fi: the laptop serves the page, one phone is paired as the role dealer ===== */
+/* ===== Home Wi-Fi: the laptop serves the page; guests join from their own phones (phones.js), or one phone is paired and passed round ===== */
 const NET = { ok: false, lan: [] };
-async function api(path, body) {
-  const c = new AbortController(), t = setTimeout(() => c.abort(), 2500);
+async function api(path, body, ms) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 2500);
   try {
     const r = await fetch('api/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: c.signal } : { signal: c.signal, cache: 'no-store' });
     const j = await r.json();
@@ -614,7 +614,7 @@ function qrBlock(url, code) {
     h('p', { class: 'link', dir: 'ltr' }, url.replace('/?k=' + code, '/')),
     h('p', {}, 'اگر لینک را دستی باز کردی، این کد را وارد کن: ', h('b', { class: 'code', dir: 'ltr' }, code))));
 }
-async function phoneLink() {
+async function dealerLink() {
   if (busy()) return;
   if (!NET.ok) {
     const r = await dialog({ kicker: 'اتصالِ گوشی', title: 'این صفحه از لپ‌تاپ پخش نمی‌شود', body: [big('برای وصل کردنِ گوشی، بازی باید با برنامه‌ی راه‌اندازِ روی لپ‌تاپ باز شده باشد (راهنمای راه‌اندازی را ببین).'), big('بدونِ آن هم می‌شود: همین صفحه را روی یک گوشی باز کن و نقش‌ها را دستی پخش کن.')], actions: [{ k: 'x', label: 'فهمیدم', kind: 'primary' }, { k: 'here', label: 'حالتِ گوشی را همین‌جا باز کن', kind: 'ghost' }] });
@@ -625,44 +625,61 @@ async function phoneLink() {
   if (!s || s.error) { await dialog({ kicker: 'اتصالِ گوشی', title: 'از این دستگاه نمی‌شود', body: big('گوشی فقط از روی لپ‌تاپی که بازی را پخش می‌کند وصل می‌شود.') }); return; }
   const r = await dialog({ kicker: 'اتصالِ گوشی', title: s.paired ? 'یک گوشی وصل است' : 'گوشیِ نقش‌ها را وصل کن', body: s.paired ? big('اگر می‌خواهی گوشیِ دیگری جایش بیاید، اول این یکی را جدا کن.') : qrBlock(dealerUrl(s.code), s.code),
     actions: [{ k: 'x', label: 'بستن', kind: 'primary' }].concat(s.paired ? [{ k: 'rep', label: 'این گوشی را جدا کن', kind: 'ghost' }] : []) });
-  if (r === 'rep') { await api('replace', {}); phoneLink(); }
+  if (r === 'rep') { await api('replace', {}); dealerLink(); }
 }
-/* The TV stays neutral while roles are dealt: it shows progress and readiness, never a role. */
-async function dealStage(sh, mode) {
-  const roster = S.players.map(p => p.name);
-  const made = NET.ok ? await api('deal', { mode, roster }) : null;
-  if (made && made.id) {
-    const box = h('div', { class: 'wait' });
-    let st = { done: 0, state: 'waiting', paired: made.paired, code: made.code }, settle, ready = false;
-    const paint = () => setKids(box, 
-      h('p', { class: 'bigtext' }, st.state === 'complete' ? 'همه نقش‌شان را دیدند.' : !st.paired ? 'گوشیِ نقش‌ها را وصل کنید.' : st.state === 'dealing' ? 'گوشی دست‌به‌دست می‌چرخد. هر کس فقط نقشِ خودش را می‌بیند.' : 'گوشی وصل است؛ پخش را روی گوشی شروع کنید.'),
-      h('div', { class: 'count' }, fa(st.done) + ' از ' + fa(roster.length)),
-      st.paired ? null : qrBlock(dealerUrl(st.code), st.code));
-    const stage = () => sh.show(ready
-      ? { title: 'نقش‌ها آماده است', body: box, actions: [{ k: 'go', label: 'شروعِ بازی', kind: 'primary' }] }
-      : { title: 'نقش‌ها پخش می‌شود', body: box, actions: [{ k: 'go', label: 'بدونِ گوشیِ وصل ادامه بده', kind: 'ghost' }, { k: 'rep', label: 'گوشیِ دیگری وصل کن', kind: 'ghost' }] }).then(k => settle(k));
-    const iv = setInterval(async () => {
-      const s = await api('status');
-      if (!s || !s.deal || s.deal.id !== made.id) return;
-      st = { done: s.deal.done, state: s.deal.state, paired: s.paired, code: s.code }; paint();
-      if (s.deal.state === 'complete' && !ready) { ready = true; SFX.reveal(); stage(); }
-    }, 1200);
-    sh.cleanup(() => clearInterval(iv));
-    paint();
-    for (;;) {
-      const k = await new Promise(res => { settle = res; stage(); });
-      if (k === 'rep') { const s = await api('replace', {}); if (s && s.code) { st.paired = false; st.code = s.code; paint(); } continue; }
-      break;
-    }
-    clearInterval(iv);
-    if (!ready) api('cancel', {});
-    return;
+/* The TV stays neutral while roles are dealt: it shows progress and readiness, never a role.
+   The answer says how this round is linked: { phones: 'all' | 'one' | 'none', id }, for the drawing and for the release after the vote. */
+async function dealStage(sh, mode, pl) {
+  const roster = S.players.map(p => p.name), link = { phones: 'none', id: null, mode };
+  sh.cleanup(() => { if (link.phones !== 'none') api('cancel', {}); });
+  const s0 = Math.max(0, S.players.findIndex(p => pl && p.id === pl.id)), order = roster.map((_, i) => roster[(s0 + i) % roster.length]);
+  const st = NET.ok ? await api('status') : null;
+  if (!st || st.error) { await dealManual(sh, mode); return link; }
+  netTable();
+  const on = (st.seats || []).filter(x => x.joined && roster.includes(x.name)).length;
+  const how = await sh.show({ title: 'نقش‌ها چطور پخش شود؟', body: rules(['هر کس با گوشیِ خودش: کدِ روی تلویزیون را اسکن می‌کند و نقشش فقط روی گوشیِ خودش می‌آید.' + (on ? ' الان ' + fa(on) + ' از ' + fa(roster.length) + ' نفر وصل‌اند.' : ''), 'یک گوشی، دست‌به‌دست: بعد از آخرین نفر گوشی قفل می‌شود و جواب فقط از روی لپ‌تاپ باز می‌شود.', 'بدونِ گوشی: مثلِ قدیم.']),
+    actions: [{ k: 'all', label: 'هر کس با گوشیِ خودش', kind: 'primary' }, { k: 'one', label: 'یک گوشی، دست‌به‌دست', kind: 'ghost' }, { k: 'none', label: 'بدونِ گوشی', kind: 'ghost' }] });
+  if (how === 'none') { await dealManual(sh, mode); return link; }
+  if (how === 'all' && await dealAll(sh, mode, roster, order, link)) return link;
+  await dealOne(sh, mode, roster, order, link);
+  return link;
+}
+function dealManual(sh, mode) {
+  return sh.show({ title: 'پخشِ نقش با گوشی', body: rules(['روی یک گوشی همین صفحه را باز کن و «اتصالِ گوشی» را بزن.', mode === 'draw' ? 'حالتِ «نقاشی» را انتخاب کن.' : 'حالتِ «مکان» را انتخاب کن.', 'گوشی دست‌به‌دست می‌چرخد؛ هر کس نقشش را تنها می‌بیند.']), actions: [{ k: 'go', label: 'نقش‌ها پخش شد', kind: 'primary' }] });
+}
+/* One phone goes from hand to hand. The roles are drawn on that phone and stay there. */
+async function dealOne(sh, mode, roster, order, link) {
+  const made = await api('deal', { phones: 'one', mode, roster, order });
+  if (!made || !made.id) { await dealManual(sh, mode); return; }
+  const box = h('div', { class: 'wait' });
+  let st = { done: 0, state: 'waiting', paired: made.paired, code: made.code }, settle, ready = false;
+  const paint = () => setKids(box, 
+    h('p', { class: 'bigtext' }, st.state === 'complete' ? 'همه نقش‌شان را دیدند.' : !st.paired ? 'گوشیِ نقش‌ها را وصل کنید.' : st.state === 'dealing' ? 'گوشی دست‌به‌دست می‌چرخد. هر کس فقط نقشِ خودش را می‌بیند.' : 'گوشی وصل است؛ پخش را روی گوشی شروع کنید.'),
+    h('div', { class: 'count' }, fa(st.done) + ' از ' + fa(roster.length)),
+    st.paired ? null : qrBlock(dealerUrl(st.code), st.code));
+  const stage = () => sh.show(ready
+    ? { title: 'نقش‌ها آماده است', body: box, actions: [{ k: 'go', label: 'شروعِ بازی', kind: 'primary' }] }
+    : { title: 'نقش‌ها پخش می‌شود', body: box, actions: [{ k: 'go', label: 'بدونِ گوشیِ وصل ادامه بده', kind: 'ghost' }, { k: 'rep', label: 'گوشیِ دیگری وصل کن', kind: 'ghost' }, { k: 'back', label: 'یک نفر عقب برگرد', kind: 'ghost' }] }).then(k => settle(k));
+  const iv = setInterval(async () => {
+    const s = await api('status');
+    if (!s || !s.deal || s.deal.id !== made.id) return;
+    st = { done: s.deal.done, state: s.deal.state, paired: s.paired, code: s.code }; paint();
+    if (s.deal.state === 'complete' && !ready) { ready = true; SFX.reveal(); stage(); }
+  }, 1200);
+  sh.cleanup(() => clearInterval(iv));
+  paint();
+  for (;;) {
+    const k = await new Promise(res => { settle = res; stage(); });
+    if (k === 'rep') { const s = await api('replace', {}); if (s && s.code) { st.paired = false; st.code = s.code; paint(); } continue; }
+    if (k === 'back') { await api('back', {}); continue; }
+    break;
   }
-  await sh.show({ title: 'پخشِ نقش با گوشی', body: rules(['روی یک گوشی همین صفحه را باز کن و «اتصالِ گوشی» را بزن.', mode === 'draw' ? 'حالتِ «نقاشی» را انتخاب کن.' : 'حالتِ «مکان» را انتخاب کن.', 'گوشی دست‌به‌دست می‌چرخد؛ هر کس نقشش را تنها می‌بیند.']), actions: [{ k: 'go', label: 'نقش‌ها پخش شد', kind: 'primary' }] });
+  clearInterval(iv);
+  if (!ready) api('cancel', {}); else Object.assign(link, { phones: 'one', id: made.id });
 }
 
 /* ===== Phone: deal the roles, pass-and-play. Roles are drawn and kept on this phone only. ===== */
-const DL = { mode: 'spy', n: 0, spies: 1, step: 'setup', i: 0, roles: [], word: '', cat: '', open: false, id: null, roster: null, token: null, link: 'off', err: '' };
+const DL = { mode: 'spy', n: 0, spies: 1, step: 'setup', i: 0, roles: [], word: '', cat: '', open: false, id: null, roster: null, token: null, link: 'off', err: '', released: false, back: 0, pub: null, board: false, lines: { strokes: [], cur: null, pending: null }, pad: null, q: Promise.resolve() };
 const DEALKEY = 'shab24-deal-v2', TOKKEY = 'shab24-dealer-token';
 let dealerDraw = null, dealerPoll = 0;
 function drawSecret(key, list) {
@@ -672,7 +689,7 @@ function drawSecret(key, list) {
   const w = pick(pool); u.push(w); used[key] = u; store('shab24-dealer-used', used);
   return w;
 }
-const saveDeal = () => store(DEALKEY, DL.id ? { id: DL.id, mode: DL.mode, n: DL.n, spies: DL.spies, roles: DL.roles, word: DL.word, cat: DL.cat, i: DL.i, step: DL.step === 'role' ? 'pass' : DL.step, roster: DL.roster } : null);
+const saveDeal = () => store(DEALKEY, DL.id ? { id: DL.id, mode: DL.mode, n: DL.n, spies: DL.spies, roles: DL.roles, word: DL.word, cat: DL.cat, i: DL.i, step: DL.step === 'role' ? 'pass' : DL.step, roster: DL.roster, back: DL.back } : null);
 function report(state) { if (DL.id && DL.token) api('progress', { token: DL.token, id: DL.id, done: Math.min(DL.i, DL.n), state }); }
 function dealRoles() {
   const idx = shuffle([...Array(DL.n).keys()]).slice(0, DL.spies);
@@ -692,7 +709,7 @@ async function dealerSync() {
     if (r && r.token) { DL.token = r.token; store(TOKKEY, r.token); } else DL.err = r && r.error === 409 ? 'یک گوشیِ دیگر قبلاً وصل شده است. از روی لپ‌تاپ جدایش کنید.' : 'این کد دیگر معتبر نیست. کدِ تازه‌ی روی تلویزیون را وارد کنید.';
   }
   if (!DL.token) { DL.link = 'pair'; if (dealerDraw) dealerDraw(); return; }
-  const r = await api('deal?token=' + encodeURIComponent(DL.token));
+  const r = await api('deal?token=' + encodeURIComponent(DL.token) + '&have=' + DL.lines.strokes.length);
   if (!r) { DL.link = 'lost'; if (dealerDraw) dealerDraw(); return; }
   if (r.error === 401) { DL.token = null; store(TOKKEY, null); DL.link = 'pair'; DL.err = 'این گوشی دیگر وصل نیست.'; if (dealerDraw) dealerDraw(); return; }
   const was = DL.link; DL.link = 'on'; DL.err = '';
@@ -700,10 +717,29 @@ async function dealerSync() {
   if (d && d.id !== DL.id && d.state !== 'complete' && d.state !== 'cancelled') {
     // a new round was prepared on the TV: take its game and seat list, and start hidden
     const saved = fetchStore(DEALKEY);
-    if (saved && saved.id === d.id) Object.assign(DL, saved, { open: false });
-    else Object.assign(DL, { id: d.id, mode: d.mode, roster: d.roster, n: d.roster.length, spies: Math.min(DL.spies, Math.max(1, Math.floor(d.roster.length / 3))), step: 'confirm', i: 0, roles: [], open: false });
+    const fresh = { open: false, released: false, back: d.back || 0, board: false, lines: { strokes: [], cur: null, pending: null }, pad: null };
+    if (saved && saved.id === d.id) Object.assign(DL, fresh, saved, { open: false });
+    else Object.assign(DL, { id: d.id, mode: d.mode, roster: d.roster, n: d.roster.length, spies: Math.min(DL.spies, Math.max(1, Math.floor(d.roster.length / 3))), step: 'confirm', i: 0, roles: [] }, fresh);
     if (dealerDraw) dealerDraw();
   } else if (was !== 'on' && dealerDraw) dealerDraw();
+  DL.pub = d;
+  if (d && d.id === DL.id) {
+    // what only the laptop can do to this phone: open the answer after the vote, and send it one person back
+    let ch = false;
+    if (!!d.released !== DL.released) { DL.released = !!d.released; ch = true; }
+    for (; DL.back < (d.back || 0); DL.back++) if (DL.roles.length) { if (DL.step !== 'role') DL.i = Math.max(0, Math.min(DL.n, DL.i) - 1); DL.step = 'pass'; ch = true; }
+    if (ch) { saveDeal(); if (!DL.released) report('dealing'); }
+    if (d.mode === 'draw') takeLines(DL.lines, d);
+    if (!!d.board !== DL.board) { DL.board = !!d.board; ch = true; }
+    if (ch && dealerDraw && !(DL.pad && DL.pad.busy())) dealerDraw();
+    else if (DL.pad) { DL.pad.redraw(); dealerCaption(); }
+  }
+}
+function dealerCaption() {
+  const d = DL.pub, e = document.getElementById('deal-turn');
+  if (!e || !d) return;
+  const who = d.k < d.total ? d.order[d.k % d.order.length] : '';
+  e.textContent = !who ? 'نقاشی تمام شد. گوشی را رو به پایین بگذار.' : DL.lines.pending ? 'ثبت شد…' : 'نوبتِ ' + who + ': فقط یک خط';
 }
 function dealerView() {
   if (!DL.n) DL.n = S && S.players ? S.players.length : 10;
@@ -714,6 +750,7 @@ function dealerView() {
   function draw() {
     let kids;
     const synced = NET.ok && DL.link !== 'off';
+    DL.pad = null;
     if (synced && DL.link === 'pair') {
       const inp = h('input', { id: 'pair-code', type: 'text', inputmode: 'numeric', maxlength: 4, dir: 'ltr', autocomplete: 'off', 'aria-label': 'کدِ چهاررقمی' });
       kids = [h('div', { class: 'kicker' }, 'گوشیِ نقش‌ها'), h('h1', { class: 'ctitle' }, 'کدِ روی تلویزیون'), h('p', { class: 'sub' }, DL.err || 'کدِ چهاررقمی را که روی تلویزیون است وارد کن.'), inp,
@@ -743,7 +780,7 @@ function dealerView() {
       kids = [h('div', { class: 'kicker' }, fa(DL.i + 1) + ' از ' + fa(DL.n)), h('p', { class: 'sub' }, 'گوشی را بده به'), h('div', { class: 'bigword' }, seat(DL.i)),
         h('p', { class: 'sub' }, 'مطمئن شو کسی صفحه را نمی‌بیند.'),
         h('div', { class: 'acts' }, btn('منم؛ نقشم را نشان بده', () => { DL.step = 'role'; draw(); }, 'primary'),
-          DL.i > 0 ? btn('برگرد به نفرِ قبل', () => { DL.i--; saveDeal(); report('dealing'); draw(); }, 'ghost') : null,
+          DL.i > 0 && !synced ? btn('برگرد به نفرِ قبل', () => { DL.i--; saveDeal(); report('dealing'); draw(); }, 'ghost') : null,
           btn('لغو و پخشِ دوباره', () => { dealRoles(); draw(); }, 'ghost'))];
     } else if (DL.step === 'role') {
       const spy = DL.roles[DL.i];
@@ -753,12 +790,31 @@ function dealerView() {
         h('div', { class: 'acts' }, btn('دیدم؛ پنهان کن', () => { DL.i++; DL.step = DL.i >= DL.n ? 'done' : 'pass'; saveDeal(); report(DL.step === 'done' ? 'complete' : 'dealing'); draw(); }, 'primary'))];
     } else {
       const spies = DL.roles.map((r, i) => r ? seat(i) : null).filter(Boolean).join(' و ');
-      kids = [h('div', { class: 'kicker' }, 'همه نقش گرفتند'), h('h1', { class: 'ctitle' }, 'گوشی را رو به پایین بگذار'), h('p', { class: 'sub' }, 'بازی روی تلویزیون ادامه دارد.'),
-        DL.open ? h('div', { class: 'role' }, h('small', {}, 'جواب'), h('b', {}, DL.word), h('span', {}, 'جاسوس: ' + spies)) : null,
-        h('div', { class: 'acts' }, DL.open ? null : btn('بعد از رأی‌گیری: جواب را نشان بده', () => { DL.open = true; draw(); }, 'ghost'),
-          synced ? null : btn('دورِ بعد', () => { dealRoles(); draw(); }, 'primary'), synced ? null : btn('تنظیمات', () => { DL.step = 'setup'; draw(); }, 'ghost'))];
+      const answer = () => h('div', { class: 'role' }, h('small', {}, 'جواب'), h('b', {}, DL.word), h('span', {}, 'جاسوس: ' + spies));
+      if (synced) {
+        // linked to the laptop: after the last role this phone is locked. Only the laptop opens the answer, after the vote.
+        kids = [h('div', { class: 'kicker' }, 'همه نقش گرفتند')];
+        if (DL.released) kids.push(h('h1', { class: 'ctitle' }, 'جواب آزاد شد'), answer());
+        else if (DL.mode === 'draw' && DL.board) {
+          DL.pad = sketch({ strokes: () => DL.lines.strokes, cur: () => DL.lines.pending || DL.lines.cur, color: i => inkOf(i, DL.n), turn: () => (DL.pub || {}).k || 0,
+            can: () => { const p = DL.pub || {}; return !!p.board && p.k < p.total && !DL.lines.pending; },
+            send: (pts, end) => { DL.q = DL.q.then(() => api('stroke', { token: DL.token, id: DL.id, pts, end })).then(() => { if (end) dealerSync(); }); },
+            done: line => { DL.lines.pending = Object.assign(line, { done: true }); dealerCaption(); } });
+          kids.push(h('div', { id: 'deal-turn', class: 'cv-who' }), DL.pad.el, h('p', { class: 'sub' }, 'هر نفر فقط یک خط می‌کشد و گوشی را به نفرِ بعد می‌دهد.'));
+        } else kids.push(h('h1', { class: 'ctitle' }, 'گوشی قفل است'), h('p', { class: 'sub' }, DL.mode === 'draw' ? 'تا بوم روی تلویزیون باز شود، گوشی را رو به پایین بگذار. جواب فقط از روی لپ‌تاپ باز می‌شود.' : 'گوشی را رو به پایین بگذار. جواب بعد از رأی‌گیری، فقط از روی لپ‌تاپ باز می‌شود.'));
+      } else {
+        // not linked to a laptop: nothing can lock this phone, so opening the answer takes a long press and the phone says so aloud
+        const hold = btn('بعد از رأی‌گیری: نگه دار تا جواب باز شود', () => {}, 'ghost');
+        let t = 0;
+        hold.addEventListener('pointerdown', () => { t = setTimeout(() => { SFX.buzz(); DL.open = true; draw(); }, 2500); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hold.addEventListener(ev, () => clearTimeout(t)));
+        kids = [h('div', { class: 'kicker' }, 'همه نقش گرفتند'), h('h1', { class: 'ctitle' }, 'گوشی را رو به پایین بگذار'), h('p', { class: 'sub' }, 'بازی روی تلویزیون ادامه دارد. گوشی وقتِ باز شدنِ جواب بوق می‌زند.'),
+          DL.open ? answer() : null,
+          h('div', { class: 'acts' }, DL.open ? null : hold, btn('دورِ بعد', () => { dealRoles(); draw(); }, 'primary'), btn('تنظیمات', () => { DL.step = 'setup'; draw(); }, 'ghost'))];
+      }
     }
     setKids(page, h('section', { class: 'panel deal' }, kids));
+    dealerCaption();
   }
   dealerDraw = draw;
   if (NET.ok && DL.link === 'off') { DL.link = 'wait'; dealerSync(); clearInterval(dealerPoll); dealerPoll = setInterval(dealerSync, 1500); }
@@ -772,10 +828,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && VIE
 function render() {
   const app = document.getElementById('app');
   applyTheme();
-  setKids(app, VIEW === 'dealer' ? dealerView() : !S ? setupView() : S.phase === 'tribes' ? tribesView() : boardView());
+  setKids(app, VIEW === 'dealer' ? dealerView() : VIEW === 'seat' ? seatView() : !S ? setupView() : S.phase === 'tribes' ? tribesView() : boardView());
   document.title = BRAND.name ? BRAND.name + ' · ' + BRAND.sub : 'مسابقه‌ی ' + fa(S ? S.wall : wallOf(DRAFT, parseNames(DRAFT.text).length)) + ' در';
-  document.body.classList.toggle('on-board', VIEW !== 'dealer' && !!S && S.phase !== 'tribes');
-  document.body.classList.toggle('is-dealer', VIEW === 'dealer');
+  document.body.classList.toggle('on-board', VIEW === 'main' && !!S && S.phase !== 'tribes');
+  document.body.classList.toggle('is-dealer', VIEW !== 'main');
+  tableSoon();
   decorate();
 }
 /* Keys. A button that prints a key answers to that key only. While the clock runs, Enter and the number keys do nothing,
@@ -814,10 +871,11 @@ function start(d) {
   if (saved && saved.v === 3 && Array.isArray(saved.players) && saved.players.length) { S = saved; LAST = JSON.stringify(S); }
   STORE_OK = store('shab24-probe', 1) && fetchStore('shab24-probe') === 1;
   if (location.hash === '#dealer') VIEW = 'dealer';
+  if (location.hash === '#join') VIEW = 'seat';
   render();
   HOST.boot();
   setInterval(tickPace, 10000);
-  netInit().then(() => { if (NET.ok && VIEW === 'dealer') render(); HOST.relay(); });
+  netInit().then(() => { if (NET.ok && VIEW !== 'main') render(); HOST.relay(); netTable(); setInterval(netTable, 3000); });
   // a republished page restarts from the last finished step, never from the middle of an open card
   try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ S: LAST ? JSON.parse(LAST) : null, DRAFT })); } catch (e) { /* not hosted */ }
 }

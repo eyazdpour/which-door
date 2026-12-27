@@ -29,7 +29,7 @@ The to-do list is the [issue tracker](https://github.com/eyazdpour/which-door/is
 
 The look is a theme chosen beside the title on the first screen: palette, scenery, door style, what drifts across the screen, tribe names and the occasion's words ([#11](https://github.com/eyazdpour/which-door/issues/11)). Five ship: Christmas, New Year's Eve, Nowruz, Yalda, and a celebration that takes a title of your own for birthdays and everything else ([#12](https://github.com/eyazdpour/which-door/issues/12)). `CONTRIBUTING.md` says what a sixth needs.
 
-## 1.6 Everyone's phone
+## 1.6 Everyone's phone (shipped in 1.6.0)
 
 The drawing game asked a whole table to share one laptop and one mouse, and that did not work. The secret-role games asked them to share one phone, and the last person to hold it could tap on to the answer.
 
