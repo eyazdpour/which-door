@@ -49,51 +49,73 @@ function treeSVG() {
   return o.join('');
 }
 const TREE = treeSVG();
-let treeCount = 0;
+let treeCount = 0, reseedDrift = null;
+/* The scenery of the current theme: the tree at Christmas, another drawing for every other occasion (themes.js). */
 function treeBox(cls) {
   const e = h('div', { class: cls, 'aria-hidden': 'true' }), n = ++treeCount;
   // a fixed drawing built above from numbers; no outside text goes in. Each copy gets its own gradient names,
   // because a copy that is hidden would otherwise take the colours away from the ones that are showing.
-  e.innerHTML = TREE.replace(/id="tg/g, 'id="tg' + n).replace(/url\(#tg/g, 'url(#tg' + n);
+  e.innerHTML = ART[themeId()]().replace(/id="tg/g, 'id="tg' + n).replace(/url\(#tg/g, 'url(#tg' + n);
   return e;
 }
 /* Called after every render: the tree stands by the title on the first screens and under the scoreboard during the show. */
 function decorate() {
+  // a change of theme redresses everything that outlives a render: the page's colours, the scenery at the sides, what drifts down
+  if (document.documentElement.dataset.theme !== themeId()) { document.documentElement.dataset.theme = themeId(); scenery(); if (reseedDrift) reseedDrift(); }
   const hero = document.querySelector('.hero');
   if (hero && !hero.querySelector('.hero-art')) hero.append(treeBox('hero-art'));
   const sc = document.querySelector('.score');
   if (sc && !sc.querySelector('.tree-box')) sc.append(treeBox('tree-box'));
 }
-(function scenery() {
+function scenery() {
+  document.querySelectorAll('body > .scenery').forEach(e => e.remove());
   const app = document.getElementById('app');
   ['l', 'r'].forEach(s => document.body.insertBefore(treeBox('scenery ' + s), app));
-})();
+}
 
-/* Snow on one canvas, about thirty frames a second. It holds still while a round is live, like the rest of the scenery. */
-(function snowfall() {
+/* What drifts across the screen, on one canvas at about thirty frames a second: snow, confetti, petals or candle sparks, by theme.
+   It holds still while a round is live, like the rest of the scenery. */
+(function drift() {
   if (REDUCED) return;
   const cv = document.createElement('canvas');
   cv.id = 'snowfx'; cv.setAttribute('aria-hidden', 'true');
   document.body.append(cv);
   const ctx = cv.getContext('2d');
-  let W = 0, H = 0, flakes = [], last = 0;
-  const mk = any => { const z = Math.random(); return { x: Math.random() * W, y: any ? Math.random() * H : -8, r: (0.6 + z * 2) * (W / 1920 + 0.3), v: 16 + z * 46, ph: Math.random() * 6.28, sw: 0.4 + Math.random() * 0.9, a: 0.3 + z * 0.55 }; };
+  let W = 0, H = 0, flakes = [], last = 0, mode = 'snow';
+  const INK = { confetti: ['#f6d27a', '#ff8ad1', '#9fd8ff', '#ffffff', '#b79cff', '#39cfd6'], petals: ['#ffd1e3', '#ffa9cc', '#ffffff'], embers: ['#ffd27a', '#ffb347', '#ff7a59'] };
+  const MANY = { snow: 200, confetti: 80, petals: 60, embers: 70 };
+  const mk = any => {
+    const z = Math.random(), k = W / 1920 + 0.3, up = mode === 'embers';
+    const f = { x: Math.random() * W, y: any ? Math.random() * H : (up ? H + 8 : -8), ph: Math.random() * 6.28, sw: 0.4 + Math.random() * 0.9, a: 0.3 + z * 0.55, rot: Math.random() * 6.28, spin: (Math.random() - 0.5) * 3 };
+    if (mode === 'snow') { f.r = (0.6 + z * 2) * k; f.v = 16 + z * 46; }
+    else if (mode === 'embers') { f.r = (0.8 + z * 1.8) * k; f.v = -(8 + z * 24); f.c = pick(INK.embers); }
+    else { f.r = (3 + z * 4) * k; f.v = mode === 'petals' ? 14 + z * 26 : 24 + z * 46; f.c = pick(INK[mode]); f.a = 0.5 + z * 0.4; }
+    return f;
+  };
   function size() {
-    W = cv.width = window.innerWidth; H = cv.height = window.innerHeight;
-    flakes = Array.from({ length: Math.round(Math.min(200, W * H / 15000)) }, () => mk(true));
+    W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; mode = MANY[THEME().drift] ? THEME().drift : 'snow';
+    flakes = Array.from({ length: Math.round(Math.min(MANY[mode], W * H / (3000000 / MANY[mode]))) }, () => mk(true));
   }
+  reseedDrift = size;
   function frame(t) {
     requestAnimationFrame(frame);
     if (t - last < 33) return;
     const dt = Math.min(0.1, (t - last) / 1000); last = t;
     if (!FX || document.hidden || document.body.classList.contains('is-live')) return;
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#fff';
     for (const f of flakes) {
-      f.y += f.v * dt * (H / 900); f.ph += f.sw * dt; f.x += Math.sin(f.ph) * 12 * dt * (W / 1920 + 0.3);
-      if (f.y > H + 6) Object.assign(f, mk(false));
-      ctx.globalAlpha = f.a; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill();
+      f.y += f.v * dt * (H / 900); f.ph += f.sw * dt; f.rot += f.spin * dt;
+      f.x += (Math.sin(f.ph) * 12 + (mode === 'petals' ? 16 : 0)) * dt * (W / 1920 + 0.3);
+      if (f.y > H + 10 || f.y < -12 || f.x > W + 16) Object.assign(f, mk(false), mode === 'petals' && f.x > W ? { x: -10, y: Math.random() * H } : null);
+      ctx.fillStyle = f.c || '#fff';
+      if (mode === 'snow' || mode === 'embers') { ctx.globalAlpha = mode === 'embers' ? f.a * (0.55 + 0.45 * Math.sin(f.ph * 3)) : f.a; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill(); continue; }
+      // confetti tumbles, a petal turns slowly: one small shape, squashed as it flips
+      ctx.globalAlpha = f.a; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+      if (mode === 'confetti') { ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(f.ph * 2))); ctx.fillRect(-f.r, -f.r * 0.5, f.r * 2, f.r); }
+      else { ctx.beginPath(); ctx.ellipse(0, 0, f.r, f.r * 0.58, 0, 0, 6.2832); ctx.fill(); }
+      ctx.restore();
     }
+    ctx.globalAlpha = 1;
   }
   window.addEventListener('resize', size);
   size(); requestAnimationFrame(frame);
@@ -102,7 +124,8 @@ function decorate() {
 /* Now and then a sleigh crosses the sky behind everything, and a closed door catches the light. */
 function sleigh() {
   if (REDUCED || !FX || document.hidden || document.body.classList.contains('is-live')) return;
-  const e = h('div', { class: 'sleigh', 'aria-hidden': 'true' }, '🦌🦌🦌', h('span', { class: 'sl' }, '🛷', h('i', {}, '🎅')), h('em', {}, '✨'));
+  const f = THEME().flyer;
+  const e = h('div', { class: 'sleigh', 'aria-hidden': 'true' }, f[0], h('span', { class: 'sl' }, f[1], f[2] ? h('i', {}, f[2]) : null), h('em', {}, f[3]));
   document.body.insertBefore(e, document.getElementById('app'));
   setTimeout(() => e.remove(), 12000);
 }

@@ -27,6 +27,8 @@ Three things are built in:
 - **Nothing secret is in the status.** A word that one player must not hear is left out, and so are cards that have not been opened and the private director's window. The host cannot give away what it was never told.
 - **This laptop only.** The interface refuses every other device on the network.
 
+Before the first door the status also carries the occasion and a greeting that fits it, for example `occasion: مسابقه‌ی نوروزی · greeting: «نوروزتان پیروز!»`, so the host opens the night in the right key whichever theme is on.
+
 On the first night the host had no interface. It looked at the page before every move, and the room waited each time. That was the main complaint of the evening, and it is why this exists.
 
 ## What the agent has to be able to do

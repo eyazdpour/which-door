@@ -1,0 +1,79 @@
+
+/* ===== Themes. Christmas is the base look above; each block below redresses it for another occasion. =====
+   A theme sets: the palette (with the two colours of the windows), the sky, the ground, the two door colours, the ring round the number, what sits on the door frame,
+   and the string of lights. Text stays light on dark panels in every theme, so the TV reads the same in a dim room. */
+
+/* --- New Year's Eve: midnight blue and plum, champagne gold, no snow --- */
+[data-theme="newyear"]{--night:#060a1c;--sky:#1f2c72;--pine:#23307a;--berry:#c2379f;--gold:#f6d27a;--brass:#bfa15a;--snow:#f7f5ee;--ice:#9fd8ff;--mute:#aab4d6;--line:rgba(246,210,122,.32);--panel:rgba(13,19,50,.88);--win1:#1c2568;--win2:#0e1440}
+[data-theme="newyear"] body{background:radial-gradient(60% 45% at 82% -8%,rgba(246,210,122,.2),transparent 70%),radial-gradient(70% 50% at 10% 0%,rgba(194,55,159,.26),transparent 72%),radial-gradient(100% 70% at 50% -10%,var(--sky) 0%,transparent 62%),linear-gradient(180deg,#0b1030,var(--night));background-color:var(--night)}
+[data-theme="newyear"] .door.red .leaf{--c1:#4a63d8;--c2:#24369a;--c3:#101a58}
+[data-theme="newyear"] .door.green .leaf{--c1:#9a48c4;--c2:#5f2185;--c3:#33104a}
+[data-theme="newyear"] .door.red .d-wreath{--w1:#fff3c4;--w2:#b98a3a;--w3:#f6d27a;--b:#ffffff}
+[data-theme="newyear"] .door.green .d-wreath{--w1:#ffffff;--w2:#aab4d6;--w3:#e6ecff;--b:#f6d27a}
+[data-theme="newyear"] .lights{border-top-color:#8f7a3e}
+[data-theme="newyear"] .lights i{--c:#f6d27a}
+[data-theme="newyear"] .lights i:nth-child(4n+2){--c:#ff8ad1}
+[data-theme="newyear"] .lights i:nth-child(4n+3){--c:#ffffff}
+[data-theme="newyear"] .lights i:nth-child(4n){--c:#9fd8ff}
+
+/* --- Nowruz: turquoise and blossom, sabzeh green, a goldfish orange for the accents --- */
+[data-theme="nowruz"]{--night:#04282c;--sky:#0f6f6c;--pine:#157a52;--berry:#c7376a;--gold:#ffd76a;--brass:#c79a3e;--snow:#f6fbf4;--ice:#9af0e4;--mute:#a9cfc9;--line:rgba(255,215,106,.32);--panel:rgba(6,44,48,.9);--win1:#0f4a4c;--win2:#07302f}
+[data-theme="nowruz"] body{background:radial-gradient(60% 45% at 80% -8%,rgba(255,169,204,.26),transparent 70%),radial-gradient(70% 50% at 12% 0%,rgba(134,224,122,.2),transparent 72%),radial-gradient(100% 70% at 50% -10%,var(--sky) 0%,transparent 62%),linear-gradient(180deg,#073a3e,var(--night));background-color:var(--night)}
+[data-theme="nowruz"] body::after{background:radial-gradient(55% 100% at 22% 100%,#7bd66b 0 62%,transparent 63%),radial-gradient(60% 100% at 80% 100%,#4db554 0 58%,transparent 59%),radial-gradient(40% 100% at 50% 100%,#93e384 0 52%,transparent 53%)}
+[data-theme="nowruz"] .door.red .leaf{--c1:#22c5c0;--c2:#0e8588;--c3:#07555b}
+[data-theme="nowruz"] .door.green .leaf{--c1:#f58fb1;--c2:#cf5580;--c3:#8f2c52}
+[data-theme="nowruz"] .door.red .d-wreath{--w1:#a8f09a;--w2:#2f8f3a;--w3:#5fc457;--b:#ffd1e3}
+[data-theme="nowruz"] .door.green .d-wreath{--w1:#ffffff;--w2:#f7c6d8;--w3:#fff0f5;--b:#ffd76a}
+[data-theme="nowruz"] .door:not(.done)::after{background:linear-gradient(180deg,#9be88b,#3f9a45)}
+[data-theme="nowruz"] .lights{border-top-color:#2f8f3a}
+[data-theme="nowruz"] .lights i{--c:#ffd76a}
+[data-theme="nowruz"] .lights i:nth-child(4n+2){--c:#ffa9cc}
+[data-theme="nowruz"] .lights i:nth-child(4n+3){--c:#86e07a}
+[data-theme="nowruz"] .lights i:nth-child(4n){--c:#9af0e4}
+
+/* --- Yalda: pomegranate and aubergine under candlelight --- */
+[data-theme="yalda"]{--night:#170512;--sky:#5a1236;--pine:#2f7a45;--berry:#cf2748;--gold:#ffd27a;--brass:#c58f3a;--snow:#fbf3ea;--ice:#f3b7c4;--mute:#cdb1bd;--line:rgba(255,210,122,.32);--panel:rgba(40,10,30,.9);--win1:#4a1232;--win2:#2a0a20}
+[data-theme="yalda"] body{background:radial-gradient(60% 45% at 82% -8%,rgba(255,180,90,.24),transparent 70%),radial-gradient(70% 50% at 10% 0%,rgba(224,40,78,.26),transparent 72%),radial-gradient(100% 70% at 50% -10%,var(--sky) 0%,transparent 62%),linear-gradient(180deg,#2a0a22,var(--night));background-color:var(--night)}
+[data-theme="yalda"] .door.red .leaf{--c1:#e83a5c;--c2:#a51433;--c3:#5f0a1e}
+[data-theme="yalda"] .door.green .leaf{--c1:#7a3fb0;--c2:#4c2278;--c3:#2a1048}
+[data-theme="yalda"] .door.red .d-wreath{--w1:#ffe9a8;--w2:#b98a3a;--w3:#f4c35a;--b:#ff5b76}
+[data-theme="yalda"] .door.green .d-wreath{--w1:#ff8fa3;--w2:#a51433;--w3:#e0284e;--b:#ffe9a8}
+[data-theme="yalda"] .lights{border-top-color:#7a2a3e}
+[data-theme="yalda"] .lights i{--c:#ffd27a}
+[data-theme="yalda"] .lights i:nth-child(4n+2){--c:#ff5b76}
+[data-theme="yalda"] .lights i:nth-child(4n+3){--c:#ffb347}
+[data-theme="yalda"] .lights i:nth-child(4n){--c:#6fdc92}
+
+/* --- A celebration: coral and teal on violet, bunting on every door --- */
+[data-theme="party"]{--night:#120d2c;--sky:#3d2c96;--pine:#11868a;--berry:#d0235a;--gold:#ffd76a;--brass:#c79a3e;--snow:#faf6ff;--ice:#7fdcff;--mute:#b9b3da;--line:rgba(255,215,106,.32);--panel:rgba(24,17,60,.9);--win1:#2c2070;--win2:#171040}
+[data-theme="party"] body{background:radial-gradient(60% 45% at 82% -8%,rgba(57,207,214,.24),transparent 70%),radial-gradient(70% 50% at 10% 0%,rgba(255,127,156,.26),transparent 72%),radial-gradient(100% 70% at 50% -10%,var(--sky) 0%,transparent 62%),linear-gradient(180deg,#1c1446,var(--night));background-color:var(--night)}
+[data-theme="party"] .door.red .leaf{--c1:#ff8a6b;--c2:#e0503a;--c3:#93261a}
+[data-theme="party"] .door.green .leaf{--c1:#2fd0d4;--c2:#11898e;--c3:#07545a}
+[data-theme="party"] .door.red .d-wreath{--w1:#fff3c4;--w2:#c79a3e;--w3:#ffd76a;--b:#39cfd6}
+[data-theme="party"] .door.green .d-wreath{--w1:#ffffff;--w2:#d9c9ff;--w3:#f2ecff;--b:#ff7f9c}
+[data-theme="party"] .door::before{display:block;left:0;right:0;top:0;height:13%;filter:none;border-radius:0;background:linear-gradient(#f8f4ea,#f8f4ea) 0 0/100% 8% no-repeat,conic-gradient(from -30deg at 50% 100%,#ff7f9c 0 60deg,transparent 60deg) 0 0/12.5% 100% repeat-x}
+[data-theme="party"] .door:nth-child(odd)::before{background:linear-gradient(#f8f4ea,#f8f4ea) 0 0/100% 8% no-repeat,conic-gradient(from -30deg at 50% 100%,#ffd76a 0 60deg,transparent 60deg) 0 0/12.5% 100% repeat-x}
+[data-theme="party"] .lights{border-top-color:#6a5bbf}
+[data-theme="party"] .lights i{--c:#ffd76a}
+[data-theme="party"] .lights i:nth-child(4n+2){--c:#ff7f9c}
+[data-theme="party"] .lights i:nth-child(4n+3){--c:#39cfd6}
+[data-theme="party"] .lights i:nth-child(4n){--c:#b79cff}
+
+/* no snow outside winter: nothing lies on the door frames or on the ground */
+[data-theme="newyear"] .door::before,[data-theme="newyear"] .door:not(.done)::after,[data-theme="newyear"] body::after,
+[data-theme="nowruz"] .door::before,
+[data-theme="yalda"] .door::before,[data-theme="yalda"] .door:not(.done)::after,[data-theme="yalda"] body::after,
+[data-theme="party"] .door:not(.done)::after,[data-theme="party"] body::after{display:none}
+
+/* The theme picker sits in the title area of the first screen, beside the scenery, so it costs the settings no height.
+   For a celebration the subtitle itself is the box to type in. */
+.hero-pick{position:absolute;inset-inline-end:9.4rem;bottom:-.45rem;display:flex;gap:.4rem}
+.theme-b{display:flex;align-items:center;gap:.4rem;padding:.3rem .8rem;border-radius:999px;border:.1rem solid var(--line);background:rgba(255,255,255,.05);color:var(--snow);font:inherit;font-size:.98rem;white-space:nowrap;cursor:pointer}
+.theme-b span{font-size:1.2rem;line-height:1}
+.theme-b.on{background:var(--gold);color:#1b1408;border-color:var(--gold);font-weight:700}
+.theme-b small{font-size:.8rem;color:var(--gold)}
+.theme-b.on small{color:inherit}
+#occasion{font-family:var(--display);font-size:clamp(1.4rem,2.4vw,2.3rem);color:var(--snow);background:transparent;border:0;border-bottom:.14rem dashed var(--line);border-radius:0;padding:0 .3rem;width:clamp(12rem,22vw,21rem)}
+#occasion::placeholder{color:var(--mute);font-family:var(--body);font-size:.6em}
+#occasion:focus{outline:none;border-bottom-color:var(--gold)}
+@media (max-width:1279px),(max-aspect-ratio:13/10){.hero-pick{position:static;margin-top:.5rem;flex-wrap:wrap}}

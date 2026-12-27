@@ -388,6 +388,10 @@ function openTools() {
         btn('صدا: ' + (SFX.on ? 'روشن' : 'خاموش'), () => { SFX.toggle(); paint(); }, 'ghost'),
         btn('متنِ مجری روی کارت‌ها: ' + (HOST.linked() ? 'فقط برای مجری' : CUES ? 'روشن' : 'خاموش'), () => { CUES = !CUES; paintCues(); paint(); }, 'ghost'),
         btn('جلوه‌های تصویری: ' + (FX ? 'روشن' : 'خاموش'), () => { setFx(!FX); paint(); }, 'ghost'),
+        btn('حال‌وهوا: ' + THEME().icon + ' ' + THEME().name, go(async () => {
+          const k = await pickFrom({ kicker: 'ابزار', title: 'حال‌وهوای امشب', options: Object.keys(THEMES).map(x => ({ k: x, label: THEMES[x].icon + ' ' + THEMES[x].name })) });
+          if (k && k !== themeId()) mutate(() => { S.theme = k; });
+        }), 'ghost'),
         btn('بازیِ جدید از صفحه‌ی اول', go(resetShow), 'ghost'),
         btn('پشتِ صحنه (خصوصی)', go(openPrivate), 'ghost')),
       S.phase !== 'tribes' ? h('div', { class: 'ledger' }, h('h3', {}, 'شمارشِ انتخاب‌ها'), h('div', { class: 'stars-row' }, S.players.map(p => h('span', { class: 'chip' }, p.name + ' ' + fa(p.picks) + ' از ' + fa(S.passes))))) : null);
@@ -502,7 +506,17 @@ function setupView() {
   paint();
   return h('div', { class: 'page setup' },
     DRAFT.rehearsal ? h('div', { class: 'ribbon' }, 'تمرین') : null,
-    h('header', { class: 'hero' }, h('h1', {}, heroName, h('span', {}, BRAND.sub)), h('p', {}, 'پشتِ هر در یک غافلگیری است. فقط یک نفر جایزه‌ی بزرگ را می‌برد.')),
+    // the first screen's title area also holds the theme: five chips beside the title, and for a celebration the subtitle is typed in place
+    h('header', { class: 'hero' },
+      h('h1', {}, heroName, THEME().own
+        ? h('span', { class: 'own' }, h('input', { id: 'occasion', type: 'text', maxlength: 28, placeholder: 'عنوانِ جشن، مثلاً «تولدِ مینا»', 'aria-label': 'عنوانِ جشن', value: DRAFT.occasion || '', oninput: e => { DRAFT.occasion = e.target.value.trim(); save(); applyTheme(); } }))
+        : h('span', {}, BRAND.sub)),
+      h('p', {}, 'پشتِ هر در یک غافلگیری است. فقط یک نفر جایزه‌ی بزرگ را می‌برد.'),
+      h('div', { class: 'hero-pick', role: 'group', 'aria-label': 'حال‌وهوای امشب' }, Object.keys(THEMES).map(k => {
+        const sug = !DRAFT.theme && themeForDate(new Date()) === k, at = { class: 'theme-b' + (themeId() === k ? ' on' : ''), type: 'button', 'data-theme-id': k, 'aria-pressed': themeId() === k ? 'true' : 'false', onclick: () => { DRAFT.theme = k; save(); render(); } };
+        if (sug) at.title = 'پیشنهادِ امروز';
+        return h('button', at, h('span', {}, THEMES[k].icon), THEMES[k].name, sug ? h('small', { 'aria-label': 'پیشنهادِ امروز' }, '✦') : null);
+      }))),
     h('div', { class: 'cols' },
       h('section', { class: 'panel' }, h('h2', {}, 'بازیکن‌ها'), h('p', { class: 'sub' }, 'اسم‌ها را به ترتیبی که دورِ اتاق نشسته‌اند بنویس؛ هر خط یک اسم. نوبت‌ها به همین ترتیب می‌چرخد.'), ta, chips),
       h('section', { class: 'panel' }, h('h2', {}, 'برنامه'), fmtRow,
@@ -757,6 +771,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && VIE
 /* ===== Render and boot ===== */
 function render() {
   const app = document.getElementById('app');
+  applyTheme();
   setKids(app, VIEW === 'dealer' ? dealerView() : !S ? setupView() : S.phase === 'tribes' ? tribesView() : boardView());
   document.title = BRAND.name ? BRAND.name + ' · ' + BRAND.sub : 'مسابقه‌ی ' + fa(S ? S.wall : wallOf(DRAFT, parseNames(DRAFT.text).length)) + ' در';
   document.body.classList.toggle('on-board', VIEW !== 'dealer' && !!S && S.phase !== 'tribes');

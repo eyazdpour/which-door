@@ -57,7 +57,7 @@ const gridOf = n => { const w = WALLS.find(x => x[0] === n); return w ? [w[1], w
 const wallFor = picks => (WALLS.find(w => w[0] >= Math.max(picks + 3, Math.ceil(picks * 1.25))) || WALLS[WALLS.length - 1])[0];
 /* wall: 0 means "size it for me"; any other number is the host's own choice. */
 const wallOf = (d, players) => d.wall || wallFor(Math.max(4, players) * d.passes);
-let DRAFT = { v: 3, text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 0, minutes: 90, mix: 'short', stakes: 'fair', rehearsal: false };
+let DRAFT = { v: 3, text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 0, minutes: 90, mix: 'short', stakes: 'fair', theme: '', occasion: '', rehearsal: false };
 /* How much protection the night gives. «ملایم» keeps every protection of the first night; each step up takes some away.
    Forfeits stay voluntary at every level, and nobody's stars are ever stopped at zero. */
 const STAKES = {
@@ -226,7 +226,8 @@ function newGame(names, d) {
     passes: d.passes, pass: 0, queue: [], minutes: d.minutes, played: 0,
     plan: d.rehearsal ? rehearsalPlan(total) : buildPlan(names.length, d.passes, d.minutes, d.mix !== 'full').plan,
     ev: { swap: !!d.rehearsal, cut: !!d.rehearsal }, used: {}, final: null, t0: null, nextId: names.length + 1, victim: 0,
-    seen: {}, log: [], briefed: !!d.rehearsal, briefStep: 0, stakes: STAKES[d.stakes] ? d.stakes : 'fair'
+    seen: {}, log: [], briefed: !!d.rehearsal, briefStep: 0, stakes: STAKES[d.stakes] ? d.stakes : 'fair',
+    theme: THEMES[d.theme] ? d.theme : themeForDate(new Date()), occasion: String(d.occasion || '').slice(0, 28)
   };
 }
 /* Draw an item no one has seen yet tonight. A rehearsal only ever shows placeholder material. */

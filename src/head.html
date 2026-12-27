@@ -10,9 +10,10 @@
 @font-face{font-family:"Lalezar";src:url(data:font/woff2;base64,@@LALEZAR@@) format("woff2");font-weight:400;font-display:swap}
 :root{
   /* A miniature winter theatre for one family: midnight blue recedes, cranberry and pine are the door faces, brass catches the light,
-     ivory carries the Persian text, and the brightest gold is kept for the chosen number, the player whose turn it is, and the prize. One theme by choice. */
+     ivory carries the Persian text, and the brightest gold is kept for the chosen number, the player whose turn it is, and the prize.
+     This is the base look, Christmas. The other themes (src/themes.css) set these same variables and nothing about the layout. */
   --night:#081425; --sky:#12305a; --pine:#0f5c3f; --berry:#c5283d; --gold:#f4c35a; --brass:#b98a3a; --snow:#f8f4ea; --ice:#8fd3ff; --mute:#a9bbd6;
-  --line:rgba(244,195,90,.3); --panel:rgba(13,31,58,.86); --safe:clamp(.5rem,2vmin,2.2rem);
+  --line:rgba(244,195,90,.3); --panel:rgba(13,31,58,.86); --win1:#14305a; --win2:#0c1f3c; --safe:clamp(.5rem,2vmin,2.2rem);
   --display:"Lalezar","Vazirmatn",Tahoma,sans-serif; --body:"Vazirmatn",Tahoma,"Segoe UI",sans-serif;
   color-scheme:dark;
 }
@@ -157,7 +158,7 @@ kbd{font-family:var(--body);font-size:.72em;font-weight:800;padding:.05rem .5rem
 
 /* modals and cards */
 .modal-wrap{position:fixed;inset:0;z-index:50;background:rgba(3,9,18,.8);display:grid;place-items:center;padding:var(--safe);overflow:auto}
-.modal{position:relative;width:min(46rem,100%);background:linear-gradient(180deg,#14305a,#0c1f3c);border:.14rem solid var(--line);border-top:.4rem solid var(--tone,var(--gold));border-radius:1.3rem;padding:1.4rem 1.7rem 1.5rem;box-shadow:0 2rem 5rem rgba(0,0,0,.65);animation:rise .32s cubic-bezier(.2,.9,.3,1)}
+.modal{position:relative;width:min(46rem,100%);background:linear-gradient(180deg,var(--win1),var(--win2));border:.14rem solid var(--line);border-top:.4rem solid var(--tone,var(--gold));border-radius:1.3rem;padding:1.4rem 1.7rem 1.5rem;box-shadow:0 2rem 5rem rgba(0,0,0,.65);animation:rise .32s cubic-bezier(.2,.9,.3,1)}
 @keyframes rise{from{transform:scale(.92);opacity:.4}}
 .modal.wide{width:min(72rem,100%)}
 .tone-fire,.saucem,.wheelm{--tone:#ff5a6e}.tone-twist{--tone:var(--ice)}.tone-gift,.handm{--tone:#55d18f}.tone-big{--tone:var(--snow)}.event{--tone:var(--ice);text-align:center}

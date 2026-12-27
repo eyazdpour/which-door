@@ -8,7 +8,10 @@ import { fileURLToPath } from 'node:url';
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
 const node = () => ({ style: { setProperty() {} }, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, append() {}, prepend() {}, remove() {}, setAttribute() {}, addEventListener() {}, replaceChildren() {}, querySelector: () => null, querySelectorAll: () => [], children: [] });
 
-export function loadEngine(files = ['data.js', 'data2.js', 'core.js', 'cards.js', 'cards2.js'], extra = '') {
+/** Everything but the screens: content, engine, games and themes, in the order the build joins them. */
+export const ENGINE = ['data.js', 'data2.js', 'guide.js', 'data3.js', 'core.js', 'cards.js', 'cards2.js', 'cards3.js', 'themes.js'];
+
+export function loadEngine(files = ENGINE, extra = '') {
   const store = new Map();
   const g = {
     console, setTimeout, clearTimeout, setInterval, clearInterval, performance, URLSearchParams,

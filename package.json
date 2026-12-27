@@ -1,6 +1,6 @@
 {
   "name": "which-door",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "A Persian (RTL) game-show night for your TV: numbered doors, tribes, gifts, hot sauce and an optional AI voice host. Runs locally from one HTML file.",
   "private": true,
   "license": "MIT",

@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const read = p => readFileSync(join(here, p), 'utf8').replace(/\r\n/g, '\n');
 const b64 = p => readFileSync(join(here, p)).toString('base64');
 const out = resolve(process.argv[2] || join(here, 'kit', 'index.html'));
-const scripts = ['data.js', 'data2.js', 'guide.js', 'core.js', 'cards.js', 'cards2.js', 'fx.js', 'host.js', 'screens.js'];
+const scripts = ['data.js', 'data2.js', 'guide.js', 'data3.js', 'core.js', 'cards.js', 'cards2.js', 'cards3.js', 'themes.js', 'fx.js', 'host.js', 'screens.js'];
 
 let s = read('src/head.html')
   + '<script>\n/* qrcode-generator 2.0.4 by Kazuhiko Arase, MIT licence: draws the phone link as a QR code. */\n'
@@ -24,7 +24,7 @@ let s = read('src/head.html')
 // the theme styles go at the end of the one style block, so they win over the base styles
 const mark = '</style>\n</head>';
 if (!s.includes(mark)) throw new Error('src/head.html no longer ends its styles with </style></head>');
-s = s.replace(mark, () => read('src/fx.css') + '\n' + mark);
+s = s.replace(mark, () => read('src/fx.css') + read('src/themes.css') + '\n' + mark);
 s = s.split('@@VAZIR@@').join(b64('fonts/vazirmatn-arabic-wght-normal.woff2'))
   .split('@@LALEZAR@@').join(b64('fonts/lalezar-arabic-400-normal.woff2'));
 

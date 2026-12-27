@@ -80,6 +80,7 @@ To start again from zero: **«ابزار»**, then **«بازیِ جدید از 
 
 ## The settings on the first screen
 
+- **The occasion**: five chips beside the title: «کریسمس», «سالِ نو», «نوروز», «یلدا» and «جشن». With nothing chosen the page goes by the date and marks its suggestion with ✦. «جشن» lets you type a title of your own where the subtitle is, for a birthday or an anniversary. The choice is remembered for next time, and can be changed in the middle of a show under «ابزار», «حال‌وهوا».
 - **Names**: one per line, in seating order. Click a name's chip for anyone who does not eat hot sauce.
 - **How many choices each**: two or three. Everyone always gets the same number.
 - **Wall**: on «خودکار» it sizes itself to the table, from 12 to 50 doors, so that every choice has a door and about a quarter stay shut. «کمتر» and «بیشتر» set it by hand; the page tells you if your wall is too small.
@@ -94,7 +95,7 @@ To start again from zero: **«ابزار»**, then **«بازیِ جدید از 
 - If the browser closes, open the address again. The show returns to the last finished step.
 - **Keys.** A button that prints a key answers to that key. Space is always the positive result of a timed round. S starts a clock after the question has been read out. P skips, and a skip never counts. While a clock runs, Enter and the number keys do nothing.
 - **Stars** never go below zero.
-- **If the picture stutters**: «ابزار», then «جلوه‌های تصویری: روشن» switches the snow and motion off. The game itself does not change.
+- **If the picture stutters**: «ابزار», then «جلوه‌های تصویری: روشن» switches the scenery and motion off. The game itself does not change.
 - **«ابزار»** is safe to open on the TV. **«پشتِ صحنه (خصوصی)»** is not.
 
 ## Stop and relaunch

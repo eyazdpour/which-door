@@ -36,6 +36,8 @@ const ready = page => page.waitForFunction(() => !document.querySelector('.guard
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
 async function setup(page, names, opts) {
   opts = opts || {};
+  if (opts.theme) { await page.locator(`.theme-b[data-theme-id="${opts.theme}"]`).click(); await page.waitForFunction(t => document.documentElement.dataset.theme === t, opts.theme); }
+  if (opts.occasion) await page.fill('#occasion', opts.occasion);
   await page.fill('#names', names.join('\n'));
   if (names.includes('مامان‌بزرگ')) await page.locator('.chip.pick', { hasText: 'مامان‌بزرگ' }).click();
   if (opts.passes === 2) await page.click('text=دو بار');
@@ -158,6 +160,9 @@ async function playShow(browser, seed, names, opts) {
   if (new Set(picks).size !== 1 || picks[0] !== s.passes) fail(`seed ${seed}: unequal picks ${picks.join(',')} for ${s.passes} passes`);
   if (s.players.some(p => p.shield < 0 || !Number.isInteger(p.stars))) fail(`seed ${seed}: bad stars or shields`);
   if (s.stakes !== (opts.stakes || 'fair')) fail(`seed ${seed}: the show ran at «${s.stakes}», wanted «${opts.stakes || 'fair'}»`);
+  const look = await page.evaluate(() => ({ html: document.documentElement.dataset.theme, sub: BRAND.sub, want: occasion(), tribes: DATA.tribes.map(t => t.name).join(), themed: THEME().tribes.map(t => t.name).join() }));
+  if (!s.theme || look.html !== s.theme || (opts.theme && s.theme !== opts.theme)) fail(`seed ${seed}: the show ended in theme «${look.html}», state says «${s.theme}», wanted «${opts.theme || 'the date\'s'}»`);
+  if (look.tribes !== look.themed || look.sub !== look.want || (opts.occasion && look.sub !== opts.occasion)) fail(`seed ${seed}: the theme's words did not follow it: ${JSON.stringify(look)}`);
   if (s.stakes === 'bold' && s.players.some(p => p.shield > 0)) fail(`seed ${seed}: a shield was handed out on a night without shields`);
   if (!s.t1 || s.t1 < s.t0 || !s.log || s.log.length !== s.played || s.log.some(x => !(x.ms >= 0))) fail(`seed ${seed}: the show did not record its time (${s.log && s.log.length} durations for ${s.played} doors)`);
   await page.evaluate(() => { closeAllModals(); showCredits(); });
@@ -167,18 +172,18 @@ async function playShow(browser, seed, names, opts) {
   if (s.stakes !== 'bold' && s.gifts.length >= s.players.length && gifts.some(g => g === 0)) fail(`seed ${seed}: someone ended with no gift at «${s.stakes}»: ${gifts.join(',')}`);
   const opened = s.doors.filter(d => d.done).length;
   if (opened > s.players.reduce((a, p) => a + p.picks, 0)) fail(`seed ${seed}: more doors opened than picks`);
-  console.log(`seed ${seed}: ${names.length}${opts.late ? '+1' : ''} players, ${s.passes} passes, ${opened}/${s.wall} doors, picks each ${picks[0]}, sauces ${s.players.reduce((a, p) => a + p.sauces, 0)}, gifts ${gifts.join('')}, stakes ${s.stakes}, lowest ${Math.min(...s.players.map(p => p.stars))} stars, swap ${s.ev.swap} cut ${s.ev.cut}, steps ${log.length}`);
+  console.log(`seed ${seed}: ${names.length}${opts.late ? '+1' : ''} players, ${s.passes} passes, ${opened}/${s.wall} doors, picks each ${picks[0]}, sauces ${s.players.reduce((a, p) => a + p.sauces, 0)}, gifts ${gifts.join('')}, stakes ${s.stakes}, theme ${s.theme}, lowest ${Math.min(...s.players.map(p => p.stars))} stars, swap ${s.ev.swap} cut ${s.ev.cut}, steps ${log.length}`);
   await page.context().close();
 }
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: process.env.CHROME_NO_SANDBOX ? ['--no-sandbox'] : [] });
 
 if (MODE === 'all' || MODE === 'shows') {
-  await playShow(browser, 1, NAMES.slice(0, 8), { stakes: 'gentle' });
-  await playShow(browser, 2, NAMES.slice(0, 10));
-  await playShow(browser, 3, NAMES.slice(0, 11), { stakes: 'bold' });
-  await playShow(browser, 4, NAMES.slice(0, 10), { full: true, stakes: 'bold' });
-  await playShow(browser, 5, NAMES.slice(0, 10), { late: true, decline: true, stakes: 'gentle' });
+  await playShow(browser, 1, NAMES.slice(0, 8), { stakes: 'gentle', theme: 'christmas' });
+  await playShow(browser, 2, NAMES.slice(0, 10), { theme: 'newyear' });
+  await playShow(browser, 3, NAMES.slice(0, 11), { stakes: 'bold', theme: 'nowruz' });
+  await playShow(browser, 4, NAMES.slice(0, 10), { full: true, stakes: 'bold', theme: 'yalda' });
+  await playShow(browser, 5, NAMES.slice(0, 10), { late: true, decline: true, stakes: 'gentle', theme: 'party', occasion: 'تولدِ مینا' });
   await playShow(browser, 6, NAMES.slice(0, 9), { passes: 2 });
   await playShow(browser, 7, NAMES.slice(0, 12), { stakes: 'bold' });
   await playShow(browser, 8, NAMES.slice(0, 5), { wall: 24, stakes: 'gentle' });
@@ -533,6 +538,83 @@ if (MODE === 'all' || MODE === 'checks') {
     if (price !== '۴') fail('auction: the price stopped at ' + price + ' for a buyer with four stars');
     await page.context().close();
   }
+  // --- themes: chosen on the first screen and remembered, changeable in the middle of a show, and an older save keeps the first look ---
+  {
+    const page = await newPage(browser, true);
+    const themeNow = () => page.evaluate(() => document.documentElement.dataset.theme);
+    const ids = await page.evaluate(() => Object.keys(THEMES));
+    const today = await page.evaluate(() => themeForDate(new Date()));
+    if (await themeNow() !== today) fail(`themes: the first screen should open in today's theme «${today}», it is «${await themeNow()}»`);
+    if (await page.locator('.theme-b small').count() !== 1 || await page.locator(`.theme-b[data-theme-id="${today}"] small`).count() !== 1 || await page.getAttribute(`.theme-b[data-theme-id="${today}"]`, 'title') !== 'پیشنهادِ امروز') fail('themes: today\'s suggestion, and only that, should be marked');
+    const seen = new Set();
+    for (const id of ids) {
+      await page.locator(`.theme-b[data-theme-id="${id}"]`).click();
+      await page.waitForFunction(t => document.documentElement.dataset.theme === t, id);
+      const v = await page.evaluate(() => ({ sub: THEME().own ? BRAND.sub : document.querySelector('.hero h1 > span').textContent, want: THEME().sub, own: !!THEME().own, on: [...document.querySelectorAll('.theme-b.on')].map(b => b.dataset.themeId).join(), art: document.querySelector('body > .scenery').innerHTML.replace(/tg\d+/g, 'tg').slice(0, 900), hero: !!document.querySelector('.hero .hero-art svg'), sides: document.querySelectorAll('body > .scenery').length, night: getComputedStyle(document.documentElement).getPropertyValue('--night').trim(), leaf: getComputedStyle(document.body).backgroundImage.length, box: !!document.getElementById('occasion'), marks: document.querySelectorAll('.theme-b small').length }));
+      if (v.sub !== v.want || v.on !== id) fail(`themes: «${id}» chosen, but the page says «${v.sub}» with «${v.on}» marked`);
+      if (v.sides !== 2 || !v.hero) fail(`themes: «${id}» should stand its scenery on both sides and by the title (${v.sides} sides, title ${v.hero})`);
+      if (seen.has(v.art) || seen.has(v.night)) fail(`themes: «${id}» looks like another theme`);
+      seen.add(v.art); seen.add(v.night);
+      if (v.box !== v.own) fail(`themes: only a celebration asks for a title of its own («${id}»)`);
+      if (v.marks) fail('themes: once a theme is chosen by hand, nothing is marked as today\'s suggestion');
+    }
+    // a celebration takes its own title, live on the page, and both are remembered after a reload
+    await page.fill('#occasion', 'تولدِ مینا');
+    if (await page.evaluate(() => BRAND.sub) !== 'تولدِ مینا') fail('themes: the celebration\'s title is not taken as it is typed');
+    await page.reload(); await page.waitForSelector('#names');
+    if (await themeNow() !== 'party' || await page.inputValue('#occasion') !== 'تولدِ مینا') fail('themes: the theme and its title were not remembered after a reload');
+    // the title area holds the picker without pushing the settings down: nothing in it overlaps
+    for (const id of ids) {
+      await page.locator(`.theme-b[data-theme-id="${id}"]`).click(); await page.waitForFunction(t => document.documentElement.dataset.theme === t, id);
+      if (id === 'party') await page.fill('#occasion', 'تولدِ هفتادسالگیِ پدربزرگِ عزیز');
+      const hit = await page.evaluate(() => { const r = e => e.getBoundingClientRect(), a = r(document.querySelector('.hero-pick')), cut = (x, y) => !(x.right <= y.left + 1 || y.right <= x.left + 1 || x.bottom <= y.top + 1 || y.bottom <= x.top + 1); return [['.hero p', 0], ['.hero-art', 0], ['.hero h1 > span', 0], ['.hero h1 b', 0]].filter(([q]) => { const e = document.querySelector(q); if (!e) return false; const rg = document.createRange(); rg.selectNodeContents(e); const b = q === '.hero p' ? rg.getBoundingClientRect() : r(e); return b.width > 0 && cut(a, b); }).map(x => x[0]); });
+      if (hit.length) fail(`themes: on the first screen in «${id}» the picker overlaps ${hit.join(', ')}`);
+    }
+    await page.locator('.theme-b[data-theme-id="party"]').click(); await page.fill('#occasion', 'تولدِ مینا');
+    // a show keeps its theme; its tribes carry the theme's names on the tribes screen and on the board
+    await setup(page, NAMES.slice(0, 9), { theme: 'nowruz' });
+    const onBoard = () => page.evaluate(() => ({ theme: S.theme, score: document.querySelector('.score').textContent, want: THEME().tribes.slice(0, S.T).map(t => t.name), sub: BRAND.sub, stars: S.players.map(p => p.stars).join(), turn: turnP().id, doors: S.doors.filter(d => d.done).length, gifts: S.gifts.map(g => g.owner).join(), queue: S.queue.join(), plan: S.plan.join() }));
+    let b = await onBoard();
+    if (b.theme !== 'nowruz' || await themeNow() !== 'nowruz') fail(`themes: the show should run in «nowruz», state «${b.theme}», page «${await themeNow()}»`);
+    for (const n of b.want) if (!b.score.includes(n)) fail(`themes: the board does not name the tribe «${n}»`);
+    // play one door, then change the theme from the tools: only the look and the names change
+    await page.locator('.door:not(.done)').first().click(); await page.waitForSelector('.modal.card');
+    if (!await drain(page, mulberry(77), [], 400)) fail('themes: the first door did not finish');
+    const before = await onBoard();
+    await page.click('.tools >> text=ابزار');
+    await page.locator('#modals > :last-child button', { hasText: 'حال‌وهوا' }).click();
+    await page.locator('#modals > :last-child .opt', { hasText: 'یلدا' }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'yalda');
+    b = await onBoard();
+    if (b.theme !== 'yalda') fail('themes: the change from the tools did not reach the show');
+    for (const n of b.want) if (!b.score.includes(n)) fail(`themes: after the change the board does not name the tribe «${n}»`);
+    for (const k of ['stars', 'turn', 'doors', 'gifts', 'queue', 'plan']) if (b[k] !== before[k]) fail(`themes: changing the theme changed the game (${k}): ${before[k]} became ${b[k]}`);
+    if (await page.evaluate(() => !!document.getElementById('modals').firstElementChild)) fail('themes: a window stayed open after the change');
+    // the two games named after the occasion follow the theme
+    const names = await page.evaluate(() => [TYPES.thief.name, THEMES.yalda.words.thief.name, TYPES.give.name, THEMES.yalda.words.give.name]);
+    if (names[0] !== names[1] || names[2] !== names[3]) fail('themes: the occasion\'s words did not follow the theme: ' + names.join(' | '));
+    await page.evaluate(() => { playCard('thief', 0); });
+    if (await page.textContent('.modal.card .ctitle') !== names[1]) fail('themes: the card still carries another occasion\'s title');
+    await page.evaluate(() => { document.querySelector('.modal.card .xbtn').click(); });
+    // the change survives a reload
+    await page.reload(); await page.waitForSelector('.wall');
+    if (await themeNow() !== 'yalda') fail('themes: the theme was lost on reload, now «' + await themeNow() + '»');
+    // effects off: nothing drifts, nothing stands at the sides, in any theme; the colours stay
+    await page.evaluate(() => { setFx(false); });
+    for (const id of ids) {
+      await page.evaluate(k => { mutate(() => { S.theme = k; }); }, id);
+      const off = await page.evaluate(() => ({ drift: getComputedStyle(document.getElementById('snowfx')).display, sides: [...document.querySelectorAll('body > .scenery')].map(e => getComputedStyle(e).display).join(), moving: [...document.querySelectorAll('.door, .lights i, .tstar, .tl')].filter(e => getComputedStyle(e).animationName !== 'none').length, theme: document.documentElement.dataset.theme }));
+      if (off.theme !== id || off.drift !== 'none' || /block|flex/.test(off.sides) || off.moving) fail(`themes: with effects off «${id}» still shows motion: ${JSON.stringify(off)}`);
+    }
+    await page.evaluate(() => { setFx(true); });
+    // a show saved before themes existed keeps the look of the first night
+    await page.evaluate(() => { delete S.theme; delete S.occasion; persist(); });
+    await page.reload(); await page.waitForSelector('.wall');
+    const old = await page.evaluate(() => ({ html: document.documentElement.dataset.theme, tribe: DATA.tribes[0].name, want: THEMES.christmas.tribes[0].name, sub: BRAND.sub, wantSub: THEMES.christmas.sub }));
+    if (old.html !== 'christmas' || old.tribe !== old.want || old.sub !== old.wantSub) fail('themes: an older save should keep the first night\'s look: ' + JSON.stringify(old));
+    console.log(`themes checked: ${ids.join(' ')}; today suggests ${today}`);
+    await page.context().close();
+  }
   // --- rehearsal: its own save, placeholder words, no twists ---
   {
     const page = await newPage(browser, true);
@@ -554,14 +636,16 @@ if (MODE === 'all' || MODE === 'checks') {
   console.log('checks done');
 }
 
+const BASEBOX = {};
 if (MODE === 'all' || MODE === 'shots') {
   for (const [w, hgt] of [[1280, 720], [1920, 1080], [5120, 1440]]) {
     const page = await newPage(browser, false, { width: w, height: hgt });
     if (w === 1920) await shot(page, 'setup-' + w);
-    await setup(page, ['نیما', 'سارا', 'مامان‌بزرگ', 'عبدالرضا', 'مینا', 'سهراب', 'فریبا‌سادات', 'بهرام', 'شیرین', 'آرش']);
+    await setup(page, ['نیما', 'سارا', 'مامان‌بزرگ', 'عبدالرضا', 'مینا', 'سهراب', 'فریبا‌سادات', 'بهرام', 'شیرین', 'آرش'], { theme: 'christmas' });
     await midShow(page);
     await shot(page, 'board-' + w);
     const box = await page.locator('.door:not(.done)').first().boundingBox();
+    BASEBOX[w] = box;
     const fs_ = await page.evaluate(() => ({ note: parseFloat(getComputedStyle(document.querySelector('.d-note')).fontSize), name: parseFloat(getComputedStyle(document.querySelector('.d-name')).fontSize), board: document.querySelector('.board').getBoundingClientRect().width, overflow: document.documentElement.scrollWidth > innerWidth }));
     console.log(`${w}x${hgt}: closed door ${Math.round(box.width)}x${Math.round(box.height)}, opened-door text ${fs_.name}px/${fs_.note}px, board ${Math.round(fs_.board)}px wide`);
     if (box.width / box.height > 1.5) fail(`${w}x${hgt}: doors are stretched (${Math.round(box.width)}x${Math.round(box.height)})`);
@@ -622,12 +706,34 @@ if (MODE === 'all' || MODE === 'shots') {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
     const page = await ctx.newPage();
     page.on('pageerror', e => fail('pageerror (reduced): ' + e.message));
-    await page.goto(FILE); await setup(page, NAMES.slice(0, 9));
+    await page.goto(FILE); await page.waitForSelector('#names');
+    // with the system asking for less motion, no theme drifts or twinkles
+    for (const id of await page.evaluate(() => Object.keys(THEMES))) {
+      await page.locator(`.theme-b[data-theme-id="${id}"]`).click(); await page.waitForFunction(t => document.documentElement.dataset.theme === t, id);
+      const still = await page.evaluate(() => ({ canvas: !!document.getElementById('snowfx'), moving: [...document.querySelectorAll('.lights i, .tstar, .tl, .hero h1 b, .theme-b')].filter(e => getComputedStyle(e).animationName !== 'none').length }));
+      if (still.canvas || still.moving) fail(`reduced motion: «${id}» still moves: ${JSON.stringify(still)}`);
+    }
+    await setup(page, NAMES.slice(0, 9));
     await page.click('.tools >> text=گردونه'); await page.locator('.pbtn').first().click();
     const t0 = Date.now();
     await page.click('text=بچرخان!'); await page.waitForSelector('.w-level');
     if (Date.now() - t0 > 1500) fail('reduced motion: the wheel still waited ' + (Date.now() - t0) + 'ms');
     await ctx.close();
+  }
+  // every theme at the three sizes: the dress changes, the layout does not
+  for (const id of ['newyear', 'nowruz', 'yalda', 'party']) for (const [w, hgt] of [[1280, 720], [1920, 1080], [5120, 1440]]) {
+    const page = await newPage(browser, false, { width: w, height: hgt });
+    if (w === 1920) { await page.locator(`.theme-b[data-theme-id="${id}"]`).click(); await page.waitForTimeout(300); await shot(page, 'theme-setup-' + id); }
+    await setup(page, ['نیما', 'سارا', 'مامان‌بزرگ', 'عبدالرضا', 'مینا', 'سهراب', 'فریبا‌سادات', 'بهرام', 'شیرین', 'آرش'], { theme: id });
+    await midShow(page);
+    if (w === 1920) { await page.waitForTimeout(300); await shot(page, 'theme-' + id); }
+    const box = await page.locator('.door:not(.done)').first().boundingBox();
+    const m = await page.evaluate(() => { const sc = document.querySelector('.score').getBoundingClientRect(), th = [...document.querySelectorAll('.tribe-h')]; return { overflow: document.documentElement.scrollWidth > window.innerWidth + 1, down: document.documentElement.scrollHeight > window.innerHeight + 1, score: sc.right <= window.innerWidth + 1 && sc.left >= -1, cut: th.filter(e => e.scrollWidth > e.clientWidth + 1).length, n: th.length }; });
+    const base = BASEBOX[w];
+    if (base && (Math.abs(box.width - base.width) > 1 || Math.abs(box.height - base.height) > 1)) fail(`${id} at ${w}x${hgt}: doors are ${Math.round(box.width)}x${Math.round(box.height)}, the base look has ${Math.round(base.width)}x${Math.round(base.height)}`);
+    if (m.overflow || m.down || !m.score) fail(`${id} at ${w}x${hgt}: the page does not fit the screen: ${JSON.stringify(m)}`);
+    if (!m.n || m.cut) fail(`${id} at ${w}x${hgt}: ${m.cut} of ${m.n} tribe names are cut off`);
+    await page.context().close();
   }
   console.log('screens done');
 }
@@ -675,6 +781,7 @@ async function hostShow(page, io, seed, names, opts) {
   if (opts.passes === 2) r = await io.act('press دو بار');
   r = await io.act('press قرعه‌کشیِ قبیله‌ها'); await see(r.status, r.text);
   if (r.status.phase !== 'tribes') { fail(`host seed ${seed}: could not start from the first screen: ${r.text.split('\n').slice(0, 3).join(' | ')}`); return; }
+  if (!/^occasion: .+ · greeting: «.+»$/m.test(r.text) || !r.status.occasion) fail(`host seed ${seed}: the status does not tell the host the occasion`);
   for (let i = 0; i < 2500; i++) {
     const st = r.status;
     if (st.phase === 'done' && !(st.controls || []).some(c => /^ادامه/.test(c.label)) ) break;
@@ -772,6 +879,7 @@ if (MODE === 'docs') {
   const TV = { width: 1920, height: 1080 }, cast = NAMES.slice(0, 10);
   try {
     let page = await newPage(browser, false, TV, null, 1600 / 1920);
+    await page.locator('.theme-b[data-theme-id="christmas"]').click();
     await page.fill('#names', cast.join('\n'));
     await page.locator('.chip.pick', { hasText: 'مامان‌بزرگ' }).click();
     await page.evaluate(() => { const ta = document.getElementById('names'); ta.scrollTop = 0; ta.blur(); });
@@ -786,8 +894,13 @@ if (MODE === 'docs') {
     await page.context().close();
 
     page = await newPage(browser, false, { width: 5120, height: 1440 }, null, 2400 / 5120);
-    await setup(page, cast); await midShow(page); await page.waitForTimeout(500); await pic(page, 'board-ultrawide');
+    await setup(page, cast, { theme: 'christmas' }); await midShow(page); await page.waitForTimeout(500); await pic(page, 'board-ultrawide');
     await page.context().close();
+    for (const id of ['newyear', 'nowruz', 'yalda', 'party']) {
+      page = await newPage(browser, false, TV, null, 960 / 1920);
+      await setup(page, cast, { theme: id }); await midShow(page); await page.waitForTimeout(700); await pic(page, 'theme-' + id);
+      await page.context().close();
+    }
 
     // the pairing screen needs the launcher; the address it shows is replaced by one reserved for documentation
     const srv = spawn(process.execPath, [SERVER, '8791'], { stdio: 'ignore' });
@@ -797,7 +910,7 @@ if (MODE === 'docs') {
       const tv = await ctx.newPage();
       await tv.route('**/api/info', r => r.fulfill({ json: { app: 'doors', lan: ['http://192.0.2.10:8000'] } }));
       await tv.goto('http://localhost:8791/'); await tv.waitForSelector('#names');
-      await setup(tv, cast.slice(0, 9));
+      await setup(tv, cast.slice(0, 9), { theme: 'christmas' });
       await tv.waitForFunction(() => NET.ok);
       await tv.evaluate(() => { playCard('drawspy', 0); });
       await tv.click('text=گوشیِ نقش‌ها را آماده کن'); await tv.waitForSelector('.wait .qr svg');

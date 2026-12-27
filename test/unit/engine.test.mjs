@@ -92,7 +92,7 @@ test('a new show: equal choices, tribes by head count, a wall that fits', () => 
 });
 
 /* ----- 1.3: rules and examples, honest time ----- */
-const g13 = loadEngine(['data.js', 'data2.js', 'guide.js', 'core.js', 'cards.js', 'cards2.js']).get;
+const g13 = loadEngine().get;
 
 test('every game has a worked example, and rules where its card has none of its own', () => {
   const report = plain(g13(`Object.keys(TYPES).map(k => ({ k, ex: (GUIDE[k] && GUIDE[k].ex) || '', how: GUIDE[k] && GUIDE[k].how ? GUIDE[k].how.length : -1 })).filter(x => x.ex.length < 20 || x.how === 0 || x.how === 1)`));
@@ -117,7 +117,7 @@ test('the estimate counts the room, not just the play, and grows with the table'
 });
 
 test('a laptop learns its own pace from real nights, within bounds', () => {
-  const g = loadEngine(['data.js', 'data2.js', 'guide.js', 'core.js', 'cards.js', 'cards2.js']).get;
+  const g = loadEngine().get;
   const plan = 'buildPlan(10, 3, 90, true, seeded(3)).plan';
   assert.equal(g('paceOf()'), 1);
   const base = g(`planEst(${plan}, 3, true, 1)`);
@@ -146,7 +146,7 @@ test('a negative number keeps its minus on the left, in right-to-left text', () 
 });
 
 test('a penalty always counts: three off one star leaves minus two', () => {
-  const g = loadEngine(['data.js', 'data2.js', 'guide.js', 'core.js', 'cards.js', 'cards2.js']).get;
+  const g = loadEngine().get;
   g(`S = newGame(['a', 'b', 'c', 'd'], Object.assign({}, DRAFT, { exempt: {}, gifts: 6 }))`);
   g('P(1).stars = 1; addStars(1, -3)');
   assert.equal(g('P(1).stars'), -2);
@@ -170,7 +170,7 @@ test('three stakes levels: each step up removes protections, none touches the vo
 });
 
 test('the stakes level changes who can be targeted, what the vault promises and what an empty door pays', () => {
-  const g = loadEngine(['data.js', 'data2.js', 'guide.js', 'core.js', 'cards.js', 'cards2.js']).get;
+  const g = loadEngine().get;
   const start = stakes => g(`S = newGame(['a', 'b', 'c', 'd'], Object.assign({}, DRAFT, { exempt: {}, gifts: 4, stakes: '${stakes}' })); S.victim = 2; S.stakes`);
   assert.equal(start('gentle'), 'gentle');
   assert.deepEqual(plain(g('targets(p => p.id !== 1).map(p => p.id)')), [3, 4], 'gentle: the last victim is left alone');
@@ -190,9 +190,9 @@ test('the stakes level changes who can be targeted, what the vault promises and 
   assert.equal(g('stake() === STAKES.gentle'), true, 'a show saved before the setting keeps the first night\'s rules');
 });
 
-test('thirteen whole-room games put something at stake for whoever opened the door, and no other game does', () => {
+test('fourteen whole-room games put something at stake for whoever opened the door, and no other game does', () => {
   const kinds = plain(g13('Object.fromEntries(Object.keys(GUIDE).filter(k => GUIDE[k].stake).map(k => [k, GUIDE[k].stake]))'));
-  assert.deepEqual(Object.keys(kinds).sort(), ['auction', 'charades', 'council', 'drawspy', 'emoji', 'estimate', 'forehead', 'hoop', 'hotbox', 'likely', 'minute', 'order', 'spy']);
+  assert.deepEqual(Object.keys(kinds).sort(), ['auction', 'charades', 'council', 'drawspy', 'emoji', 'estimate', 'forehead', 'hoop', 'hotbox', 'kalagh', 'likely', 'minute', 'order', 'spy']);
   for (const k of Object.values(kinds)) assert.equal(typeof g13(`STAKE_LINE['${k}']`), 'function');
   assert.match(g13(`STAKE_LINE.double('نیما', 'یک ستاره')`), /نیما.*دو برابر.*یک ستاره/);
 });

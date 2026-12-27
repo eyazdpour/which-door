@@ -18,7 +18,7 @@ A wall of numbered doors on the TV. Behind each one: a party game, a wrapped gif
 
 ## What it is
 
-Which Door? («کدوم در؟», *kodoom dar*) turns a family gathering into a TV game show. One laptop, mirrored to the TV, shows a wall of numbered doors. Players take turns choosing a door, and what is behind it is drawn fresh for every show from about forty formats: quick solo challenges, team rounds, secret-role games dealt on a phone, gifts that change hands, and hot sauce for the unlucky. Stars decide who reaches the final, and one person takes the grand prize.
+Which Door? («کدوم در؟», *kodoom dar*) turns a family gathering into a TV game show. One laptop, mirrored to the TV, shows a wall of numbered doors. Players take turns choosing a door, and what is behind it is drawn fresh for every show from forty-seven formats: quick solo challenges, team rounds, secret-role games dealt on a phone, gifts that change hands, and hot sauce for the unlucky. Stars decide who reaches the final, and one person takes the grand prize.
 
 Everything on screen is in Persian and reads right to left. The name is the question the host asks on every turn. The game was written for a Christmas Eve gathering in 2026 and first played that night by a table of ten.
 
@@ -26,6 +26,7 @@ Everything on screen is in Persian and reads right to left. The name is the ques
 - **Everyone gets the same chances.** Each player chooses the same number of doors, in complete rounds. Late guests catch up.
 - **Mistakes are cheap.** Any step can be undone, any card can be cancelled, and a closed browser picks up where it stopped.
 - **The show is different every time.** The running order is shuffled for each new game while the shape of the evening stays the same.
+- **It dresses for the occasion.** Five themes: Christmas, New Year's Eve, Nowruz, Yalda, and a celebration with a title of your own. The game suggests one from the date.
 - **It can have a voice.** An optional AI host follows a playbook, has a character, and speaks Persian.
 
 | | |
@@ -33,6 +34,13 @@ Everything on screen is in Persian and reads right to left. The name is the ques
 | ![First screen: names and settings](docs/screenshots/first-screen.jpg) | ![Tribes drawn by lot](docs/screenshots/tribes.jpg) |
 | ![A card: the question is read before the clock starts](docs/screenshots/card.jpg) | ![A gift changes hands](docs/screenshots/gift-handoff.jpg) |
 | ![A phone is paired by QR code to deal secret roles](docs/screenshots/phone-pairing.jpg) | ![On an ultrawide screen the wall stays centred](docs/screenshots/board-ultrawide.jpg) |
+
+The same wall in the other four themes:
+
+| | |
+|---|---|
+| ![New Year's Eve](docs/screenshots/theme-newyear.jpg) | ![Nowruz](docs/screenshots/theme-nowruz.jpg) |
+| ![Yalda](docs/screenshots/theme-yalda.jpg) | ![A celebration with its own title](docs/screenshots/theme-party.jpg) |
 
 ## Quick start
 
@@ -91,6 +99,7 @@ All on the first screen:
 
 | Setting | Choices |
 |---|---|
+| Theme | «کریسمس», «سالِ نو», «نوروز», «یلدا» or «جشن», beside the title. With nothing chosen the date decides. «جشن» takes a title of your own, typed where the subtitle is. The theme can also be changed in the middle of a show, under «ابزار» |
 | Choices per player | Two or three |
 | Wall | «خودکار» sizes it to the players and choices; or set it by hand, from 12 to 50 doors |
 | Pace | «فشرده» keeps close to your time; «کامل» lets long rounds run in full |
@@ -98,7 +107,7 @@ All on the first screen:
 | Time, sauces, gifts | 45 to 180 minutes, 3 to 15 sauces, 0 to 40 gifts |
 | «تمرین» | A rehearsal with placeholder words, its own save and no surprises |
 
-The words, prompts and names the games use live in [`src/data.js`](src/data.js) and [`src/data2.js`](src/data2.js).
+The words, prompts and names the games use live in [`src/data.js`](src/data.js), [`src/data2.js`](src/data2.js) and [`src/data3.js`](src/data3.js).
 
 ## For developers
 
@@ -119,11 +128,12 @@ npm test
 |---|---|
 | `kit/` | What runs on the night: the built page, the launcher, the two guides |
 | `src/core.js` | State, saving and undo, turns, the running order, timers, card stages, gifts, sauce |
-| `src/cards.js`, `src/cards2.js` | The games, one entry each |
-| `src/data.js`, `src/data2.js` | Words and prompts, and the pools the running order is drawn from |
+| `src/cards.js`, `src/cards2.js`, `src/cards3.js` | The games, one entry each |
+| `src/data.js`, `src/data2.js`, `src/data3.js` | Words and prompts, and the pools the running order is drawn from |
+| `src/themes.js`, `src/themes.css` | The themes: names, tribes, scenery and occasion words; palettes and door styles |
 | `src/host.js` | The host interface: the game's state as text, and named actions |
 | `src/screens.js` | First screen, tribes, board, final, tools, the phone dealer |
-| `src/head.html`, `src/fx.css`, `src/fx.js` | Page shell, base styles, and the Christmas look |
+| `src/head.html`, `src/fx.css`, `src/fx.js` | Page shell, base styles, the base (Christmas) look, and what moves on screen |
 | `test/run.mjs` | Integration tests. An automated player: full shows, every card, recovery, input guards, screen sizes, the two-device deal, and a scripted host that runs whole shows through the host interface |
 | `test/unit/` | Unit tests for the engine, the launcher and the host wrapper: `node test/unit.mjs` |
 
@@ -133,7 +143,6 @@ npm test
 
 The first night produced a clear list. In short:
 
-- **Themes for the next occasions**: New Year's Eve, Nowruz, Yalda and birthdays.
 - **Everyone's phone**: join by QR code, get your secret role on your own screen, and draw on your phone while the TV shows the picture.
 - **Content packs and languages**: questions, wording and customs for other cultures, in files anyone can edit.
 

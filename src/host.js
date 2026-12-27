@@ -75,17 +75,19 @@ const HOST = (() => {
       const st = box.querySelector('.stepper.big .st-val'); if (st) d.number = +latin(tidy(st.textContent)) || 0;
       if (box.querySelector('canvas')) d.drawing = true;
     } else if (!S) {
-      d.phase = 'setup';
+      d.phase = 'setup'; d.occasion = occasion();
       d.names = parseNames(DRAFT.text);
       d.screen = [...document.querySelectorAll('.setup .facts p, .setup .warn')].map(x => tidy(x.textContent)).filter(Boolean).join(' / ');
     } else if (S.phase === 'tribes') {
-      d.phase = 'tribes';
+      d.phase = 'tribes'; d.occasion = occasion();
       d.tribes = liveTribes().map(t => ({ tribe: tName(t), players: members(t).map(p => p.name) }));
     } else {
       d.phase = S.phase === 'board' ? (S.queue.length ? 'board' : 'round-end') : S.phase === 'final' ? 'final' : S.phase === 'done' ? 'done' : S.phase;
       if (S.phase === 'board') d.doors = S.doors.filter(x => !x.done).map(x => x.n);
       if (S.phase === 'done' && S.final && P(S.final.winner)) d.winner = P(S.final.winner).name;
       d.pace = tidy(paceText());
+      // the occasion is worth a line before the first door and between rounds, not on every turn
+      if (!S.played || d.phase !== 'board') d.occasion = occasion();
       d.standings = standings();
     }
     d.controls = findControls();
@@ -98,6 +100,7 @@ const HOST = (() => {
     const stage = d.phase === 'card' || d.phase === 'window' ? (d.live ? 'LIVE: the operator presses, you stay quiet. Use wait.' : 'talk: yours to explain and press') : '';
     ln('phase', d.phase + (stage ? ' · ' + stage : ''));
     if (d.note) ln('note', d.note);
+    if (d.occasion) ln('occasion', d.occasion + ' · greeting: «' + THEME().greet + '»');
     if (d.turn) ln('turn', d.turn.name + ' (' + d.turn.tribe + ')');
     if (d.round) ln('progress', 'round ' + d.round[0] + ' of ' + d.round[1] + ' · ' + d.choice[0] + ' of ' + d.choice[1] + ' choices made' + (d.pace ? ' · ' + latin(d.pace) : ''));
     if (d.flag) ln('flag', '«' + d.flag + '»');

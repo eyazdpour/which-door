@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.0, 27 December 2026
+
+Themes for the next occasions, and more behind the doors.
+
+- **Five themes**, chosen beside the title on the first screen: Christmas (the look of the first night), New Year's Eve, Nowruz, Yalda, and «جشن», a celebration that takes a title of your own for birthdays and everything else. A theme sets the palette, the scenery, the door style, what drifts across the screen, the string of lights, the subtitle, the names and signs of the tribes, and the occasion's words in two game titles. Nothing about the layout or the rules changes.
+- **The date suggests the theme** when nothing has been chosen, and the choice is remembered for the next night.
+- **The theme can be changed in the middle of a show**, under «ابزار». Scores, doors, gifts and turns stay exactly as they were.
+- **Motion stays optional in every theme**: the effects switch and the system's reduced-motion setting stop everything that drifts or twinkles.
+- **The windows follow the theme too**: cards and dialogs take the theme's colours.
+- **The host is told the occasion**: the status carries the subtitle and a greeting that fits it.
+- **Six new games**, forty-seven in all. They are not named here, so that whoever reads this can still be surprised on the night; they are in `src/cards3.js` and `src/data3.js`.
+- A show saved by an earlier version keeps the look of the first night.
+- Tests: unit tests for theme completeness, contrast (4.5 to 1 on panels and windows), date suggestions and the new decks; integration checks for the picker, the remembered choice, the change in the middle of a show, motion off and reduced motion in every theme, every theme at three screen sizes, and one whole automated show per theme.
+
 ## 1.4.0, 27 December 2026
 
 Fairer, with more bite. On the first night a penalty on a player with no stars cost nothing, some doors started a game for everyone in which the choice of door changed nothing, and the game felt too safe.

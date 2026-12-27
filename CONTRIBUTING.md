@@ -35,11 +35,13 @@ The game is plain JavaScript with no framework. `build.mjs` joins the files in `
 | File | What it holds |
 |---|---|
 | `src/core.js` | State, saving and undo, turns, the running order, timers, the card stages, gifts, sauce |
-| `src/cards.js`, `src/cards2.js` | The games |
-| `src/data.js`, `src/data2.js` | Words and prompts, and the pools the running order is drawn from |
+| `src/cards.js`, `src/cards2.js`, `src/cards3.js` | The games |
+| `src/data.js`, `src/data2.js`, `src/data3.js` | Words and prompts, and the pools the running order is drawn from |
+| `src/guide.js` | A worked example for every game, and what the door owner has at stake |
+| `src/themes.js`, `src/themes.css` | The themes |
 | `src/screens.js` | First screen, tribes, board, final, tools, the phone dealer |
 | `src/head.html` | Page shell and base styles; the colours are variables near the top |
-| `src/fx.css`, `src/fx.js` | The look of this edition: doors, tree, snow, motion |
+| `src/fx.css`, `src/fx.js` | The base look (Christmas): doors, tree, lights; and everything that moves |
 | `kit/server.mjs` | The launcher: serves the page and pairs one phone |
 
 Three ideas run through all of it:
@@ -77,16 +79,22 @@ twister: { name: 'تندگو', icon: '🌀', tone: 'play',
 
 Then:
 
-1. Put its words in a bank in `src/data2.js`.
+1. Put its words in a bank in `src/data3.js`.
 2. Add it to a pool in `POOL` (first, middle or last round) and give it a length in minutes in `MIN`.
-3. Describe it for the host in `kit/AGENTS.md`, section 10.
-4. Run `node build.mjs` and `node test/run.mjs types`, which plays every game three times.
+3. Give it a worked example in `GUIDE`: one or two sentences a host can read out. If the whole room plays, add `stake: 'double'` so the player who opened the door has something extra to win or lose.
+4. Describe it for the host in `kit/AGENTS.md`, section 10.
+5. Run `node build.mjs`, `node test/unit.mjs` and `node test/run.mjs types`, which plays every game three times.
 
-## Changing the look
+## Adding a theme
 
-The palette is a set of variables at the top of `src/head.html`. The scenery of this edition (doors, tree, snow, sleigh) is in `src/fx.css` and `src/fx.js`. Proper theme packs are on the [roadmap](ROADMAP.md); until then a new theme is a change to those files, plus the subtitle in `src/screens.js` and the tribe names in `src/data.js`.
+A theme changes how the night looks and what a few things are called. It never changes the layout or the rules. Five ship with the game; a sixth needs four things:
 
-Check a change at three sizes with `node test/run.mjs shots`, which writes screenshots to `test/shots/`. Text has to be readable from a sofa.
+1. **An entry in `THEMES`** (`src/themes.js`): `name` and `icon` for the chip on the first screen, `sub` (the subtitle under the show's name), `greet` (the host's greeting), `drift` (what falls across the screen: `snow`, `confetti`, `petals` or `embers`), `flyer` (four pieces that cross the sky now and then), three `tribes` with a name, an emoji and a colour, and `words` for the two games that are named after the occasion.
+2. **A drawing in `ART`** (same file): the scenery that stands by the title, under the scoreboard and at the sides. One SVG on a 200 by 262 canvas, built from fixed numbers. Gradient ids must start with `tg`, because several copies share a page.
+3. **A block in `src/themes.css`** under `[data-theme="yourid"]`: the palette variables (including the two colours of the windows), the sky, the two door colours, the ring round the number, the string of lights, and what, if anything, lies on the door frames and the ground.
+4. **A date range in `themeForDate`**, if the occasion has one.
+
+`node test/unit.mjs` then checks that the theme is complete and that its text keeps a contrast of at least 4.5 to 1 on panels and windows. `node test/run.mjs shots` checks the layout at three screen sizes and writes pictures to `test/shots/`; look at them. Text has to be readable from a sofa.
 
 ## Content
 

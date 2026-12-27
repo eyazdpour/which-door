@@ -200,7 +200,7 @@ const TYPES = {
 
   thief: { name: 'دزدِ شبِ کریسمس', icon: '🦹', tone: 'twist',
     async run({ sh, pl }) {
-      await sh.show({ title: 'دزدِ شبِ کریسمس', say: pl.name + '، امشب بابانوئل تویی… برعکس! یک کادو از هر کس که دوست داری بردار.', body: rules(['اگر طرف سپر داشته باشد، می‌تواند جلوی دزدی را بگیرد.', 'اگر جعبه‌ای برای دزدیدن نباشد، از خزانه برمی‌داری.']), actions: [{ k: 'go', label: 'قربانی را انتخاب کن', kind: 'hot' }] });
+      await sh.show({ title: THEME().words.thief.name, say: THEME().words.thief.say(pl.name), body: rules(['اگر طرف سپر داشته باشد، می‌تواند جلوی دزدی را بگیرد.', 'اگر جعبه‌ای برای دزدیدن نباشد، از خزانه برمی‌داری.']), actions: [{ k: 'go', label: 'قربانی را انتخاب کن', kind: 'hot' }] });
       const n = await stealGift(pl.id);
       return n ? 'جعبه‌ی ' + fa(n) : 'ناکام';
     } },
@@ -558,8 +558,8 @@ const TYPES = {
   /* ----- reversals: each checks for a legal target first and commits its whole effect at once ----- */
   give: { name: 'بابانوئلِ اجباری', icon: '🎅', tone: 'twist',
     async run({ sh, pl }) {
-      await sh.show({ title: 'بابانوئلِ اجباری', say: pl.name + '، امشب تو بابانوئلی. یک جعبه از خزانه بیرون می‌آید… ولی نه برای خودت.', body: rules(['یک نفر را انتخاب کن.', 'بعد خودت جعبه‌اش را از خزانه انتخاب می‌کنی.']), actions: [{ k: 'go', label: 'گیرنده را انتخاب کن', kind: 'primary' }] });
-      const to = await choosePlayer({ kicker: 'بابانوئلِ اجباری', title: pl.name + ' به چه کسی کادو می‌دهد؟', filter: p => p.id !== pl.id });
+      await sh.show({ title: THEME().words.give.name, say: THEME().words.give.say(pl.name), body: rules(['یک نفر را انتخاب کن.', 'بعد خودت جعبه‌اش را از خزانه انتخاب می‌کنی.']), actions: [{ k: 'go', label: 'گیرنده را انتخاب کن', kind: 'primary' }] });
+      const to = await choosePlayer({ kicker: THEME().words.give.name, title: pl.name + ' به چه کسی کادو می‌دهد؟', filter: p => p.id !== pl.id });
       if (to == null) return 'لغو';
       const n = await giveGift(to, 'جعبه را ' + pl.name + ' انتخاب می‌کند.', 'یک جعبه برای ' + P(to).name);
       return P(to).name + (n ? ' · جعبه‌ی ' + fa(n) : ' · سه ستاره');

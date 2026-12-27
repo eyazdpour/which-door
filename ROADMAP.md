@@ -25,9 +25,9 @@ The to-do list is the [issue tracker](https://github.com/eyazdpour/which-door/is
 - **Whole-room cards give the chooser a stake.** Some doors started a game for everyone, with the same small reward for all, so the choice of door changed nothing and tribes did not matter. These cards will put something extra on the chooser or their tribe. ([#9](https://github.com/eyazdpour/which-door/issues/9))
 - **A stakes setting.** The first night was too safe: too many shields, opt-outs and guarantees. One setting on the first screen, from gentle to ruthless, will control how much protection the game gives. Sauce stays voluntary at every level. ([#10](https://github.com/eyazdpour/which-door/issues/10))
 
-## 1.5 Themes for the next occasions
+## 1.5 Themes for the next occasions (shipped in 1.5.0)
 
-The Christmas look is already its own layer, and the show's name and subtitle live in one place. They become a theme: palette, scenery, door style, wording and tribe names, chosen on the first screen ([#11](https://github.com/eyazdpour/which-door/issues/11)). First in line are New Year's Eve, Nowruz, Yalda and a birthday theme ([#12](https://github.com/eyazdpour/which-door/issues/12)).
+The look is a theme chosen beside the title on the first screen: palette, scenery, door style, what drifts across the screen, tribe names and the occasion's words ([#11](https://github.com/eyazdpour/which-door/issues/11)). Five ship: Christmas, New Year's Eve, Nowruz, Yalda, and a celebration that takes a title of your own for birthdays and everything else ([#12](https://github.com/eyazdpour/which-door/issues/12)). `CONTRIBUTING.md` says what a sixth needs.
 
 ## 1.6 Everyone's phone
 
@@ -48,7 +48,7 @@ Today the game is one language and one culture, wired into the code. They will c
 
 ## Always open
 
-- **More games.** A table that plays twice should meet games it has not seen. `CONTRIBUTING.md` shows how to add one, and ideas are welcome without code. ([#21](https://github.com/eyazdpour/which-door/issues/21))
+- **More games.** Six joined in 1.5.0, which makes forty-seven. A table that plays twice should meet games it has not seen. `CONTRIBUTING.md` shows how to add one, and ideas are welcome without code. ([#21](https://github.com/eyazdpour/which-door/issues/21))
 
 ## Getting it to people
 
