@@ -1,6 +1,6 @@
 # Launching the show
 
-This page is spoiler-free. It covers starting the game, connecting the phone, rehearsing, and what to have on the table. The host's playbook is `AGENTS.md`; if you are playing tonight, leave that one closed.
+This page is spoiler-free. It covers starting the game, connecting the phones, rehearsing, and what to have on the table. (فارسی: [`LAUNCH.fa.md`](LAUNCH.fa.md)) The host's playbook is `AGENTS.md`; if you are playing tonight, leave that one closed.
 
 ## What is in this folder
 
@@ -13,6 +13,7 @@ This page is spoiler-free. It covers starting the game, connecting the phone, re
 | `host.mjs` | The AI host's way into the game: status as text, actions as short commands. |
 | `AGENTS.md` | The host's playbook, for a person or an AI voice host. Contains spoilers. |
 | `LAUNCH.md` | This page. |
+| `LAUNCH.fa.md` | This page in Persian. |
 | `NOTICES.txt` | Licences of the fonts and the QR code library built into the game. |
 
 ## Start the game
@@ -22,7 +23,7 @@ This page is spoiler-free. It covers starting the game, connecting the phone, re
    - Or, anywhere: `node server.mjs`
 2. The window prints two addresses:
    - **On this laptop**: `http://localhost:8000/`. This is the screen you mirror to the TV.
-   - **On the phone**: something like `http://192.168.1.23:8000/#dealer`. You do not need to type it; the game shows a QR code.
+   - **On the phones**: something like `http://192.168.1.23:8000/#join`. Nobody needs to type it; the game shows a QR code.
 3. The first time, Windows may ask whether Node.js may use the network. Choose **Allow**. If the box has tick marks for *Private* and *Public* networks, tick the one your home Wi-Fi is set to. Windows often files a home Wi-Fi under *Public*; you can see which under Settings, Network & internet, Wi-Fi, your network's properties.
    - If Windows does not ask and the phone cannot open the page, Node.js was probably refused once in the past. Open Windows Security, Firewall & network protection, *Allow an app through firewall*, find *Node.js JavaScript Runtime* and tick the box for your network type.
 
@@ -98,6 +99,8 @@ To start again from zero: **«ابزار»**, then **«بازیِ جدید از 
 - **Wall**: on «خودکار» it sizes itself to the table, from 12 to 50 doors, so that every choice has a door and about a quarter stay shut. «کمتر» and «بیشتر» set it by hand; the page tells you if your wall is too small.
 - **Pace**: «فشرده» keeps the evening close to your time; «کامل» lets the longer rounds run in full.
 - **Stakes** («سخت‌گیری»): how much protection the night gives. «ملایم» is the gentlest and suits a mixed-age family; «جدی» is the default; «بی‌رحم» takes the safety nets away. The page says in a sentence what the chosen level means. Hot sauce is voluntary at every level, and stars can go below zero at every level.
+- **Content** («محتوا»): which pack of words the games use. «خانوادگی» is the reference; «بهاری» swaps in spring and Nowruz words. A show keeps the pack it started with.
+- **Forfeit** («جریمه‌ی گردونه»): «سسِ تند», or «جرئت؛ بدونِ سس» when there is no hot sauce in the house. The wheel then gives dares, mild to wild, and the three games that are about the sauce itself are left out. Everything else is the same, including the right to say no.
 - **Minutes**: how long you have. The page shows its own estimate for the table and the pace you chose. The estimate allows for explaining and laughing, and each real night makes the next one more accurate on this laptop.
 
 ## During the show
@@ -106,7 +109,7 @@ To start again from zero: **«ابزار»**, then **«بازیِ جدید از 
 - **×** on a card cancels it: everything it changed goes back and the door is sealed again.
 - If the browser closes, open the address again. The show returns to the last finished step.
 - **Keys.** A button that prints a key answers to that key. Space is always the positive result of a timed round. S starts a clock after the question has been read out. P skips, and a skip never counts. While a clock runs, Enter and the number keys do nothing.
-- **Stars** never go below zero.
+- **Stars** can go below zero. A penalty always counts, and a player below zero cannot spend stars until they are back above it.
 - **If the picture stutters**: «ابزار», then «جلوه‌های تصویری: روشن» switches the scenery and motion off. The game itself does not change.
 - **«ابزار»** is safe to open on the TV. **«پشتِ صحنه (خصوصی)»** is not.
 

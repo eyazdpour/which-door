@@ -411,7 +411,7 @@ async function openPrivate() {
   const m = openModal([xBtn(() => closeModal(m)), h('div', { class: 'dir' })], { wide: true });
   m.dataset.private = '1';
   const box = m.querySelector('.dir'), go = fn => () => { closeModal(m); fn(); };
-  const allTypes = () => Object.keys(TYPES).map(k => ({ k, label: TYPES[k].name, note: fa(MIN[k] || 2) + ' دقیقه' }));
+  const allTypes = () => Object.keys(TYPES).filter(k => !(DARES && NEEDS_SAUCE.includes(k))).map(k => ({ k, label: TYPES[k].name, note: fa(MIN[k] || 2) + ' دقیقه' }));
   function paint() {
     const live = S.phase === 'board', next = live && S.plan[S.played] ? TYPES[S.plan[S.played]].name : 'ندارد';
     const rest = Math.round(planMinutes(S.plan.slice(S.played, S.played + picksLeft()), S.short));
@@ -485,8 +485,10 @@ function setupView() {
       wallField(n),
       seg('ضرب‌آهنگ', [['short', 'فشرده'], ['full', 'کامل']], () => DRAFT.mix, v => { DRAFT.mix = v; }),
       seg('سخت‌گیری', Object.keys(STAKES).map(k => [k, STAKES[k].name]), () => DRAFT.stakes, v => { DRAFT.stakes = v; }),
+      Object.keys(PACKS).length > 1 ? seg('محتوا', Object.keys(PACKS).map(k => [k, PACKS[k].name]), () => packOf(), v => { DRAFT.pack = v; }) : null,
+      seg('جریمه‌ی گردونه', [['sauce', RAW + 'سسِ تند'], ['dares', RAW + 'جرئت؛ بدونِ سس']], () => forfeitOf(), v => { DRAFT.forfeit = v; store(DKEY, DRAFT); render(); }),
       h('div', { class: 'field' }, h('span', { class: 'f-l' }, 'این اجرا'), h('div', { class: 'row' }, [[false, 'مسابقه‌ی اصلی'], [true, 'تمرین']].map(o => btn(o[1], () => switchSave(o[0]), 'sm ' + (!!DRAFT.rehearsal === o[0] ? 'primary' : 'ghost'))))));
-    const est = n >= 4 ? buildPlan(n, DRAFT.passes, DRAFT.minutes, DRAFT.mix !== 'full', seeded(7)).est : 0;
+    const est = n >= 4 ? buildPlan(n, DRAFT.passes, DRAFT.minutes, DRAFT.mix !== 'full', seeded(7), forfeitOf() === 'dares' ? NEEDS_SAUCE : []).est : 0;
     setKids(info, 
       n >= 4 ? h('p', {}, fa(n) + ' بازیکن، هر کدام ' + fa(DRAFT.passes) + ' انتخاب: ' + fa(n * DRAFT.passes) + ' در از ' + fa(wallOf(DRAFT, n)) + ' در باز می‌شود. ' + (n >= 9 ? 'سه' : 'دو') + ' قبیله.') : null,
       est ? h('p', { id: 'est-line' }, 'برآوردِ زمان، با حسابِ توضیح و خنده: حدودِ ' + hoursText(est) + (est > DRAFT.minutes + 6 ? '؛ بیشتر از ' + fa(DRAFT.minutes) + ' دقیقه‌ای که می‌خواستی. دو انتخاب برای هر نفر کوتاه‌ترش می‌کند.' : '.')) : null,
@@ -827,7 +829,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && VIE
 /* ===== Render and boot ===== */
 function render() {
   const app = document.getElementById('app');
-  applyTheme();
+  DARES = VIEW === 'main' && forfeitOf() === 'dares';
+  applyPack(); applyTheme();
   setKids(app, VIEW === 'dealer' ? dealerView() : VIEW === 'seat' ? seatView() : !S ? setupView() : S.phase === 'tribes' ? tribesView() : boardView());
   document.title = BRAND.name ? BRAND.name + ' · ' + BRAND.sub : 'مسابقه‌ی ' + fa(S ? S.wall : wallOf(DRAFT, parseNames(DRAFT.text).length)) + ' در';
   document.body.classList.toggle('on-board', VIEW === 'main' && !!S && S.phase !== 'tribes');

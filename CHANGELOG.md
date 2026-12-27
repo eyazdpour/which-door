@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.7.0, 27 December 2026
+
+Content in files anyone can edit, and a night without hot sauce.
+
+- **Content packs.** Every list the games draw from has moved out of the code into `packs/`, one pack per file, in a format described in `packs/README.md`. The build checks every pack and refuses one with something missing, with a message that says what to add. The first screen chooses the pack («محتوا»), and a show keeps the pack it started with.
+- **A second pack, «بهاری»**, for Nowruz and spring. It builds on the reference pack and replaces five lists, which is all a new pack needs: no code.
+- **Forfeit packs.** «جریمه‌ی گردونه» on the first screen: «سسِ تند», or «جرئت؛ بدونِ سس» for a house with no hot sauce in it. The wheel then hands out dares from the pack, mild to wild; the three games that are about the sauce itself step aside; and no screen names the sauce.
+- **A Persian launch guide**, `kit/LAUNCH.fa.md`.
+- **Releases and a hosted copy** are prepared as two workflows that are started by hand: one builds, tests, zips the kit, checks that the zip runs on a clean machine and publishes it as a release; the other publishes the page to GitHub Pages once the repository is public.
+- Not in this release: interface languages. The interface is still Persian only; see the roadmap.
+- Tests: unit tests for the pack checker's messages, the shipped packs, pack inheritance, and the night without sauce (49 in all); integration checks for the first-screen choices, whole shows on the second pack and without sauce, and every game once more without sauce.
+
 ## 1.6.0, 27 December 2026
 
 Everyone's phone. On the first night the secret-role games shared one phone, the last person to hold it could tap on to the answer, and the drawing game asked a whole table to share one mouse.

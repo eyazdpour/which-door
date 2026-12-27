@@ -44,6 +44,8 @@ async function setup(page, names, opts) {
   if (opts.passes === 2) await page.click('text=دو بار');
   if (opts.full) await page.locator('.fmt .btn', { hasText: 'کامل' }).click();
   if (opts.stakes) await page.locator('.fmt .btn', { hasText: { gentle: 'ملایم', fair: 'جدی', bold: 'بی‌رحم' }[opts.stakes] }).click();
+  if (opts.pack) await page.locator('.fmt .btn', { hasText: await page.evaluate(k => PACKS[k].name, opts.pack) }).click();
+  if (opts.forfeit === 'dares') { await page.locator('.fmt .btn', { hasText: 'بدونِ سس' }).click(); await page.waitForFunction(() => DARES); }
   if (opts.wall) for (let i = 0; i < 12; i++) {       // the wall sizes itself; step it by hand to the size this run wants
     const cur = await page.evaluate(() => wallOf(DRAFT, parseNames(DRAFT.text).length));
     if (cur === opts.wall) break;
@@ -102,6 +104,7 @@ function step(page, rng) {
     // and a line that is there to carry words (a title, a big word, a row of pictures) is never empty
     const hollow = [...top.querySelectorAll('.ctitle, .bigword, .emojis, .bigtext')].find(e => !e.textContent.trim() && !e.children.length);
     if (hollow && !window.__hollow && window.reportJunk) { window.__hollow = 1; window.reportJunk('a window has an empty ' + hollow.className + ': ' + top.innerText.replace(/\s+/g, ' ').slice(0, 160)); }
+    if (window.S && S.forfeit === 'dares' && /سس/.test(top.innerText) && !window.__sauce && window.reportJunk) { window.__sauce = 1; window.reportJunk('a window names the sauce on a night without sauce: ' + top.innerText.replace(/\s+/g, ' ').slice(0, 160)); }
     const title = (top.querySelector('.ctitle') || {}).textContent || '';
     const q = s => [...top.querySelectorAll(s)];
     const at = (a, x) => a[Math.min(a.length - 1, Math.floor(x * a.length))];
@@ -186,6 +189,11 @@ async function playShow(browser, seed, names, opts) {
   if (new Set(picks).size !== 1 || picks[0] !== s.passes) fail(`seed ${seed}: unequal picks ${picks.join(',')} for ${s.passes} passes`);
   if (s.players.some(p => p.shield < 0 || !Number.isInteger(p.stars))) fail(`seed ${seed}: bad stars or shields`);
   if (s.stakes !== (opts.stakes || 'fair')) fail(`seed ${seed}: the show ran at «${s.stakes}», wanted «${opts.stakes || 'fair'}»`);
+  if (s.pack !== (opts.pack || 'fa-family') || s.forfeit !== (opts.forfeit || 'sauce')) fail(`seed ${seed}: the show ran on pack «${s.pack}» with «${s.forfeit}», wanted «${opts.pack || 'fa-family'}» and «${opts.forfeit || 'sauce'}»`);
+  if (s.forfeit === 'dares') {
+    const sauce = await page.evaluate(() => ({ plan: S.plan.filter(t => NEEDS_SAUCE.includes(t)).join(), board: /سس/.test(document.getElementById('app').innerText), done: S.players.reduce((a, p) => a + p.sauces, 0) }));
+    if (sauce.plan || sauce.board) fail(`seed ${seed}: a night without sauce still had ${sauce.plan ? 'the games ' + sauce.plan : 'the word on the board'}`);
+  }
   const look = await page.evaluate(() => ({ html: document.documentElement.dataset.theme, sub: BRAND.sub, want: occasion(), tribes: DATA.tribes.map(t => t.name).join(), themed: THEME().tribes.map(t => t.name).join() }));
   if (!s.theme || look.html !== s.theme || (opts.theme && s.theme !== opts.theme)) fail(`seed ${seed}: the show ended in theme «${look.html}», state says «${s.theme}», wanted «${opts.theme || 'the date\'s'}»`);
   if (look.tribes !== look.themed || look.sub !== look.want || (opts.occasion && look.sub !== opts.occasion)) fail(`seed ${seed}: the theme's words did not follow it: ${JSON.stringify(look)}`);
@@ -198,7 +206,7 @@ async function playShow(browser, seed, names, opts) {
   if (s.stakes !== 'bold' && s.gifts.length >= s.players.length && gifts.some(g => g === 0)) fail(`seed ${seed}: someone ended with no gift at «${s.stakes}»: ${gifts.join(',')}`);
   const opened = s.doors.filter(d => d.done).length;
   if (opened > s.players.reduce((a, p) => a + p.picks, 0)) fail(`seed ${seed}: more doors opened than picks`);
-  console.log(`seed ${seed}: ${names.length}${opts.late ? '+1' : ''} players, ${s.passes} passes, ${opened}/${s.wall} doors, picks each ${picks[0]}, sauces ${s.players.reduce((a, p) => a + p.sauces, 0)}, gifts ${gifts.join('')}, stakes ${s.stakes}, theme ${s.theme}, lowest ${Math.min(...s.players.map(p => p.stars))} stars, swap ${s.ev.swap} cut ${s.ev.cut}, steps ${log.length}`);
+  console.log(`seed ${seed}: ${names.length}${opts.late ? '+1' : ''} players, ${s.passes} passes, ${opened}/${s.wall} doors, picks each ${picks[0]}, sauces ${s.players.reduce((a, p) => a + p.sauces, 0)}, gifts ${gifts.join('')}, stakes ${s.stakes}, theme ${s.theme}, pack ${s.pack}, ${s.forfeit}, lowest ${Math.min(...s.players.map(p => p.stars))} stars, swap ${s.ev.swap} cut ${s.ev.cut}, steps ${log.length}`);
   await page.context().close();
 }
 
@@ -210,10 +218,10 @@ if (MODE === 'all' || MODE === 'shows') {
   await playShow(browser, 3, NAMES.slice(0, 11), { stakes: 'bold', theme: 'nowruz' });
   await playShow(browser, 4, NAMES.slice(0, 10), { full: true, stakes: 'bold', theme: 'yalda' });
   await playShow(browser, 5, NAMES.slice(0, 10), { late: true, decline: true, stakes: 'gentle', theme: 'party', occasion: 'تولدِ مینا' });
-  await playShow(browser, 6, NAMES.slice(0, 9), { passes: 2 });
-  await playShow(browser, 7, NAMES.slice(0, 12), { stakes: 'bold' });
+  await playShow(browser, 6, NAMES.slice(0, 9), { passes: 2, pack: 'fa-bahar' });
+  await playShow(browser, 7, NAMES.slice(0, 12), { stakes: 'bold', forfeit: 'dares' });
   await playShow(browser, 8, NAMES.slice(0, 5), { wall: 24, stakes: 'gentle' });
-  await playShow(browser, 9, NAMES.slice(0, 6), { passes: 2, stakes: 'bold' });
+  await playShow(browser, 9, NAMES.slice(0, 6), { passes: 2, stakes: 'bold', forfeit: 'dares', pack: 'fa-bahar' });
 }
 
 if (MODE === 'all' || MODE === 'types') {
@@ -242,6 +250,23 @@ if (MODE === 'all' || MODE === 'types') {
   if (never.length) fail('types run: the opening of these games was never seen: ' + never.join(', '));
   console.log(`types run: ${types.length} card types x3 played as free play; ${Object.keys(explained).length} openings checked for rules and an example`);
   await page.context().close();
+  // once more on a night without hot sauce: every game but the three about the sauce itself, and no window may name the sauce
+  const dry = await newPage(browser, true);
+  await setup(dry, NAMES.slice(0, 10), { forfeit: 'dares' });
+  const stay = await dry.evaluate(() => Object.keys(TYPES).filter(k => !NEEDS_SAUCE.includes(k)));
+  for (const [k, t] of stay.entries()) {
+    await dry.evaluate(x => { playCard(x, 0); }, t);
+    const log = [];
+    if (!await drain(dry, mulberry(900 + k), log, 600)) { fail(`type ${t} without sauce: stuck; last: ${log.slice(-8).join(' | ')}`); await dry.evaluate(() => { closeAllModals(); if (TX) rollback(); }); }
+  }
+  // the wheel from the tools: a dare is shown and can be done
+  await dry.evaluate(() => { begin(); sauceFor(S.players[1].id).then(() => { commit(); render(); }); });
+  await dry.waitForSelector('.wheelm'); await ready(dry); await dry.locator('.wheelm .btn').first().click(); await dry.waitForSelector('.w-level'); await ready(dry); await dry.locator('.wheelm .btn').first().click();
+  await dry.waitForSelector('.dare');
+  const dare = await dry.evaluate(() => ({ text: document.querySelector('.dare').textContent, list: DATA.forfeits, all: document.getElementById('modals').innerText }));
+  if (!dare.list.includes(dare.text) || /سس|خلال/.test(dare.all) || !/انجام داد/.test(dare.all)) fail('without sauce: the wheel should show one dare from the pack and a button to say it was done: ' + dare.all.replace(/\s+/g, ' ').slice(0, 200));
+  console.log(`without hot sauce: ${stay.length} games played once each, the wheel hands out dares`);
+  await dry.context().close();
 }
 
 if (MODE === 'all' || MODE === 'checks') {
@@ -639,6 +664,27 @@ if (MODE === 'all' || MODE === 'checks') {
     const old = await page.evaluate(() => ({ html: document.documentElement.dataset.theme, tribe: DATA.tribes[0].name, want: THEMES.christmas.tribes[0].name, sub: BRAND.sub, wantSub: THEMES.christmas.sub }));
     if (old.html !== 'christmas' || old.tribe !== old.want || old.sub !== old.wantSub) fail('themes: an older save should keep the first night\'s look: ' + JSON.stringify(old));
     console.log(`themes checked: ${ids.join(' ')}; today suggests ${today}`);
+    await page.context().close();
+  }
+  // --- content packs and the forfeit: chosen on the first screen, remembered, and kept by the show ---
+  {
+    const page = await newPage(browser, true);
+    const packs = await page.evaluate(() => Object.keys(PACKS).map(k => PACKS[k].name));
+    for (const n of packs) if (!await page.locator('.fmt .btn', { hasText: n }).count()) fail(`packs: the first screen does not offer «${n}»`);
+    if (packs.length < 2) fail('packs: a second pack should ship');
+    await page.locator('.fmt .btn', { hasText: packs[1] }).click();
+    await page.locator('.fmt .btn', { hasText: 'بدونِ سس' }).click(); await page.waitForFunction(() => DARES);
+    const first = await page.evaluate(() => ({ step: document.querySelector('.field:has(#n-sauce) .f-l').textContent, app: document.getElementById('app').innerText }));
+    if (/سس/.test(first.step) || !/گردونه/.test(first.step)) fail('forfeit: without sauce the count of sauces should become the steps of the wheel: ' + first.step);
+    if (!/سسِ تند/.test(first.app)) fail('forfeit: the choice itself should still name both options');
+    await page.reload(); await page.waitForSelector('#names');
+    const kept = await page.evaluate(() => ({ pack: DRAFT.pack, forfeit: DRAFT.forfeit, dares: DARES }));
+    if (kept.pack !== 'fa-bahar' || kept.forfeit !== 'dares' || !kept.dares) fail('packs: the pack and the forfeit were not remembered: ' + JSON.stringify(kept));
+    await page.fill('#names', NAMES.slice(0, 9).join('\n')); await page.click('#start-draw'); await page.waitForSelector('.tribes-view'); await page.click('text=شروعِ مسابقه'); await page.waitForSelector('.wall'); await skipBrief(page);
+    const run = await page.evaluate(() => ({ pack: S.pack, forfeit: S.forfeit, word: DATA.charades[0], want: PACKS['fa-bahar'].lists.charades[0], sauceGames: S.plan.filter(t => NEEDS_SAUCE.includes(t)).length, board: /سس/.test(document.getElementById('app').innerText) }));
+    if (run.pack !== 'fa-bahar' || run.forfeit !== 'dares' || run.word !== run.want || run.sauceGames || run.board) fail('packs: the show did not keep its pack and forfeit: ' + JSON.stringify(run));
+    await page.reload(); await page.waitForSelector('.wall');
+    if (await page.evaluate(() => DATA.charades[0] !== PACKS['fa-bahar'].lists.charades[0] || !DARES)) fail('packs: after a reload the show lost its pack or its forfeit');
     await page.context().close();
   }
   // --- no phone at all: the round is dealt by hand and drawn with the laptop's mouse, as on the first night ---

@@ -36,7 +36,8 @@ The game is plain JavaScript with no framework. `build.mjs` joins the files in `
 |---|---|
 | `src/core.js` | State, saving and undo, turns, the running order, timers, the card stages, gifts, sauce |
 | `src/cards.js`, `src/cards2.js`, `src/cards3.js` | The games |
-| `src/data.js`, `src/data2.js`, `src/data3.js` | Words and prompts, and the pools the running order is drawn from |
+| `packs/` | The content packs and their checker. `packs/README.md` shows how to write one |
+| `src/data.js`, `src/data2.js`, `src/data3.js` | How long each game takes, and the pools the running order is drawn from |
 | `src/guide.js` | A worked example for every game, and what the door owner has at stake |
 | `src/themes.js`, `src/themes.css` | The themes |
 | `src/screens.js` | First screen, tribes, board, final, tools, the one phone that is passed round |
@@ -80,7 +81,7 @@ twister: { name: 'تندگو', icon: '🌀', tone: 'play',
 
 Then:
 
-1. Put its words in a bank in `src/data3.js`.
+1. Put its words in a list in the reference pack, `packs/fa-family.json`, and describe the list in `LISTS` in `packs/check.mjs` (its kind, the fewest entries, what it is for) and in `packs/README.md`. Every list needs a name of its own.
 2. Add it to a pool in `POOL` (first, middle or last round) and give it a length in minutes in `MIN`.
 3. Give it a worked example in `GUIDE`: one or two sentences a host can read out. If the whole room plays, add `stake: 'double'` so the player who opened the door has something extra to win or lose.
 4. Describe it for the host in `kit/AGENTS.md`, section 10.

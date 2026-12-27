@@ -40,17 +40,19 @@ The drawing game asked a whole table to share one laptop and one mouse, and that
 
 ## 2.0 Content packs and languages
 
-Today the game is one language and one culture, wired into the code. They will come apart.
+The game began as one language and one culture, wired into the code. Two of the three parts are done; the third is the reason this is still called 2.0.
 
-- **Content packs.** The words, prompts, tongue twisters, proverbs and names move out of the code into pack files that anyone can edit without programming. A pack belongs to a language and a culture. ([#16](https://github.com/eyazdpour/which-door/issues/16))
-- **Languages.** The interface text moves into language files, with left-to-right layouts beside right-to-left. Persian stays the reference. Translations of the guides, starting with Persian versions of the launch guide and the host's playbook, belong here too. ([#17](https://github.com/eyazdpour/which-door/issues/17))
-- **Penalty packs.** Hot sauce is one kind of forfeit. Dares, songs and silly hats are others, for tables that want no sauce at all. ([#18](https://github.com/eyazdpour/which-door/issues/18))
+- **Content packs (shipped in 1.7.0).** The words, prompts, tongue twisters, proverbs and names live in pack files in `packs/` that anyone can edit without programming. The build checks every pack and says in plain words what is missing. A second pack, «بهاری», builds on the reference pack to show that a new one takes no code. ([#16](https://github.com/eyazdpour/which-door/issues/16))
+- **Forfeit packs (shipped in 1.7.0).** Hot sauce is one kind of forfeit. For a house with no sauce in it, the wheel hands out dares from the pack instead, and the three games that are about the sauce itself step aside. ([#18](https://github.com/eyazdpour/which-door/issues/18))
+- **Languages (open).** The interface text is still Persian and still in the code. Moving several hundred sentences into language files, mirroring the layouts for left-to-right, and translating every screen and every game is the next large piece, and a language should appear only when it is complete. The launch guide has a Persian version; the host's playbook does not yet. ([#17](https://github.com/eyazdpour/which-door/issues/17))
 
 ## Always open
 
 - **More games.** Six joined in 1.5.0, which makes forty-seven. A table that plays twice should meet games it has not seen. `CONTRIBUTING.md` shows how to add one, and ideas are welcome without code. ([#21](https://github.com/eyazdpour/which-door/issues/21))
 
 ## Getting it to people
+
+Both are prepared as workflows that are started by hand under Actions: `release` builds, tests, zips the kit, checks that the zip runs on a clean machine and publishes it; `hosted copy` publishes the page to GitHub Pages and needs the repository to be public.
 
 - A release with a ready-made zip of the `kit` folder, for people who do not use Git. ([#19](https://github.com/eyazdpour/which-door/issues/19))
 - A hosted copy to try in the browser, without the phone link. ([#20](https://github.com/eyazdpour/which-door/issues/20))

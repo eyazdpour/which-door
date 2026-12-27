@@ -12,10 +12,23 @@ const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-moti
 function add(e, kids) {
   for (const k of kids.flat(Infinity)) {
     if (k == null || k === false || k === '') continue;
-    e.append(k.nodeType ? k : document.createTextNode(String(k)));
+    e.append(k.nodeType ? k : document.createTextNode(DARES ? unsauce(String(k)) : String(k)));
   }
   return e;
 }
+/* ===== Forfeits: hot sauce, or dares for a house with no sauce in it =====
+   The game was written around a sauce wheel. With dares, the wheel stays and each number is a dare from the pack's list, mildest first.
+   Every text passes through add() above, so the sauce's words are changed in one place; a text that starts with RAW is left alone. */
+let DARES = false;
+const RAW = '\u2060', NEEDS_SAUCE = ['deal', 'auction', 'taste'];
+const SAUCE_WORDS = [[/گردونه[\u200c ]?ی سس/g, 'گردونه‌ی جرئت'], [/بدون\u0650? سس/g, 'معاف از گردونه'], [/سس نمی[\u200c ]?خورد/g, 'پای گردونه نمی‌رود'], [/سس[\u200c ]?های تند/g, 'پله‌های گردونه'], [/سس/g, 'جرئت']];
+const unsauce = t => (t.charAt(0) === RAW || !t.includes('سس')) ? t : SAUCE_WORDS.reduce((x, r) => x.replace(r[0], r[1]), t);
+const forfeitOf = () => ((S ? S.forfeit : DRAFT.forfeit) === 'dares' ? 'dares' : 'sauce');
+const dareAt = level => { const f = DATA.forfeits, n = S ? S.sauceMax : f.length; return f[Math.round((Math.max(1, Math.min(n, level)) - 1) / Math.max(1, n - 1) * (f.length - 1))]; };
+/* ===== Content packs: the lists of the pack in use are the lists the games draw from ===== */
+let PACK_ON = 'fa-family';
+const packOf = () => { const id = S ? S.pack : DRAFT.pack; return PACKS[id] ? id : 'fa-family'; };
+function applyPack() { const id = packOf(); if (id !== PACK_ON) { Object.assign(DATA, PACKS[id].lists); PACK_ON = id; } }
 /* h('div', {class:'x', onclick:fn}, ...children). Text always goes in as text nodes, never as markup. */
 function h(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -57,7 +70,7 @@ const gridOf = n => { const w = WALLS.find(x => x[0] === n); return w ? [w[1], w
 const wallFor = picks => (WALLS.find(w => w[0] >= Math.max(picks + 3, Math.ceil(picks * 1.25))) || WALLS[WALLS.length - 1])[0];
 /* wall: 0 means "size it for me"; any other number is the host's own choice. */
 const wallOf = (d, players) => d.wall || wallFor(Math.max(4, players) * d.passes);
-let DRAFT = { v: 3, text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 0, minutes: 90, mix: 'short', stakes: 'fair', theme: '', occasion: '', rehearsal: false };
+let DRAFT = { v: 3, text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 0, minutes: 90, mix: 'short', stakes: 'fair', theme: '', occasion: '', pack: 'fa-family', forfeit: 'sauce', rehearsal: false };
 /* How much protection the night gives. «ملایم» keeps every protection of the first night; each step up takes some away.
    Forfeits stay voluntary at every level, and nobody's stars are ever stopped at zero. */
 const STAKES = {
@@ -149,8 +162,9 @@ function seeded(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math
 /* Draw the running order for one show. Every new show is different: each pass takes its fixed anchors plus a random handful
    from its own pool, in random order. The shape of the evening stays: three easy openers, the centrepieces in their places,
    and one last choice at the very end. The compact pace trades the longest side cards for quick ones until the evening fits. */
-function buildPlan(count, passes, target, short, rand) {
-  rand = rand || Math.random;
+function buildPlan(count, passes, target, short, rand, avoid) {
+  rand = rand || Math.random; avoid = avoid || [];
+  const allowed = t => !avoid.includes(t);
   const ri = n => Math.floor(rand() * n);
   const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ri(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const seen = new Set(), parts = [];
@@ -159,7 +173,7 @@ function buildPlan(count, passes, target, short, rand) {
     const centre = kind === 'first' ? [['charades', 0.7]] : kind === 'middle' ? [['drawspy', 0.3], ['forehead', 0.75]] : [];
     const tail = i === passes - 1 ? ['fate'] : [];
     const need = Math.max(0, count - centre.length - tail.length);
-    const anchors = ANCHOR[kind].slice(0, need), rest = mix(POOL[kind].filter(t => !anchors.includes(t)));
+    const anchors = ANCHOR[kind].filter(allowed).slice(0, need), rest = mix(POOL[kind].filter(t => allowed(t) && !anchors.includes(t)));
     const reg = anchors.concat(rest.filter(t => !seen.has(t)), rest.filter(t => seen.has(t))).slice(0, need);
     while (reg.length < need) reg.push(QUICK[ri(QUICK.length)]);
     reg.forEach(t => seen.add(t));
@@ -224,10 +238,11 @@ function newGame(names, d) {
     gifts: Array.from({ length: d.gifts }, (_, i) => ({ n: i + 1, owner: null })),
     wall, doors: Array.from({ length: wall }, (_, i) => ({ n: i + 1, done: false, type: null, note: '' })),
     passes: d.passes, pass: 0, queue: [], minutes: d.minutes, played: 0,
-    plan: d.rehearsal ? rehearsalPlan(total) : buildPlan(names.length, d.passes, d.minutes, d.mix !== 'full').plan,
+    plan: d.rehearsal ? rehearsalPlan(total) : buildPlan(names.length, d.passes, d.minutes, d.mix !== 'full', null, d.forfeit === 'dares' ? NEEDS_SAUCE : []).plan,
     ev: { swap: !!d.rehearsal, cut: !!d.rehearsal }, used: {}, final: null, t0: null, nextId: names.length + 1, victim: 0,
     seen: {}, log: [], briefed: !!d.rehearsal, briefStep: 0, stakes: STAKES[d.stakes] ? d.stakes : 'fair',
-    theme: THEMES[d.theme] ? d.theme : themeForDate(new Date()), occasion: String(d.occasion || '').slice(0, 28)
+    theme: THEMES[d.theme] ? d.theme : themeForDate(new Date()), occasion: String(d.occasion || '').slice(0, 28),
+    pack: PACKS[d.pack] ? d.pack : 'fa-family', forfeit: d.forfeit === 'dares' ? 'dares' : 'sauce'
   };
 }
 /* Draw an item no one has seen yet tonight. A rehearsal only ever shows placeholder material. */
@@ -499,19 +514,19 @@ async function sauceFor(pid, o) {
     for (;;) {
       const sub = await choosePlayer({ kicker: 'بدونِ سس', title: p.name + ' سس نمی‌خورد؛ یک داوطلب می‌خواهد', sub: 'فقط اگر خودش قبول کند.', filter: x => !x.exempt && x.id !== pid, none: 'کسی داوطلب نشد' });
       if (sub == null) return { eaten: false, none: true };
-      const r = await dialog({ kicker: 'بدونِ سس', title: P(sub).name + ' قبول می‌کند؟', body: big('به جای ' + p.name + ' می‌خورد و یک ستاره‌ی فداکاری می‌گیرد.'), actions: [{ k: 'y', label: 'قبول کرد', kind: 'primary' }, { k: 'n', label: 'نه؛ یک نفرِ دیگر', kind: 'ghost' }] });
+      const r = await dialog({ kicker: 'بدونِ سس', title: P(sub).name + ' قبول می‌کند؟', body: big('به جای ' + p.name + (DARES ? ' انجامش می‌دهد و یک ستاره‌ی فداکاری می‌گیرد.' : ' می‌خورد و یک ستاره‌ی فداکاری می‌گیرد.')), actions: [{ k: 'y', label: 'قبول کرد', kind: 'primary' }, { k: 'n', label: 'نه؛ یک نفرِ دیگر', kind: 'ghost' }] });
       if (r === 'y') { p = P(sub); champ = true; break; }
     }
   }
   if (level == null) level = await spinWheel({ forName: p.name, reason: o.reason });
   const soft = o.voluntary || champ;
-  const acts = [{ k: 'ate', label: 'خورد!', kind: 'hot' }];
+  const acts = [{ k: 'ate', label: DARES ? 'انجام داد!' : 'خورد!', kind: 'hot' }];
   if (!soft && p.shield > 0 && stake().shields) acts.push({ k: 'shield', label: 'سپرش را خرج کرد', kind: 'primary' });
   acts.push(soft ? { k: 'no', label: 'پشیمان شد', kind: 'ghost' } : { k: 'skip', label: 'جا زد (سه ستاره جریمه)', kind: 'ghost' });
   const r = await dialog({
     kicker: o.voluntary ? 'معامله' : champ ? 'داوطلب' : 'مجازات', title: p.name, cls: 'saucem',
     body: [h('div', { class: 'sauce-big' }, h('small', {}, 'سسِ شماره‌ی'), h('b', {}, fa(level)), h('em', {}, heatName(level, S.sauceMax))),
-      h('p', { class: 'tip' }, 'نوکِ خلال‌دندان، روی یک تکه نان. شیر و ماست کنارِ دست!')],
+      (DARES ? h('p', { class: 'bigtext dare' }, dareAt(level)) : h('p', { class: 'tip' }, 'نوکِ خلال‌دندان، روی یک تکه نان. شیر و ماست کنارِ دست!'))],
     actions: acts
   });
   const id = p.id;

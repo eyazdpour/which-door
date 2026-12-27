@@ -44,7 +44,7 @@ The same wall in the other four themes:
 
 ## Quick start
 
-1. **Get it.** Press the green **Code** button and choose **Download ZIP**, or clone the repository. The `kit` folder is everything you need on the night.
+1. **Get it.** Download the zip of the latest [release](https://github.com/eyazdpour/which-door/releases) and unpack it: that folder is everything you need on the night. If no release has been published yet, press the green **Code** button, choose **Download ZIP** and use the `kit` folder inside.
 2. **Start it.**
    - Windows: double-click `kit/start.cmd`.
    - macOS and Linux: run `./start.sh` inside `kit`.
@@ -104,10 +104,12 @@ All on the first screen:
 | Wall | «خودکار» sizes it to the players and choices; or set it by hand, from 12 to 50 doors |
 | Pace | «فشرده» keeps close to your time; «کامل» lets long rounds run in full |
 | Stakes | «ملایم», «جدی» or «بی‌رحم»: how much protection the night gives. Hot sauce is voluntary at all three |
+| Content | «محتوا»: which pack of words the games draw from. Two ship: «خانوادگی» and «بهاری» |
+| Forfeit | «جریمه‌ی گردونه»: «سسِ تند», or «جرئت؛ بدونِ سس» for a house with no hot sauce in it. The wheel then hands out dares, and the three games that are about the sauce itself step aside |
 | Time, sauces, gifts | 45 to 180 minutes, 3 to 15 sauces, 0 to 40 gifts |
 | «تمرین» | A rehearsal with placeholder words, its own save and no surprises |
 
-The words, prompts and names the games use live in [`src/data.js`](src/data.js), [`src/data2.js`](src/data2.js) and [`src/data3.js`](src/data3.js).
+The words, prompts and names the games use live in plain files in [`packs/`](packs/), one pack per file. [`packs/README.md`](packs/README.md) shows how to change them or write a pack of your own, with no code.
 
 ## For developers
 
@@ -129,7 +131,8 @@ npm test
 | `kit/` | What runs on the night: the built page, the launcher, the two guides |
 | `src/core.js` | State, saving and undo, turns, the running order, timers, card stages, gifts, sauce |
 | `src/cards.js`, `src/cards2.js`, `src/cards3.js` | The games, one entry each |
-| `src/data.js`, `src/data2.js`, `src/data3.js` | Words and prompts, and the pools the running order is drawn from |
+| `packs/` | The content packs: every list the games draw from, and the checker the build runs on them |
+| `src/data.js`, `src/data2.js`, `src/data3.js` | How long each game takes and the pools the running order is drawn from |
 | `src/themes.js`, `src/themes.css` | The themes: names, tribes, scenery and occasion words; palettes and door styles |
 | `src/host.js` | The host interface: the game's state as text, and named actions |
 | `src/screens.js` | First screen, tribes, board, final, tools, the one phone that is passed round |
@@ -144,7 +147,7 @@ npm test
 
 The first night produced a clear list. In short:
 
-- **Content packs and languages**: questions, wording and customs for other cultures, in files anyone can edit.
+- **Languages**: the interface in other languages, each shipped only when it is complete, with layouts that mirror for left-to-right. Content already lives in packs anyone can edit.
 
 Details are in [ROADMAP.md](ROADMAP.md). Ideas and pull requests are welcome.
 

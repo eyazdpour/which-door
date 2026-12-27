@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readPacks, bundle } from '../../packs/check.mjs';
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
 const node = () => ({ style: { setProperty() {} }, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, append() {}, prepend() {}, remove() {}, setAttribute() {}, addEventListener() {}, replaceChildren() {}, querySelector: () => null, querySelectorAll: () => [], children: [] });
@@ -21,7 +22,7 @@ export function loadEngine(files = ENGINE, extra = '') {
   };
   g.window = g;
   const ctx = vm.createContext(g);
-  const code = files.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n')
+  const code = 'const PACKS = ' + JSON.stringify(bundle(readPacks().packs)) + ';\n' + files.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n')
     + '\nfunction render() {}\nfunction decorate() {}\nfunction sparkle() {}\n' + extra;
   vm.runInContext(code, ctx, { filename: 'game.js' });
   /** Evaluate an expression inside the game, for example get('wallFor(30)') or get('DATA.tribes.length'). */

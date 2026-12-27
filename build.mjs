@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { readPacks, bundle } from './packs/check.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Windows checkouts may turn line ends into CRLF; the page is always built with LF.
@@ -14,10 +15,15 @@ const b64 = p => readFileSync(join(here, p)).toString('base64');
 const out = resolve(process.argv[2] || join(here, 'kit', 'index.html'));
 const scripts = ['data.js', 'data2.js', 'guide.js', 'data3.js', 'core.js', 'cards.js', 'cards2.js', 'cards3.js', 'themes.js', 'fx.js', 'host.js', 'phones.js', 'screens.js'];
 
+// every pack is checked before a page is written from it
+const { packs, problems } = readPacks(join(here, 'packs'));
+if (problems.length) { console.error('\nThe content packs need attention:\n\n' + problems.join('\n') + '\n'); process.exit(1); }
+
 let s = read('src/head.html')
   + '<script>\n/* qrcode-generator 2.0.4 by Kazuhiko Arase, MIT licence: draws the phone link as a QR code. */\n'
   + read('vendor/qrcode.js')
   + '\n</script>\n<script>\n'
+  + "'use strict';\n/* The content packs, checked by packs/check.mjs. */\nconst PACKS = " + JSON.stringify(bundle(packs)) + ';\n'
   + scripts.map(f => read('src/' + f)).join('\n')
   + '</script>\n</body>\n</html>\n';
 

@@ -246,5 +246,5 @@ Change any of these and the work follows.
 | 1.4 Fairer, with more bite | #8 #9 #10 | Shipped in 1.4.0. How each level feels waits for a real night. |
 | 1.5 Themes, and more games | #11 #12 #21 | Shipped in 1.5.0: five themes and six new games (forty-seven in all). #21 stays open by design. How each theme looks on a real TV waits for a real night. |
 | 1.6 Everyone's phone | #13 #14 #15 | Shipped in 1.6.0. Tested with ten simulated phones on this machine's network address; real phones on real Wi-Fi, on iPhone and Android, wait for a real night. |
-| 2.0 Content packs, forfeits and languages | #16 #17 #18 | Not started |
-| Getting it to people | #19 #20 | Not started |
+| 2.0 Content packs, forfeits and languages | #16 #17 #18 | Packs (K1, K2) and forfeits (K3) shipped in 1.7.0, with a Persian launch guide. Languages (L1, L2) and a Persian playbook are not done: #17 stays open, and the version stays below 2.0 until it is. |
+| Getting it to people | #19 #20 | Both workflows are in the repository and are started by hand. Neither has run yet: publishing a release is the owner's call, and the hosted copy needs a public repository. |

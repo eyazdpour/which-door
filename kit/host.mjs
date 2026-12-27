@@ -12,7 +12,7 @@
 // The launcher's port: --port 8000, or WHICH_DOOR_PORT. Without either, ports 8000 to 8010 are tried.
 // Needs Node.js 18 or newer and nothing else.
 
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 const args = process.argv.slice(2);
 const flag = name => { const i = args.indexOf('--' + name); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
 const wantPort = Number(flag('port') || process.env.WHICH_DOOR_PORT || 0);

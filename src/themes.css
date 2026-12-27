@@ -87,3 +87,10 @@
 .page.seat .seats .btn{width:100%;padding:.8rem .5rem;font-size:1.15rem}
 .page.seat .cv,.page.dealer .cv{width:100%}
 #seat-turn.mine{box-shadow:0 0 0 .22rem var(--gold)}
+
+/* The first screen holds ten settings since 1.7: its rows sit a little closer, so the whole list still fits a TV without scrolling */
+.page.setup .field{padding:.3rem 0}
+.page.setup .panel{gap:.3rem;padding:.85rem 1.2rem}
+.page.setup .btn.sm{min-height:2.05rem;padding:.2rem .9rem}
+.page.setup .hero{margin-bottom:.8rem}
+.dare{font-size:1.6rem;line-height:1.7;text-align:center;max-width:30rem;margin-inline:auto}

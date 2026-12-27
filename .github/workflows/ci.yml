@@ -24,6 +24,7 @@ jobs:
           node --check build.mjs
           node --check kit/server.mjs
           node --check kit/host.mjs
+          node --check packs/check.mjs
           node --check test/run.mjs
       - name: Unit tests
         run: node test/unit.mjs
