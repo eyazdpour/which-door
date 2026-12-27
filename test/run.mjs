@@ -37,7 +37,7 @@ const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
 async function setup(page, names, opts) {
   opts = opts || {};
   await page.fill('#names', names.join('\n'));
-  await page.locator('.chip.pick', { hasText: 'مامان‌بزرگ' }).click();
+  if (names.includes('مامان‌بزرگ')) await page.locator('.chip.pick', { hasText: 'مامان‌بزرگ' }).click();
   if (opts.passes === 2) await page.click('text=دو بار');
   if (opts.full) await page.locator('.fmt .btn', { hasText: 'کامل' }).click();
   if (opts.wall) for (let i = 0; i < 12; i++) {       // the wall sizes itself; step it by hand to the size this run wants
@@ -49,6 +49,14 @@ async function setup(page, names, opts) {
   await page.waitForSelector('.tribes-view');
   await page.click('text=شروعِ مسابقه');
   await page.waitForSelector('.wall');
+  if (!opts.brief) await skipBrief(page);
+}
+// the opening briefing has its own checks; everywhere else the table says «بلدیم»
+async function skipBrief(page) {
+  if (!await page.$('.modal.brief')) return;
+  await ready(page);
+  await page.click('.modal.brief >> text=بلدیم؛ برویم سرِ بازی');
+  await page.waitForFunction(() => !document.querySelector('.modal.brief'));
 }
 // a show in the middle of its second round: a few doors open, stars, sauces and gifts already won
 const midShow = page => page.evaluate(() => {
@@ -148,6 +156,9 @@ async function playShow(browser, seed, names, opts) {
   if (s.phase !== 'done' || !s.final || !s.final.winner) fail(`seed ${seed}: show did not finish (phase ${s.phase}, pass ${s.pass}/${s.passes}, queue ${s.queue.length}); last: ${log.slice(-6).join(' | ')}`);
   if (new Set(picks).size !== 1 || picks[0] !== s.passes) fail(`seed ${seed}: unequal picks ${picks.join(',')} for ${s.passes} passes`);
   if (s.players.some(p => p.stars < 0 || p.shield < 0)) fail(`seed ${seed}: negative stars or shields`);
+  if (!s.t1 || s.t1 < s.t0 || !s.log || s.log.length !== s.played || s.log.some(x => !(x.ms >= 0))) fail(`seed ${seed}: the show did not record its time (${s.log && s.log.length} durations for ${s.played} doors)`);
+  await page.evaluate(() => { closeAllModals(); showCredits(); });
+  if (!/طولِ شب/.test(await page.textContent('.credits'))) fail(`seed ${seed}: the closing screen does not show how long the night took`);
   if (s.players.some(p => p.exempt && p.sauces > 0)) fail(`seed ${seed}: a sauce-free player was given sauce`);
   if (s.gifts.length >= s.players.length && gifts.some(g => g === 0)) fail(`seed ${seed}: someone ended with no gift: ${gifts.join(',')}`);
   const opened = s.doors.filter(d => d.done).length;
@@ -172,17 +183,28 @@ if (MODE === 'all' || MODE === 'shows') {
 if (MODE === 'all' || MODE === 'types') {
   const page = await newPage(browser, true);
   await setup(page, NAMES.slice(0, 10));
-  const types = await page.evaluate(() => Object.keys(TYPES));
+  const types = await page.evaluate(() => Object.keys(TYPES)), explained = {};
   let n = 0;
   for (const t of types) for (const seed of [11, 12, 13]) {
     const rng = mulberry(seed * 31 + n++), log = [];
-    await page.evaluate(k => { playCard(k, 0); }, t);
+    const open = await page.evaluate(k => {
+      playCard(k, 0);
+      const c = document.querySelector('.modal.card'), top = document.getElementById('modals').lastElementChild, ex = c.querySelector('.example');
+      return { own: top.firstElementChild === c, title: c.querySelector('.ctitle').textContent, rules: c.querySelectorAll('.rules li').length, ex: ex && !ex.hidden ? ex.querySelector('.ex-text').textContent : '' };
+    }, t);
+    if (open.own && open.title && open.title !== 'این در امشب خالی بود') {
+      explained[t] = true;
+      if (open.rules < 2) fail(`type ${t}: opens with ${open.rules} rule line(s); every game needs at least two`);
+      if (open.ex.length < 15) fail(`type ${t}: opens without a worked example`);
+    }
     if (!await drain(page, rng, log, 600)) { fail(`type ${t}: stuck; last: ${log.slice(-8).join(' | ')}`); await page.evaluate(() => { closeAllModals(); if (TX) rollback(); }); }
   }
   const s = await state(page);
   if (s.players.some(p => p.stars < 0 || p.shield < 0 || (p.exempt && p.sauces))) fail('types run: bad player state');
   if (s.players.some(p => p.picks !== 0)) fail('types run: free play consumed picks');
-  console.log(`types run: ${types.length} card types x3 played as free play`);
+  const never = types.filter(t => !explained[t] && !['move', 'queue', 'transfer', 'exile'].includes(t));   // these four need something to act on, which free play at the very start lacks
+  if (never.length) fail('types run: the opening of these games was never seen: ' + never.join(', '));
+  console.log(`types run: ${types.length} card types x3 played as free play; ${Object.keys(explained).length} openings checked for rules and an example`);
   await page.context().close();
 }
 
@@ -326,6 +348,87 @@ if (MODE === 'all' || MODE === 'checks') {
     await page.waitForTimeout(40);
     if (await page.$('.dir')) fail('Enter on the interstitial opened the private desk');
     await page.context().close();
+  }
+  // --- the briefing, the rules of a game seen twice, the standings spotlight, recorded time ---
+  {
+    const faN = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const page = await newPage(browser, true);
+    await setup(page, NAMES.slice(0, 10), { brief: true });
+    await page.waitForSelector('.modal.brief');
+    const kick = () => page.textContent('.modal.brief .kicker');
+    const s0 = await state(page);
+    if (s0.briefed !== false) fail('briefing: a new show should start unbriefed');
+    if (!(await kick()).includes('۱ از ۵')) fail('briefing: should open on its first page: ' + await kick());
+    const seen = [];
+    const next = async label => { seen.push(await page.textContent('.modal.brief')); await ready(page); await page.click('.modal.brief >> text=' + label); };
+    await next('بعدی'); await next('بعدی');
+    await page.reload(); await page.waitForSelector('.wall');
+    if (await page.$('.modal.brief')) fail('briefing: a reload should not open a window by itself');
+    await page.click('.banner >> text=ادامه‌ی راهنما'); await page.waitForSelector('.modal.brief');
+    if (!(await kick()).includes('۳ از ۵')) fail('briefing: after a reload it should resume on the page it was on: ' + await kick());
+    await next('قبلی');
+    if (!(await kick()).includes('۲ از ۵')) fail('briefing: «قبلی» should go back a page');
+    await next('بعدی'); await next('بعدی'); await next('بعدی'); await next('برویم سرِ درِ اول!');
+    await page.waitForFunction(() => !document.querySelector('.modal.brief'));
+    const all = seen.join(' ');
+    for (const n of [s0.wall, s0.passes, s0.gifts.length, s0.sauceMax, s0.wall - 30]) if (!all.includes(faN(n))) fail('briefing: the night\'s own number ' + n + ' is missing');
+    for (const w of ['تبعید', 'شورای حذف', 'جاسوس', 'کیستم', 'حراج', 'پیچش']) if (all.includes(w)) fail('briefing spoils: ' + w);
+    if (!all.includes('اختیاری')) fail('briefing: it must say that sauce is voluntary');
+    if ((await state(page)).briefed !== true || await page.$('.banner')) fail('briefing: finishing it should mark the show briefed and clear the banner');
+    await page.reload(); await page.waitForSelector('.wall');
+    if (await page.$('.banner')) fail('briefing: it should not be offered again after it was finished');
+    // skipping, and a door opened while it is pending
+    await page.click('.tools >> text=ابزار'); await page.click('text=بازیِ جدید از صفحه‌ی اول'); await ready(page); await page.click('text=بله، از اول');
+    await page.click('#start-draw'); await page.waitForSelector('.tribes-view'); await page.click('text=شروعِ مسابقه'); await page.waitForSelector('.modal.brief');
+    await page.reload(); await page.waitForSelector('.banner');
+    await page.evaluate(() => { S.plan.splice(0, 2, 'gold', 'gold'); persist(); });
+    await page.locator('.door').nth(0).click(); await page.waitForSelector('.modal.card');
+    if ((await state(page)).briefed !== true) fail('briefing: opening a door means the table skipped it');
+    // the first time a game opens, its example is on show; the second time it is folded away
+    const ex = () => page.evaluate(() => { const e = document.querySelector('.modal.card .example'); return e ? { hidden: e.hidden, again: !!document.querySelector('.modal.card .ex-row .btn') } : null; });
+    let e1 = await ex();
+    if (!e1 || e1.hidden || e1.again) fail('rules: the first time, the example should be showing: ' + JSON.stringify(e1));
+    if (!await drain(page, mulberry(5), [], 200)) fail('rules: the gift card did not finish');
+    await page.locator('.door:not(.done)').nth(0).click(); await page.waitForSelector('.modal.card');
+    e1 = await ex();
+    if (!e1 || !e1.hidden || !e1.again) fail('rules: the second time tonight, the example should be folded away: ' + JSON.stringify(e1));
+    await ready(page); await page.click('.modal.card .ex-row .btn');
+    if ((await ex()).hidden) fail('rules: «نمونه را دوباره ببینیم» should show the example');
+    if (!await drain(page, mulberry(6), [], 200)) fail('rules: the second gift card did not finish');
+    const s1 = await state(page);
+    if (s1.log.length !== 2 || s1.log.some(x => x.t !== 'gold' || !(x.ms >= 0)) || s1.seen.gold !== 2) fail('time: each finished card should leave its duration: ' + JSON.stringify(s1.log));
+    // the end of a round: the standings come first, alone, and can be read from the sofa
+    await page.evaluate(() => { const keep = S.queue[0]; S.players.forEach((p, i) => { if (p.id !== keep) p.picks = 1; p.stars = (i * 5) % 9; }); S.queue = [keep]; S.plan[S.played] = 'gold'; persist(); render(); });
+    await page.locator('.door:not(.done)').nth(0).click(); await page.waitForSelector('.modal.card');
+    for (let i = 0; i < 60 && !await page.$('.modal.spotm'); i++) { await step(page, mulberry(70 + i)); await page.waitForTimeout(20); }
+    const spot = () => page.evaluate(() => {
+      const m = document.querySelector('.modal.spotm'), w = m.parentElement, names = [...m.querySelectorAll('.sp-n')];
+      return { alone: document.getElementById('modals').children.length, kicker: m.querySelector('.kicker').textContent, rows: names.length, name: Math.min(...names.map(n => n.getBoundingClientRect().height)),
+        fits: w.scrollHeight <= w.clientHeight + 1 && w.scrollWidth <= w.clientWidth + 1, clipped: names.filter(n => n.scrollWidth > n.clientWidth + 1).length };
+    });
+    if (!await page.$('.modal.spotm')) fail('standings: the spotlight did not appear at the end of the round');
+    else {
+      let sp = await spot();
+      if (sp.alone !== 1) fail('standings: the spotlight must come before anything else at the end of a round');
+      if (!sp.kicker.includes('پایانِ دورِ ۱')) fail('standings: wrong heading: ' + sp.kicker);
+      if (sp.rows !== 10) fail('standings: ' + sp.rows + ' players listed, wanted 10');
+      if (sp.name < 40) fail('standings: names are ' + Math.round(sp.name) + ' px tall at 1920x1080; the sofa needs 40');
+      for (const [w, h] of [[1280, 720], [1920, 1080], [5120, 1440]]) {
+        await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(60);
+        sp = await spot();
+        if (!sp.fits || sp.clipped) fail(`standings at ${w}x${h}: ${JSON.stringify(sp)}`);
+        if (w === 1920) await shot(page, 'standings-1920');
+      }
+      await page.setViewportSize({ width: 1920, height: 1080 });
+    }
+    await page.context().close();
+    // sixteen players: still readable, and one press away at any time
+    const big = await newPage(browser, true);
+    await setup(big, Array.from({ length: 16 }, (_, i) => 'بازیکنِ ' + faN(i + 1)), { passes: 2 });
+    await big.click('.tools >> text=جدول'); await big.waitForSelector('.modal.spotm');
+    const sp16 = await big.evaluate(() => { const m = document.querySelector('.modal.spotm'), w = m.parentElement, n = [...m.querySelectorAll('.sp-n')]; return { rows: n.length, name: Math.min(...n.map(x => x.getBoundingClientRect().height)), fits: w.scrollHeight <= w.clientHeight + 1 }; });
+    if (sp16.rows !== 16 || sp16.name < 30 || !sp16.fits) fail('standings for sixteen players: ' + JSON.stringify(sp16));
+    await big.context().close();
   }
   // --- rehearsal: its own save, placeholder words, no twists ---
   {
@@ -474,7 +577,11 @@ async function hostShow(page, io, seed, names, opts) {
     if (st.phase === 'done' && !(st.controls || []).some(c => /^ادامه/.test(c.label)) ) break;
     if (st.live) {
       // the host may not press now; the operator plays the round
-      if (refusedLive < 6) { const x = await io.act('press 1'); if (!/^refused/.test(x.text)) fail(`host seed ${seed}: a press during a live round was not refused`); refusedLive++; }
+      // asked and pressed in one breath inside the page: at forty times the speed a clock can run out between two calls from here
+      if (refusedLive < 6) {
+        const x = await page.evaluate(async () => whichDoor.json().live ? await whichDoor.act('press 1') : null);
+        if (x !== null) { if (!/^refused/.test(x)) fail(`host seed ${seed}: a press during a live round was not refused`); refusedLive++; }
+      }
       const did = await step(page, rng); log.push('op:' + did);
       await page.waitForTimeout(did === 'wait' ? 40 : 12);
       r = await io.act('status'); await see(r.status, r.text); continue;
@@ -524,7 +631,7 @@ if (MODE === 'all' || MODE === 'host') {
       await page.waitForFunction(() => NET.ok);
       const cueShown = () => page.evaluate(() => { const e = document.querySelector('#modals .say'); return !!e && getComputedStyle(e).display !== 'none'; });
       await page.fill('#names', NAMES.slice(0, 6).join('\n'));
-      await page.click('#start-draw'); await page.waitForSelector('.tribes-view'); await page.click('text=شروعِ مسابقه'); await page.waitForSelector('.wall');
+      await page.click('#start-draw'); await page.waitForSelector('.tribes-view'); await page.click('text=شروعِ مسابقه'); await page.waitForSelector('.wall'); await skipBrief(page);
       await page.evaluate(() => { S.plan[0] = 'five'; persist(); });
       await page.locator('.door').nth(2).click(); await page.waitForSelector('.modal.card');
       if (!await cueShown()) fail('host: with no host listening, the cue line should be on the card');
@@ -568,7 +675,7 @@ if (MODE === 'docs') {
     await page.waitForTimeout(500); await pic(page, 'first-screen');
     await page.click('#start-draw'); await page.waitForSelector('.tribes-view');
     await page.waitForTimeout(500); await pic(page, 'tribes');
-    await page.click('text=شروعِ مسابقه'); await page.waitForSelector('.wall');
+    await page.click('text=شروعِ مسابقه'); await page.waitForSelector('.wall'); await skipBrief(page);
     await midShow(page); await page.waitForTimeout(500); await pic(page, 'board');
     await page.evaluate(() => { playCard('hotbox', 0); }); await page.waitForTimeout(900); await pic(page, 'card');
     await page.click('.card .xbtn');

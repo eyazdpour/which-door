@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0, 27 December 2026
+
+Clearer. On the first night nobody knew how the evening would unfold, games started with people unsure what to do, the scoreboard could not be read from the sofa, and the clock ran well past the estimate.
+
+- **An opening briefing.** Before the first door, five short screens explain how the night is won: the doors and choices, why stars are personal, what tribes are for, gifts and sauce, and how a turn works, with the night's own numbers. It names no game and no surprise. A table that knows the game skips it with one press; a reload resumes it; «ابزار» reopens it.
+- **Rules and a worked example on every game.** Each of the 41 games opens with its rules and one example the host acts out. Games that only had a spoken introduction now have written rules. The second time a game comes up in the same night, the example folds away.
+- **A standings spotlight.** After every complete round, before anything else happens, the whole screen shows every tribe and every player, large enough to read across a room. «جدول» in the top bar opens it at any time.
+- **Honest time.** The estimate now allows for explaining, settling and laughing, and says so. Every card records how long it really took, the closing screen shows the length of the night, and each real night corrects the next estimate on that laptop.
+- The host's playbook explains the briefing, the fuller explanations and the spotlight.
+
 ## 1.2.0, 27 December 2026
 
 A host that keeps up. On the first night the room waited in silence while the AI host read the page before every step.

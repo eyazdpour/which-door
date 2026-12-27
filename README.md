@@ -61,12 +61,13 @@ Hot sauce is always optional: anyone can be marked «بدونِ سس» on the fi
 ## How a night runs
 
 1. **Names and tribes.** Players are drawn into tribes by lot: two tribes for four to eight players, three for nine or more.
-2. **Rounds of doors.** In each round every player chooses one door. A show has two or three rounds. The wall sizes itself to the table, from 12 to 50 doors, so that about a quarter of them stay shut for ever.
-3. **Behind a door.** A solo challenge, a duel, a tribe round, a whole-room game, a gift from the vault, a meeting with the sauce wheel, or a card that turns the standings upside down.
-4. **Between rounds.** The show interrupts itself. Twice.
-5. **The final.** The leaders, and one player the others bring back, face a last challenge for the grand prize. Then the stars are spent at an auction for the gifts that are left.
+2. **The briefing.** Five short screens say how the night is won, before the first door. A table that knows the game skips it.
+3. **Rounds of doors.** In each round every player chooses one door. A show has two or three rounds. The wall sizes itself to the table, from 12 to 50 doors, so that about a quarter of them stay shut for ever.
+4. **Behind a door.** Every game opens with its rules and a worked example. Then: a solo challenge, a duel, a tribe round, a whole-room game, a gift from the vault, a meeting with the sauce wheel, or a card that turns the standings upside down.
+5. **Between rounds.** The standings fill the screen, large enough to read from the sofa. And the show interrupts itself. Twice.
+6. **The final.** The leaders, and one player the others bring back, face a last challenge for the grand prize. Then the stars are spent at an auction for the gifts that are left.
 
-The first screen shows an estimate of the running time, about 95 minutes for ten players with three choices each. The first real night ran longer than that: the estimate does not count laughter and setting up, so leave room. This is on the [roadmap](ROADMAP.md).
+The first screen shows an estimate of the running time that allows for explaining, settling and laughing: about two hours for ten players with three choices each, about an hour and forty minutes with two. The game times every card it plays, shows the real length of the night at the end, and uses it to correct that laptop's next estimate.
 
 ### Who does what
 
@@ -131,7 +132,7 @@ npm test
 
 The first night produced a clear list. In short:
 
-- **Clearer and fairer**: an opening briefing, a worked example on every card, penalties that count below zero, a standings spotlight after every round, and a stakes setting.
+- **Fairer, with more bite**: penalties that count below zero, a stake for whoever chose the door, and a stakes setting.
 - **Themes for the next occasions**: New Year's Eve, Nowruz, Yalda and birthdays.
 - **Everyone's phone**: join by QR code, get your secret role on your own screen, and draw on your phone while the TV shows the picture.
 - **Content packs and languages**: questions, wording and customs for other cultures, in files anyone can edit.

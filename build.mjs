@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const read = p => readFileSync(join(here, p), 'utf8').replace(/\r\n/g, '\n');
 const b64 = p => readFileSync(join(here, p)).toString('base64');
 const out = resolve(process.argv[2] || join(here, 'kit', 'index.html'));
-const scripts = ['data.js', 'data2.js', 'core.js', 'cards.js', 'cards2.js', 'fx.js', 'host.js', 'screens.js'];
+const scripts = ['data.js', 'data2.js', 'guide.js', 'core.js', 'cards.js', 'cards2.js', 'fx.js', 'host.js', 'screens.js'];
 
 let s = read('src/head.html')
   + '<script>\n/* qrcode-generator 2.0.4 by Kazuhiko Arase, MIT licence: draws the phone link as a QR code. */\n'

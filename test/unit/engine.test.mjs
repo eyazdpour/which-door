@@ -90,3 +90,50 @@ test('a new show: equal choices, tribes by head count, a wall that fits', () => 
     assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 1, 'tribes differ by at most one: ' + sizes);
   }
 });
+
+/* ----- 1.3: rules and examples, honest time ----- */
+const g13 = loadEngine(['data.js', 'data2.js', 'guide.js', 'core.js', 'cards.js', 'cards2.js']).get;
+
+test('every game has a worked example, and rules where its card has none of its own', () => {
+  const report = plain(g13(`Object.keys(TYPES).map(k => ({ k, ex: (GUIDE[k] && GUIDE[k].ex) || '', how: GUIDE[k] && GUIDE[k].how ? GUIDE[k].how.length : -1 })).filter(x => x.ex.length < 20 || x.how === 0 || x.how === 1)`));
+  assert.deepEqual(report, []);
+  assert.deepEqual(plain(g13('Object.keys(GUIDE).filter(k => !TYPES[k])')), [], 'no example for a game that does not exist');
+});
+
+test('the estimate counts the room, not just the play, and grows with the table', () => {
+  const est = (n, passes, short) => g13(`planEst(buildPlan(${n}, ${passes}, 90, ${short}, seeded(7)).plan, ${passes}, ${short}, 1)`);
+  const play = (n, passes, short) => g13(`(() => { const p = buildPlan(${n}, ${passes}, 90, ${short}, seeded(7)).plan; return [playMinutes(p, ${short}), playEst(p, ${passes}, ${short})]; })()`);
+  for (const short of [true, false]) for (const passes of [2, 3]) {
+    let prev = 0;
+    for (let n = 4; n <= 16; n++) {
+      const e = est(n, passes, short), [mins, old] = plain(play(n, passes, short));
+      assert.ok(e > mins, 'the estimate is never below the play time alone');
+      assert.ok(e > old, `the honest estimate (${e}) is above the first night's (${old}) for ${n} players`);
+      assert.ok(e >= prev, `more players never shorten the night: ${n} players ${e} < ${prev}`);
+      prev = e;
+    }
+    assert.ok(est(10, 3, short) > est(10, 2, short), 'three choices each take longer than two');
+  }
+});
+
+test('a laptop learns its own pace from real nights, within bounds', () => {
+  const g = loadEngine(['data.js', 'data2.js', 'guide.js', 'core.js', 'cards.js', 'cards2.js']).get;
+  const plan = 'buildPlan(10, 3, 90, true, seeded(3)).plan';
+  assert.equal(g('paceOf()'), 1);
+  const base = g(`planEst(${plan}, 3, true, 1)`);
+  assert.equal(g(`learnPace(10, ${plan}, 3, true)`), 1, 'a ten-minute run teaches nothing');
+  assert.equal(g(`learnPace(${base * 1.4}, ${plan}, 3, true)`), 1.2, 'halfway towards what the night showed');
+  assert.ok(g(`planEst(${plan}, 3, true)`) > base, 'the next estimate is longer');
+  for (let i = 0; i < 8; i++) g(`learnPace(${Math.min(355, base * 2.6)}, ${plan}, 3, true)`);
+  assert.equal(g('paceOf()'), 1.6, 'never more than 1.6');
+  for (let i = 0; i < 12; i++) g(`learnPace(${base * 0.3}, ${plan}, 3, true)`);
+  assert.equal(g('paceOf()'), 0.8, 'never less than 0.8');
+  assert.equal(g(`learnPace(900, ${plan}, 3, true)`), 0.8, 'an absurd length is ignored');
+});
+
+test('durations read naturally', () => {
+  assert.equal(g13('hoursText(0.4)'), 'کمتر از یک دقیقه');
+  assert.equal(g13('hoursText(45)'), '۴۵ دقیقه');
+  assert.equal(g13('hoursText(120)'), '۲ ساعت');
+  assert.equal(g13('hoursText(102)'), '۱ ساعت و ۴۲ دقیقه');
+});

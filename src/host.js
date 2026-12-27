@@ -66,7 +66,7 @@ const HOST = (() => {
       if (m.dataset.say) d.say = tidy(m.dataset.say);
       const rules = [...box.querySelectorAll('.rules li')].filter(x => !x.closest('[data-hush]')).map(x => tidy(x.textContent)).filter(Boolean);
       if (rules.length) d.rules = rules;
-      const ex = textOf(box, '.example .ex-text'); if (ex) d.example = ex;
+      const exBox = box.querySelector('.example'); if (exBox && !exBox.hidden) d.example = textOf(exBox, '.ex-text');
       const scr = screenText(box); if (scr) d.screen = scr;
       if (box.querySelector('[data-hush]')) d.hush = true;
       const t = [...box.querySelectorAll('.timer')].find(shown);

@@ -23,13 +23,14 @@ async function openDoor(n) {
     return;
   }
   if (S.phase !== 'board' || !S.queue.length) return;
+  if (S.briefed === false) { S.briefed = true; persist(); }   // a door opened before the briefing ended means the table chose to skip it
   OPENING = true;   // one door per choice, however fast the clicks come
   try { await swing(n); } finally { OPENING = false; }
   playCard(S.plan[S.played] || 'gold', n);
 }
 /* One card is one transaction: finished, it is a single undo step; closed early, nothing of it remains. */
 async function playCard(type, n) {
-  const meta = TYPES[type], pl = turnP(), sh = cardShell(n, meta);
+  const meta = TYPES[type], pl = turnP(), sh = cardShell(n, meta, null, type), began = Date.now();
   ACTIVE = n; begin();
   sh.onCancel = () => { ACTIVE = 0; rollback(); };
   SFX.reveal();
@@ -39,6 +40,8 @@ async function playCard(type, n) {
     const d = S.doors.find(x => x.n === n);
     d.done = true; d.type = type; d.note = note || ''; d.by = pl.id;
     S.played++; usePick(pl.id);
+    (S.seen || (S.seen = {}))[type] = (S.seen[type] || 0) + 1;
+    (S.log || (S.log = [])).push({ t: type, ms: Date.now() - began });
   }
   commit(); render();
   if (n && !S.queue.length) await passEnd();
@@ -46,6 +49,7 @@ async function playCard(type, n) {
 /* The end of a complete pass is the only fair moment for standings to matter. */
 async function passEnd() {
   const last = S.pass >= S.passes - 1, cutAt = S.passes >= 3 ? S.passes - 2 : S.passes - 1;
+  await showStandings({ kicker: 'پایانِ دورِ ' + fa(S.pass + 1) + ' از ' + fa(S.passes), title: 'جدولِ دورِ ' + fa(S.pass + 1), say: 'یک دورِ کامل تمام شد: همه به اندازه‌ی هم انتخاب کرده‌اند. ببینیم چه کسی کجاست.' });
   if (!S.ev.swap && !last && S.T > 1) { begin(); await eventSwap(); commit(); render(); }
   if (!S.ev.cut && S.T > 1 && S.pass >= cutAt) { begin(); await eventCut(); commit(); render(); }
   if (last) { offerFinale(); return; }
@@ -198,7 +202,8 @@ async function runFinale() {
       await handoff(n, null, b);
     }
     setF(f => { f.step = 'credits'; });
-    mutate(() => { S.phase = 'done'; });
+    mutate(() => { S.phase = 'done'; S.t1 = Date.now(); });
+    if (!S.rehearsal && S.t0) learnPace((S.t1 - S.t0) / 60000, S.plan.slice(0, S.played), S.passes, S.short);
   }
   sh.close();
   showCredits();
@@ -214,9 +219,63 @@ function showCredits() {
       h('div', {}, h('small', {}, 'برنده‌ی جایزه‌ی بزرگ'), h('b', {}, P(S.final.winner) ? P(S.final.winner).name : '')),
       fire.sauces ? h('div', {}, h('small', {}, 'قهرمانِ آتش'), h('b', {}, fire.name + ' · ' + fa(fire.sauces) + ' سس')) : null,
       h('div', {}, h('small', {}, 'بیشترین ستاره'), h('b', {}, rich.name + ' · ' + fa(rich.stars))),
-      giftsOf(boxes.id).length ? h('div', {}, h('small', {}, 'بیشترین جعبه'), h('b', {}, boxes.name + ' · ' + fa(giftsOf(boxes.id).length))) : null),
+      giftsOf(boxes.id).length ? h('div', {}, h('small', {}, 'بیشترین جعبه'), h('b', {}, boxes.name + ' · ' + fa(giftsOf(boxes.id).length))) : null,
+      S.t0 && S.t1 ? h('div', { id: 'night-length' }, h('small', {}, 'طولِ شب'), h('b', {}, hoursText((S.t1 - S.t0) / 60000) + ' · ' + fa(S.played) + ' در')) : null),
       big('حالا همه با هم جعبه‌ها را باز کنید. بعد هم… نوبتِ حکم است.')],
     actions: [{ k: 'x', label: 'بستن', kind: 'primary' }] });
+}
+
+/* ===== The opening briefing: how the night is won, said before the first door. It names no game and no surprise. ===== */
+let BRIEFING = false;
+function briefPages() {
+  const n = S.players.length, picks = n * S.passes, sealed = S.wall - picks;
+  return [
+    { title: 'امشب چه خبر است؟', say: 'خوش آمدید! قبل از اینکه اولین در باز شود، یک دقیقه گوش کنید تا بدانید امشب چطور برنده می‌شوید.',
+      body: rules(['روی این دیوار ' + fa(S.wall) + ' در هست. هر نفر ' + fa(S.passes) + ' بار، به نوبت و به ترتیبِ نشستن، یک در انتخاب می‌کند.', 'پشتِ هر در یک بازی، یک کادو، یک سس یا یک غافلگیری است.', sealed > 0 ? fa(sealed) + ' در تا آخرِ شب بسته می‌ماند؛ هیچ‌کس نمی‌فهمد پشت‌شان چه بود.' : 'امشب همه‌ی درها باز می‌شود.', 'آخرِ شب، فقط یک نفر جایزه‌ی بزرگ را می‌برد.']) },
+    { title: 'ستاره‌ها مالِ خودِ توست', say: 'همه چیزِ امشب سرِ ستاره است. ستاره را خودت می‌بری و خودت می‌بازی.',
+      body: rules(['در هر بازی که ببری ستاره می‌گیری. بعضی درها هم ستاره کم می‌کنند.', 'وقتی درها تمام شد، سه نفری که بیشترین ستاره را دارند به فینال می‌روند و سرِ جایزه‌ی بزرگ بازی می‌کنند.', 'ستاره‌ای که آخرِ شب برایت مانده باشد هم بی‌مصرف نمی‌ماند. نگهش دار!']) },
+    { title: 'پس قبیله برای چیست؟', say: 'ستاره شخصی است، ولی تنها نیستید. قبیله‌تان را خوب نگاه کنید.',
+      body: [h('div', { class: 'stars-row' }, liveTribes().map(t => h('span', { class: 'chip big', style: { '--tc': DATA.tribes[t].color } }, tName(t) + ' · ' + fa(members(t).length) + ' نفر'))),
+        rules(['در بازی‌های گروهی با قبیله‌ات بازی می‌کنی و با هم می‌برید.', 'میانگینِ ستاره‌ی هر قبیله همیشه روی جدول است. بی‌دلیل آنجا نیست: وضعِ قبیله‌ات می‌تواند سرنوشتِ خودت را عوض کند.', 'پس هم ستاره‌ی خودت مهم است، هم ستاره‌ی هم‌قبیله‌ای‌هایت.'])] },
+    { title: 'کادو و سس', say: 'دو چیزِ دیگر هم امشب دست‌به‌دست می‌شود: یکی شیرین، یکی تند.',
+      body: rules([S.gifts.length ? fa(S.gifts.length) + ' جعبه‌ی کادوی دربسته در خزانه است. هر جعبه یک شماره دارد و تا آخرِ شب باز نمی‌شود.' : 'امشب خزانه‌ی کادو خالی است؛ بازی سرِ ستاره و جایزه‌ی بزرگ است.', 'جعبه‌ای که بردی هنوز کاملاً مالِ تو نیست: تا آخرِ شب ممکن است دست‌به‌دست شود.', 'گردونه‌ی سس ' + fa(S.sauceMax) + ' خانه دارد، از ملایم تا جهنمی. نوکِ یک خلال‌دندان کافی است.', 'سس همیشه اختیاری است: هر کس نخواهد «جا می‌زند» و سه ستاره می‌دهد. کسی که از اول گفته نمی‌خورد، هیچ‌وقت مجبور نمی‌شود.']) },
+    { title: 'نوبتِ تو که شد', say: 'و حالا خودِ بازی. خیلی ساده است.',
+      body: rules(['اسمت را صدا می‌زنیم؛ فقط یک شماره‌ی در بگو.', 'قبل از هر بازی قانونش را می‌گوییم و یک نمونه نشان می‌دهیم. اگر چیزی روشن نبود، همان‌جا بپرس.', 'هر وقت ساعت راه افتاد، داوری با اپراتور است.', 'بعد از هر دورِ کامل، جدول را با هم نگاه می‌کنیم.']) }
+  ];
+}
+/* A reload in the middle comes back to the same page. Skipping is always one press away. */
+async function runBriefing(again) {
+  if (busy()) return;
+  BRIEFING = true; render();
+  const pages = briefPages();
+  let i = again ? 0 : Math.min(pages.length - 1, Math.max(0, S.briefStep || 0));
+  for (;;) {
+    const p = pages[i], end = i === pages.length - 1;
+    const acts = [{ k: 'next', label: end ? (again ? 'بستن' : 'برویم سرِ درِ اول!') : 'بعدی', kind: 'primary' }];
+    if (i > 0) acts.push({ k: 'back', label: 'قبلی', kind: 'ghost' });
+    if (!end) acts.push({ k: 'skip', label: again ? 'بستن' : 'بلدیم؛ برویم سرِ بازی', kind: 'ghost' });
+    const r = await dialog({ kicker: 'راهنمای شب · ' + fa(i + 1) + ' از ' + fa(pages.length), title: p.title, say: p.say, body: p.body, cls: 'event brief', wide: true, actions: acts });
+    if (r === 'back') i--; else if (r === 'skip' || end) break; else i++;
+    if (!again && S.briefStep !== i) { S.briefStep = i; persist(); }
+  }
+  BRIEFING = false;
+  if (!again && S.briefed === false) { S.briefed = true; persist(); }
+  render();
+}
+
+/* ===== The standings, large enough to read from the sofa ===== */
+function standingsView() {
+  const tribes = liveTribes(), rows = Math.max(1, ...tribes.map(t => members(t).length));
+  return h('div', { class: 'spot', style: { '--cols': tribes.length, '--rows': rows } }, tribes.map(t => {
+    const m = members(t).slice().sort((a, b) => b.stars - a.stars), out = m.every(p => p.out);
+    return h('section', { class: 'spot-t' + (out ? ' out' : ''), style: { '--tc': DATA.tribes[t].color } },
+      h('header', {}, h('b', {}, tName(t)), h('span', {}, (out ? 'هیئتِ داوران · ' : '') + 'میانگین ' + fa(tribeAvg(t).toFixed(1)))),
+      h('ol', {}, m.map(p => h('li', {}, h('span', { class: 'sp-n' }, p.name), h('span', { class: 'sp-g' }, giftsOf(p.id).length ? '🎁' + fa(giftsOf(p.id).length) : ''), h('b', { class: 'sp-s' }, fa(p.stars))))));
+  }));
+}
+function showStandings(o) {
+  o = o || {};
+  return dialog({ kicker: o.kicker || 'جدول', title: o.title || 'چه کسی کجاست؟', say: o.say, cls: 'event spotm', wide: true, body: standingsView(), actions: [{ k: 'ok', label: o.next || 'ادامه', kind: 'primary' }] });
 }
 
 /* ===== Tools ===== */
@@ -311,6 +370,7 @@ function openTools() {
       !STORE_OK ? h('p', { class: 'warn' }, 'این مرورگر چیزی ذخیره نمی‌کند: اگر صفحه بسته شود، مسابقه از اول شروع می‌شود.') : null,
       h('div', { class: 'dir-grid' },
         S.phase === 'board' ? btn('بازیکنِ تازه', go(addPlayer), 'primary') : null,
+        S.phase === 'board' ? btn('راهنمای شب', go(() => runBriefing(true)), 'ghost') : null,
         tp && S.queue.length > 1 ? btn('نوبتِ ' + tp.name + ' بماند برای آخرِ دور', () => { mutate(() => { S.queue.push(S.queue.shift()); }); paint(); }, 'ghost') : null,
         tp ? btn(tp.name + ' این نوبت را نمی‌خواهد', go(async () => {
           const r = await dialog({ kicker: 'نوبت', title: tp.name + ' از این انتخاب می‌گذرد؟', body: big('این یکی از انتخاب‌هایش حساب می‌شود و برنمی‌گردد.'), actions: [{ k: 'y', label: 'بله، می‌گذرد', kind: 'hot' }, { k: 'n', label: 'نه', kind: 'ghost' }] });
@@ -377,7 +437,7 @@ function paceText() {
   if (!S || !S.t0 || S.phase !== 'board') return '';
   const min = (Date.now() - S.t0) / 60000, el = fa(Math.floor(min)) + ' دقیقه';
   const twists = S.rehearsal ? 0 : (S.ev.swap ? 2 : 0) + (S.ev.cut ? 4 : 0);
-  const done = 3 + planMinutes(S.plan.slice(0, S.played), S.short) + twists, next = done + planMinutes(S.plan.slice(S.played, S.played + 1), S.short);
+  const done = (S.rehearsal ? 1 : ROOM.brief) + planMinutes(S.plan.slice(0, S.played), S.short) + twists + ROOM.standings * S.pass, next = done + planMinutes(S.plan.slice(S.played, S.played + 1), S.short);
   if (min > next + 2) return el + ' · ' + fa(Math.round(min - next)) + ' دقیقه عقب';
   if (min < done - 2) return el + ' · ' + fa(Math.round(done - min)) + ' دقیقه جلو';
   return el + ' · سرِ وقت';
@@ -422,7 +482,7 @@ function setupView() {
     const est = n >= 4 ? buildPlan(n, DRAFT.passes, DRAFT.minutes, DRAFT.mix !== 'full', seeded(7)).est : 0;
     setKids(info, 
       n >= 4 ? h('p', {}, fa(n) + ' بازیکن، هر کدام ' + fa(DRAFT.passes) + ' انتخاب: ' + fa(n * DRAFT.passes) + ' در از ' + fa(wallOf(DRAFT, n)) + ' در باز می‌شود. ' + (n >= 9 ? 'سه' : 'دو') + ' قبیله.') : null,
-      est ? h('p', {}, 'برآوردِ زمان: حدودِ ' + fa(est) + ' دقیقه' + (est > DRAFT.minutes + 6 ? '؛ بیشتر از ' + fa(DRAFT.minutes) + ' دقیقه‌ای که می‌خواستی. ضرب‌آهنگِ فشرده یا دو انتخاب برای هر نفر کوتاه‌ترش می‌کند.' : '.')) : null,
+      est ? h('p', { id: 'est-line' }, 'برآوردِ زمان، با حسابِ توضیح و خنده: حدودِ ' + hoursText(est) + (est > DRAFT.minutes + 6 ? '؛ بیشتر از ' + fa(DRAFT.minutes) + ' دقیقه‌ای که می‌خواستی. دو انتخاب برای هر نفر کوتاه‌ترش می‌کند.' : '.')) : null,
       DRAFT.rehearsal ? h('p', { class: 'reh' }, 'تمرین: کلمه‌ها و اسم‌ها نمونه‌اند، هیچ غافلگیری‌ای لو نمی‌رود و ذخیره‌اش از مسابقه‌ی اصلی جداست.') : null);
     heroName.textContent = brandName(wallOf(DRAFT, n));
     check(names);
@@ -452,12 +512,12 @@ function tribesView() {
   const est = S.rehearsal ? 0 : planEst(S.plan, S.passes, S.short);
   return h('div', { class: 'page tribes-view' },
     S.rehearsal ? h('div', { class: 'ribbon' }, 'تمرین') : null,
-    h('header', { class: 'hero' }, h('h1', {}, h('b', {}, 'قبیله‌ها'), h('span', {}, 'قرعه کشیده شد')), h('p', {}, 'اگر لازم است کسی جابه‌جا شود، روی اسمش بزن تا به قبیله‌ی بعدی برود.' + (est ? ' برآوردِ زمان: حدودِ ' + fa(est) + ' دقیقه.' : ''))),
+    h('header', { class: 'hero' }, h('h1', {}, h('b', {}, 'قبیله‌ها'), h('span', {}, 'قرعه کشیده شد')), h('p', {}, 'اگر لازم است کسی جابه‌جا شود، روی اسمش بزن تا به قبیله‌ی بعدی برود.' + (est ? ' برآوردِ زمان: حدودِ ' + hoursText(est) + '.' : ''))),
     h('div', { class: 'tcols' }, [...Array(S.T).keys()].map(t => h('section', { class: 'panel tcol', style: { '--tc': DATA.tribes[t].color } },
       h('h2', {}, tName(t)),
       h('div', { class: 'tmembers' }, members(t).map(p => h('button', { class: 'chip pick big', type: 'button', onclick: () => mutate(() => { p.tribe = (p.tribe + 1) % S.T; }) }, p.name + (p.exempt ? ' · بدونِ سس' : ''))))))),
     h('div', { class: 'bar' }, h('div', { class: 'row' },
-      btn('شروعِ مسابقه', () => mutate(() => { S.phase = 'board'; S.t0 = Date.now(); S.pass = 0; buildQueue(); ensureCoverage(); }), 'primary'),
+      btn('شروعِ مسابقه', () => { BRIEFING = S.briefed === false; mutate(() => { S.phase = 'board'; S.t0 = Date.now(); S.pass = 0; buildQueue(); ensureCoverage(); }); if (BRIEFING) runBriefing(); }, 'primary'),
       btn('دوباره قرعه بکش', () => mutate(() => { shuffle(S.players.map((_, i) => i)).forEach((pi, k) => { S.players[pi].tribe = k % S.T; }); }), 'ghost'),
       btn('برگرد به اسم‌ها', () => { DRAFT.rehearsal = !!S.rehearsal; S = null; persist(); render(); }, 'ghost'))));
 }
@@ -476,7 +536,7 @@ function boardView() {
       h('span', { class: 'chip', id: 'pace' }, paceText()),
       h('span', { class: 'chip gold' }, 'جایزه‌ی بزرگ 🏆'),
       !STORE_OK ? h('span', { class: 'chip bad' }, 'ذخیره نمی‌شود') : null),
-    h('nav', { class: 'tools', 'aria-label': 'ابزار' }, tool('گردونه', freeWheel), tool('خزانه', openVault), tool('برگرد', undo), tool('ابزار', openTools)));
+    h('nav', { class: 'tools', 'aria-label': 'ابزار' }, tool('جدول', () => { if (!busy()) showStandings({ next: 'بستن' }); }), tool('گردونه', freeWheel), tool('خزانه', openVault), tool('برگرد', undo), tool('ابزار', openTools)));
   const lights = h('div', { class: 'lights', 'aria-hidden': 'true' }, Array.from({ length: 34 }, (_, i) => h('i', { style: { animationDelay: (i * 0.13).toFixed(2) + 's' } })));
   const g = gridOf(S.wall);
   const wall = h('div', { class: 'wall' + (ACTIVE ? ' choosing' : ''), style: { '--cols': g[0], '--rows': g[1] } }, S.doors.map(d => {
@@ -503,6 +563,7 @@ function boardView() {
       }));
   }));
   const resume = S.phase === 'final' ? h('div', { class: 'banner' }, h('span', {}, 'فینال نیمه‌کاره مانده است.'), btn('ادامه‌ی فینال', runFinale, 'primary'))
+    : playing && S.briefed === false && !S.played && !BRIEFING && !busy() ? h('div', { class: 'banner' }, h('span', {}, 'راهنمای شب هنوز تمام نشده است.'), btn('ادامه‌ی راهنما', () => runBriefing(), 'primary'), btn('بلدیم؛ برویم سرِ بازی', () => { S.briefed = true; persist(); render(); }, 'ghost'))
     : playing && !S.queue.length && !busy() ? h('div', { class: 'banner' }, h('span', {}, 'این دور تمام شد.'), btn('ادامه', () => { if (!busy()) passEnd(); }, 'primary')) : null;
   // keep the player whose turn it is in view, however long the roster grows
   requestAnimationFrame(() => { const e = document.querySelector('.prow.turn'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); });
@@ -521,8 +582,8 @@ async function api(path, body) {
 }
 async function netInit() {
   if (!/^http/.test(location.protocol)) return;
-  const i = await api('info');
-  if (i && i.app === 'doors') { NET.ok = true; NET.lan = i.lan || []; }
+  // the launcher may be a moment late on a busy laptop: ask up to three times before deciding it is not there
+  for (let k = 0; k < 3 && !NET.ok; k++) { const i = await api('info'); if (i && i.app === 'doors') { NET.ok = true; NET.lan = i.lan || []; } }
 }
 const dealerUrl = code => (NET.lan[0] || location.origin) + '/?k=' + code + '#dealer';
 function qrBlock(url, code) {

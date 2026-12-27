@@ -242,7 +242,7 @@ Change any of these and the work follows.
 | Release | Issues | State |
 |---|---|---|
 | 1.2 A host that keeps up | #1 #2 #3 | Shipped in 1.2.0 |
-| 1.3 Clearer | #4 #5 #6 #7 | Not started |
+| 1.3 Clearer | #4 #5 #6 #7 | Shipped in 1.3.0. The two room checks wait for the next real night. |
 | 1.4 Fairer, with more bite | #8 #9 #10 | Not started |
 | 1.5 Themes, and more games | #11 #12 #21 | Not started |
 | 1.6 Everyone's phone | #13 #14 #15 | Not started |

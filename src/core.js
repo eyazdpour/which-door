@@ -113,8 +113,25 @@ function ensureCoverage() {
     S.plan.push(S.rehearsal ? REHEARSAL[S.plan.length % REHEARSAL.length] : pick(quick.filter(t => !recent.includes(t))));
   }
 }
-const planMinutes = (plan, short) => plan.reduce((a, t) => a + ((short && MIN_SHORT[t]) || MIN[t] || 2), 0);
-const planEst = (plan, passes, short) => Math.round(3 + planMinutes(plan, short) + (passes > 1 ? 2 : 0) + 4 + 15);
+/* What a card costs on a real night. MIN is the play itself; a room also needs time to settle, explain and laugh.
+   The pace is this laptop's own correction, learned from the nights it has run. */
+const ROOM = { factor: 1.1, perCard: 0.6, brief: 4, standings: 1.5, twists: 5, final: 16 };
+const PACEKEY = 'shab24-pace';
+const paceOf = () => { const v = fetchStore(PACEKEY); return typeof v === 'number' && v >= 0.8 && v <= 1.6 ? v : 1; };
+const playMinutes = (plan, short) => plan.reduce((a, t) => a + ((short && MIN_SHORT[t]) || MIN[t] || 2), 0);
+const planMinutes = (plan, short, pace) => (playMinutes(plan, short) * ROOM.factor + ROOM.perCard * plan.length) * (pace == null ? paceOf() : pace);
+/* The play alone. The compact pace trims the running order against this, exactly as on the first night. */
+const playEst = (plan, passes, short) => Math.round(3 + playMinutes(plan, short) + (passes > 1 ? 2 : 0) + 4 + 15);
+/* The whole evening, honestly: the briefing, every card with the room around it, a look at the standings after each round, the twists and the final. */
+const planEst = (plan, passes, short, pace) => Math.round(ROOM.brief + planMinutes(plan, short, pace) + ROOM.standings * passes + ROOM.twists + ROOM.final);
+/* After a real night, this laptop's correction moves halfway towards what the night showed. Short or absurd runs teach nothing. */
+function learnPace(actualMin, plan, passes, short) {
+  const base = planEst(plan, passes, short, 1);
+  if (!(actualMin >= 25 && actualMin <= 360) || plan.length < 8 || !(base > 0)) return paceOf();
+  store(PACEKEY, Math.round(Math.min(1.6, Math.max(0.8, 0.5 * paceOf() + 0.5 * (actualMin / base))) * 100) / 100);
+  return paceOf();
+}
+const hoursText = min => { min = Math.max(0, Math.round(min)); const hh = Math.floor(min / 60), m = min % 60; return min < 1 ? 'کمتر از یک دقیقه' : (hh ? fa(hh) + ' ساعت' + (m ? ' و ' : '') : '') + (m ? fa(m) + ' دقیقه' : ''); };
 /* A small seeded generator: the estimate on the first screen stays steady while each real show is drawn at random. */
 function seeded(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 /* Draw the running order for one show. Every new show is different: each pass takes its fixed anchors plus a random handful
@@ -136,7 +153,7 @@ function buildPlan(count, passes, target, short, rand) {
     reg.forEach(t => seen.add(t));
     parts.push({ kind, centre, tail, reg });
   }
-  const est = () => planEst(parts.reduce((a, p) => a.concat(p.reg, p.centre.map(c => c[0]), p.tail), []), passes, short);
+  const est = () => playEst(parts.reduce((a, p) => a.concat(p.reg, p.centre.map(c => c[0]), p.tail), []), passes, short);
   if (short) for (let guard = 0; guard < 40 && est() > target + 6; guard++) {
     let best = null;
     parts.forEach(p => p.reg.forEach((t, k) => { const m = MIN[t] || 2; if (m > 1.8 && !ANCHOR[p.kind].includes(t) && (!best || m > best.m)) best = { p, k, m }; }));
@@ -196,7 +213,8 @@ function newGame(names, d) {
     wall, doors: Array.from({ length: wall }, (_, i) => ({ n: i + 1, done: false, type: null, note: '' })),
     passes: d.passes, pass: 0, queue: [], minutes: d.minutes, played: 0,
     plan: d.rehearsal ? rehearsalPlan(total) : buildPlan(names.length, d.passes, d.minutes, d.mix !== 'full').plan,
-    ev: { swap: !!d.rehearsal, cut: !!d.rehearsal }, used: {}, final: null, t0: null, nextId: names.length + 1, victim: 0
+    ev: { swap: !!d.rehearsal, cut: !!d.rehearsal }, used: {}, final: null, t0: null, nextId: names.length + 1, victim: 0,
+    seen: {}, log: [], briefed: !!d.rehearsal, briefStep: 0
   };
 }
 /* Draw an item no one has seen yet tonight. A rehearsal only ever shows placeholder material. */
@@ -371,11 +389,22 @@ function makeTimer(sec, opts) {
 }
 
 /* ===== The card shell: one window that a game walks through, stage by stage ===== */
-function cardShell(n, meta, label) {
+function cardShell(n, meta, label, type) {
   const kick = h('div', { class: 'kicker' }), ttl = h('h2', { class: 'ctitle' }), say = h('p', { class: 'say' }), body = h('div', { class: 'mbody' }), acts = h('div', { class: 'acts' });
   const flag = h('div', { class: 'live-flag', hidden: true }, 'کنترل با اپراتور · مجری ساکت');
   const timers = [];
-  let dead = false;
+  let dead = false, first = true;
+  const guide = type && typeof GUIDE !== 'undefined' ? GUIDE[type] : null;
+  /* A game opens with its rules and one worked example. The second time it comes up tonight, the example folds away. */
+  function intro() {
+    let list = body.querySelector('.rules');
+    if (!list) { list = rules(guide.how || []); body.append(list); }
+    (guide.more || []).forEach(t => list.append(h('li', {}, t)));
+    if (!guide.ex) return;
+    const box = h('div', { class: 'example' }, h('b', {}, 'نمونه'), h('span', { class: 'ex-text' }, guide.ex));
+    if (S && S.seen && S.seen[type] > 0) { box.hidden = true; body.append(h('div', { class: 'row ex-row' }, btn('نمونه را دوباره ببینیم', function () { box.hidden = false; this.parentElement.remove(); }, 'ghost sm'))); }
+    body.append(box);
+  }
   const api = {
     onCancel: null,
     show(o) {
@@ -385,6 +414,8 @@ function cardShell(n, meta, label) {
         setKids(say); say.hidden = !o.say; wrap.dataset.say = o.say || '';
         if (o.say) add(say, [h('b', {}, 'مجری: '), o.say]);
         setKids(body); add(body, [o.body]);
+        if (first && guide && !o.plain) intro();
+        first = false;
         setKids(acts, ...(o.actions || OK).map(a => kbtn(a.label, () => res(a.k), a.kind, a.key)));
         // live: the clock is running or the order matters. The operator owns the controls and the host stays quiet.
         wrap.firstElementChild.dataset.phase = o.live ? 'live' : 'talk';

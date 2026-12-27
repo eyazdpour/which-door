@@ -12,7 +12,7 @@ The to-do list is the [issue tracker](https://github.com/eyazdpour/which-door/is
 - **Host lines move off the TV.** The cue lines on each card were written for the host and shown to everyone. They become data for the host, and the TV shows only what the players need. ([#2](https://github.com/eyazdpour/which-door/issues/2))
 - **Timed rounds stay with the operator.** A person at the laptop is faster and fairer than any agent at catching the moment of a right answer. The interface tells the host when a live round starts and ends. ([#3](https://github.com/eyazdpour/which-door/issues/3))
 
-## 1.3 Clearer
+## 1.3 Clearer (shipped in 1.3.0)
 
 - **An opening briefing.** The first night went straight to the first door, and nobody knew how the evening would unfold. Before the first door, the TV and the host will explain the goal, how stars lead to the final, what tribes are for when stars are personal, and what gifts and sauce mean. The surprises stay surprises; the rules do not. ([#4](https://github.com/eyazdpour/which-door/issues/4))
 - **Fuller rules and a worked example on every card.** One or two sentences were not enough for a room hearing a game for the first time. Every card gets a short demonstration the host walks through before play starts. ([#5](https://github.com/eyazdpour/which-door/issues/5))

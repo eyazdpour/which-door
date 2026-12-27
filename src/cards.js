@@ -114,7 +114,7 @@ function charadeRound(sh, t) {
 const tScore = rows => h('div', { class: 'tscore' }, rows.map(x => h('div', { class: 'ts', style: { '--tc': DATA.tribes[x.t].color } }, h('b', {}, fa(x.v)), h('span', {}, tName(x.t)))));
 /* A card that cannot be played right now (no legal target) pays a small consolation instead of stalling the show. */
 async function fizzle(sh, pl, text) {
-  await sh.show({ title: 'این در امشب خالی بود', body: big(text + ' به جایش ' + pl.name + ' دو ستاره می‌گیرد.') });
+  await sh.show({ title: 'این در امشب خالی بود', plain: true, body: big(text + ' به جایش ' + pl.name + ' دو ستاره می‌گیرد.') });
   addStars(pl.id, 2);
   return 'دو ستاره';
 }
