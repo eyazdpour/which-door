@@ -149,7 +149,7 @@ function buildPlan(count, passes, target, short, rand) {
     let reg = mix(p.reg);
     if (p.kind === 'first') {            // three easy cards open the show, so the first turns teach stars and gifts
       const lead = [];
-      for (let k = 0; k < reg.length && lead.length < 3; k++) if (EASY.includes(reg[k])) { lead.push(reg[k]); reg.splice(k, 1); k--; }
+      for (let k = 0; k < reg.length && lead.length < 3; k++) if (EASY.includes(reg[k]) && !lead.includes(reg[k])) { lead.push(reg[k]); reg.splice(k, 1); k--; }
       reg = lead.concat(reg);
     }
     p.centre.forEach(c => reg.splice(Math.min(reg.length, Math.max(2, Math.round(count * c[1]) + ri(3) - 1)), 0, c[0]));
@@ -269,12 +269,16 @@ function closeModal(wrap) {
 function closeAllModals() { [...modalRoot().children].forEach(closeModal); document.body.classList.remove('is-live'); }
 const busy = () => !!modalRoot().firstElementChild;
 const head = (kicker, title) => [kicker && h('div', { class: 'kicker' }, kicker), title && h('h2', { class: 'ctitle' }, title)];
-const sayLine = t => (t && CUES) ? h('p', { class: 'say' }, h('b', {}, 'مجری: '), t) : null;
+const sayLine = t => t ? h('p', { class: 'say' }, h('b', {}, 'مجری: '), t) : null;
+/* Cue lines are drawn on the TV only when the operator wants them and no host is listening on the interface. */
+function paintCues() { document.body.classList.toggle('no-cues', !CUES || (typeof HOST !== 'undefined' && HOST.linked())); }
 
 function dialog(o) {
   return new Promise(res => {
     const acts = h('div', { class: 'acts' });
     const m = openModal([head(o.kicker, o.title), sayLine(o.say), o.body && h('div', { class: 'mbody' }, o.body), acts], { wide: o.wide, cls: o.cls });
+    if (o.say) m.dataset.say = o.say;
+    if (o.private) m.dataset.private = '1';
     (o.actions || OK).forEach(a => acts.append(btn(a.label, () => { closeModal(m); res(a.k); }, a.kind)));
   });
 }
@@ -311,6 +315,7 @@ function pickFrom(o) {
   return new Promise(res => {
     const m = openModal([head(o.kicker, o.title), o.sub && h('p', { class: 'sub' }, o.sub),
       h('div', { class: 'opts ' + (o.cls || '') }, o.options.map(x => h('button', { class: 'opt', type: 'button', onclick: () => { closeModal(m); res(x.k); } }, h('b', {}, x.label), x.note && h('small', {}, x.note))))], { wide: o.wide });
+    if (o.private) m.dataset.private = '1';
   });
 }
 function pickNumber(o) {
@@ -338,7 +343,7 @@ function makeTimer(sec, opts) {
   opts = opts || {};
   let remain = sec * 1000, total = sec * 1000, end = 0, id = null, startedAt = 0, atStart = 0, elapsed = 0, fired = false, lastSec = -1;
   const num = h('div', { class: 't-num' }), fill = h('i');
-  const el = h('div', { class: 'timer', role: 'timer' }, num, h('div', { class: 't-bar' }, fill));
+  const el = h('div', { class: 'timer', role: 'timer', 'data-sec': sec, 'data-state': 'stopped' }, num, h('div', { class: 't-bar' }, fill));
   const left = () => id ? Math.max(0, end - performance.now()) : remain;
   function paint() {
     const l = left(), s = Math.ceil(l / 1000 - 1e-6);
@@ -349,13 +354,13 @@ function makeTimer(sec, opts) {
     if (!id) return;
     if (performance.now() >= end) {
       clearInterval(id); id = null; elapsed += atStart; remain = 0; fired = true; paint();
-      el.classList.add('done'); SFX.buzz(); if (opts.onEnd) opts.onEnd();
+      el.classList.add('done'); el.dataset.state = 'ended'; SFX.buzz(); if (opts.onEnd) opts.onEnd();
       return;
     }
     paint();
   }
-  function start() { if (id || remain <= 0) return; startedAt = performance.now(); atStart = remain; end = startedAt + remain; lastSec = -1; id = setInterval(tick, 100); paint(); }
-  function stop() { if (!id) return; clearInterval(id); id = null; const now = performance.now(); elapsed += Math.min(now - startedAt, atStart); remain = Math.max(0, end - now); paint(); }
+  function start() { if (id || remain <= 0) return; startedAt = performance.now(); atStart = remain; end = startedAt + remain; lastSec = -1; id = setInterval(tick, 100); el.dataset.state = 'running'; paint(); }
+  function stop() { if (!id) return; clearInterval(id); id = null; const now = performance.now(); elapsed += Math.min(now - startedAt, atStart); remain = Math.max(0, end - now); el.dataset.state = 'stopped'; paint(); }
   paint();
   return {
     el, start, stop,
@@ -377,8 +382,8 @@ function cardShell(n, meta, label) {
       return new Promise(res => {
         kick.textContent = o.kicker || base;
         ttl.textContent = o.title || meta.name;
-        setKids(say); say.hidden = !(o.say && CUES);
-        if (o.say && CUES) add(say, [h('b', {}, 'مجری: '), o.say]);
+        setKids(say); say.hidden = !o.say; wrap.dataset.say = o.say || '';
+        if (o.say) add(say, [h('b', {}, 'مجری: '), o.say]);
         setKids(body); add(body, [o.body]);
         setKids(acts, ...(o.actions || OK).map(a => kbtn(a.label, () => res(a.k), a.kind, a.key)));
         // live: the clock is running or the order matters. The operator owns the controls and the host stays quiet.

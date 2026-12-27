@@ -80,7 +80,7 @@ What good looks like
 - [I] A scripted host finishes complete shows (ten players with three choices, nine with two, five with three) using only status, actions and wait. It never reads the page and never moves the mouse.
 - [I] Every step is one call: the reply to an action already contains the next status.
 - [I] No status in those shows is longer than 2,500 characters, and the typical one is under 1,200.
-- [I] A call through the launcher returns in under 300 ms on the laptop.
+- [I] A status call or a press through the launcher returns in under 300 ms on the laptop. Opening a door returns when its card is on screen, after the door's own swing of about a second.
 - [I] During a live stage every host press is refused, and wait returns within one second of the operator's press.
 - [I] Secret scan: across those shows no status contains any hidden word, name, number or role the game drew, or the title of a card before its door is open.
 - [I] The same calls from another address on the network are refused.
@@ -241,7 +241,7 @@ Change any of these and the work follows.
 
 | Release | Issues | State |
 |---|---|---|
-| 1.2 A host that keeps up | #1 #2 #3 | Not started |
+| 1.2 A host that keeps up | #1 #2 #3 | Shipped in 1.2.0 |
 | 1.3 Clearer | #4 #5 #6 #7 | Not started |
 | 1.4 Fairer, with more bite | #8 #9 #10 | Not started |
 | 1.5 Themes, and more games | #11 #12 #21 | Not started |

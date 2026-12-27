@@ -12,7 +12,7 @@ async function hotSeat(sh, pl, sec, intro) {
     actions: [{ k: 'go', label: 'پشتش به ماست؛ اسم را نشان بده', kind: 'primary' }]
   });
   let item = drawWho(pl.id), swapped = false, over = false, settle = null;
-  const nameEl = h('div', { class: 'bigword' }), catEl = h('div', { class: 'cat' });
+  const nameEl = h('div', { class: 'bigword', 'data-hush': '' }), catEl = h('div', { class: 'cat', 'data-hush': '' });
   const paint = () => { nameEl.textContent = item.name; catEl.textContent = item.cat; };
   const stage = () => {
     const acts = over
@@ -97,7 +97,7 @@ function drawBoard(order) {
 function charadeRound(sh, t) {
   return new Promise(res => {
     let n = 0, over = false, late = false;
-    const word = h('div', { class: 'bigword' }), cnt = h('div', { class: 'count' });
+    const word = h('div', { class: 'bigword', 'data-hush': '' }), cnt = h('div', { class: 'count' });
     const count = () => { cnt.textContent = 'درست: ' + fa(n); };
     const next = () => { word.textContent = drawFrom('charades'); count(); };
     const tm = sh.timer(S.short ? 45 : 60, { onEnd: () => { over = true; stage(); } });
@@ -320,7 +320,7 @@ const TYPES = {
       const go = await sh.show({ title: 'سس‌شناس', say: eater.name + '، پشت به تلویزیون! یک سسِ ناشناس می‌چشی و باید شماره‌اش را بگویی.', body: rules(['دقیق گفتی: یک کادو و سه ستاره.', 'با یک شماره اختلاف: سه ستاره.', 'بیشتر از آن: هیچ… فقط سوختی!']), actions: [{ k: 'go', label: 'پشتش به ماست؛ شماره را نشان بده', kind: 'primary' }, { k: 'no', label: 'نمی‌خواهد بچشد', kind: 'ghost' }] });
       if (go === 'no') return 'رد کرد';
       const lv = 1 + rnd(S.sauceMax);
-      await sh.show({ title: 'این سس را به او بدهید', body: [h('div', { class: 'sauce-big' }, h('small', {}, 'سسِ شماره‌ی'), h('b', {}, fa(lv))), big('هیس! هیچ‌کس شماره را نگوید.')], actions: [{ k: 'g', label: 'چشید؛ حدسش را ثبت کن', kind: 'primary' }] });
+      await sh.show({ title: 'این سس را به او بدهید', body: [h('div', { class: 'sauce-big', 'data-hush': '' }, h('small', {}, 'سسِ شماره‌ی'), h('b', {}, fa(lv))), big('هیس! هیچ‌کس شماره را نگوید.')], actions: [{ k: 'g', label: 'چشید؛ حدسش را ثبت کن', kind: 'primary' }] });
       const g = await pickFrom({ kicker: 'سس‌شناس', title: eater.name + ' می‌گوید شماره‌ی چند بود؟', cls: 'lvls', wide: true, options: levelOpts(() => '') });
       const d = Math.abs(g - lv), eid = eater.id;
       mutate(() => { const e = P(eid); e.sauces++; e.maxSauce = Math.max(e.maxSauce || 0, lv); });
@@ -434,7 +434,7 @@ const TYPES = {
     async run({ sh, pl }) {
       await sh.show({ title: 'قفسه‌ی حافظه', say: pl.name + '، خوب نگاه کن. قفسه چند ثانیه دیده می‌شود، بعد پرده می‌افتد و یک چیز عوض می‌شود.', body: rules(['هشت چیز روی قفسه است؛ ده ثانیه نگاه کن.', 'بعد از پرده بگو کدام عوض شده.', 'درست گفتی: دو ستاره.']), actions: [{ k: 'go', label: 'قفسه را نشان بده', kind: 'primary' }] });
       const items = shuffle(DATA.shelf).slice(0, 9), shown = items.slice(0, 8), slot = rnd(8);
-      const grid = h('div', { class: 'shelf' }), note = h('div', { class: 'cat' });
+      const grid = h('div', { class: 'shelf', 'data-hush': '' }), note = h('div', { class: 'cat' });
       const paint = (arr, mode) => { setKids(grid, ...arr.map((e, i) => h('div', { class: 'slot' + (mode === 'cover' ? ' cover' : '') + (mode === 'mark' && i === slot ? ' hit' : '') }, mode === 'cover' ? '' : e))); };
       paint(shown); note.textContent = 'خوب نگاه کن…';
       sh.show({ title: 'قفسه‌ی حافظه', live: true, body: [grid, note], actions: [] });
@@ -456,7 +456,7 @@ const TYPES = {
       const pic = drawFrom('pictures'), order = shuffle([...Array(16).keys()]);
       let open = 0, locked = false;
       const tiles = Array.from({ length: 16 }, () => h('i', {}));
-      const frame = h('div', { class: 'frag' }, h('span', { class: 'frag-pic' }, pic), h('div', { class: 'frag-cover' }, tiles));
+      const frame = h('div', { class: 'frag', 'data-hush': '' }, h('span', { class: 'frag-pic' }, pic), h('div', { class: 'frag-cover' }, tiles));
       const cnt = h('div', { class: 'count' });
       const paint = () => { cnt.textContent = fa(open) + ' تکه از ۱۶'; };
       const iv = setInterval(() => { if (locked || open >= 16) return; tiles[order[open]].classList.add('off'); open++; paint(); SFX.tock(); }, 2200);
@@ -476,7 +476,7 @@ const TYPES = {
     async run({ sh, pl }) {
       const mates = members(pl.tribe).filter(p => p.id !== pl.id).map(p => p.id);
       await sh.show({ title: 'رله‌ی سرنخ', say: pl.name + ' پشت به تلویزیون می‌نشیند. هم‌قبیله‌ای‌ها نوبتی فقط یک کلمه سرنخ می‌دهند. با سرنخِ کمتر، ستاره‌ی بیشتر.', body: [big('سرنخ‌دهنده‌ها: ' + (mates.length ? mates.map(i => P(i).name).join('، ') : 'همه‌ی جمع')), rules(['هر سرنخ فقط یک کلمه؛ خودِ کلمه و هم‌خانواده‌اش ممنوع.', 'حداکثر پنج سرنخ. بعد از هر سرنخ یک حدس.', 'با یک سرنخ: چهار ستاره. دو یا سه: سه ستاره. چهار یا پنج: دو ستاره.'])], actions: [{ k: 'go', label: 'پشتش به ماست؛ کلمه را نشان بده', kind: 'primary' }] });
-      const w = drawFrom('clueWords'), word = h('div', { class: 'bigword' }, w), cnt = h('div', { class: 'count' });
+      const w = drawFrom('clueWords'), word = h('div', { class: 'bigword', 'data-hush': '' }, w), cnt = h('div', { class: 'count' });
       let n = 1;
       for (;;) {
         cnt.textContent = 'سرنخِ ' + fa(n) + ' از ۵';

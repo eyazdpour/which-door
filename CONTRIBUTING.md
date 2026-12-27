@@ -21,7 +21,8 @@ The tests drive a real browser with [Playwright](https://playwright.dev):
 npm install
 npx playwright install chromium
 npm test                          # everything, about ten minutes
-node test/run.mjs checks          # one part: checks, types, shows, shots or net
+node test/unit.mjs                # unit tests: the engine, the launcher, the host wrapper (seconds)
+node test/run.mjs checks          # one integration part: checks, types, shows, shots, net or host
 node test/run.mjs docs            # rewrite the pictures in the README
 ```
 

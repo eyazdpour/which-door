@@ -1,7 +1,7 @@
 // Verification for the three-pass show: autopilot shows, every card, recovery, input guards, layouts and the two-device dealer.
 // Paths are found from this file. Environment: PLAYWRIGHT (module path, if it is not installed beside this folder),
 // CHROME (a browser to use instead of Playwright's own), CHROME_NO_SANDBOX=1 (containers), GAME_PAGE, GAME_SERVER.
-// Parts: checks, types, shows, shots, net; `docs` rewrites the pictures in the README and is not part of a full run.
+// Parts: checks, types, shows, shots, net, host; `docs` rewrites the pictures in the README and is not part of a full run.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -424,6 +424,135 @@ if (MODE === 'all' || MODE === 'shots') {
     await ctx.close();
   }
   console.log('screens done');
+}
+
+/* ===== A scripted host: it runs a show through the host interface alone. It never reads the page and never uses the mouse.
+   The operator's part (live rounds) is played separately, the way a person at the laptop would. ===== */
+function hostChoice(st, rng) {
+  const cs = st.controls || [], at = a => a[Math.floor(rng() * a.length)];
+  const of = k => cs.filter(c => c.kind === k), buttons = of('button'), players = of('player');
+  if (st.phase === 'setup') return null;
+  if (st.phase === 'tribes') return 'press شروعِ مسابقه';
+  if (st.phase === 'board') return 'door ' + at(st.doors);
+  if (st.phase === 'round-end' || st.phase === 'final' || st.phase === 'done') { const b = buttons.find(c => /^ادامه/.test(c.label)); return b ? 'press ' + b.n : null; }
+  if (!cs.length) return null;
+  if (of('box').length) return 'press ' + at(of('box')).n;
+  if (of('option').length) return 'press ' + at(of('option')).n;
+  if (st.number != null && rng() < 0.5) return 'set ' + Math.floor(rng() * 4);
+  if (players.length && st.phase === 'window') {
+    const confirm = buttons.find(c => c.label === 'تأیید'), off = players.filter(c => !c.on), others = buttons.filter(c => c !== confirm);
+    if (confirm && (rng() < 0.6 || !off.length)) return 'press ' + confirm.n;
+    if (!players.some(c => c.on) && others.length && rng() < 0.1) return 'press ' + at(others).n;
+    return 'pick ' + at(off.length ? off : players).label;
+  }
+  if (!buttons.length) return null;
+  return 'press ' + (rng() < 0.6 ? buttons[0] : at(buttons)).n;
+}
+/* What the room must not hear: the words now showing in marked places, apart from the players' own names. */
+const hushWords = page => page.evaluate(() => {
+  const names = S ? S.players.map(p => p.name) : [], out = [];
+  document.querySelectorAll('#modals [data-hush]').forEach(e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.textContent.trim(); if (t.length >= 3 && !names.includes(t) && !/^(وقت تمام شد|سسِ شماره‌ی)$/.test(t)) out.push(t); } });
+  return out;
+});
+async function hostShow(page, io, seed, names, opts) {
+  opts = opts || {};
+  const rng = mulberry(seed), log = [], sizes = [];
+  let refusedLive = 0, waits = 0;
+  const see = async (st, text) => {
+    sizes.push(text.length);
+    for (const w of await hushWords(page)) if (text.includes(w)) fail(`host seed ${seed}: the status gives away «${w}»`);
+    if ((await page.$('#modals > :last-child [data-hush]')) && st.phase !== 'private' && !/hidden:/.test(text)) fail(`host seed ${seed}: a hidden word is on screen and the status does not say so`);
+    if (st.phase === 'board') { const next = await page.evaluate(() => TYPES[S.plan[S.played]] ? TYPES[S.plan[S.played]].name : ''); if (next && text.includes(next)) fail(`host seed ${seed}: the status names the next card «${next}»`); }
+  };
+  let r = await io.act('names ' + names.join('، ')); await see(r.status, r.text);
+  r = await io.act('press مامان‌بزرگ');
+  if (opts.passes === 2) r = await io.act('press دو بار');
+  r = await io.act('press قرعه‌کشیِ قبیله‌ها'); await see(r.status, r.text);
+  if (r.status.phase !== 'tribes') { fail(`host seed ${seed}: could not start from the first screen: ${r.text.split('\n').slice(0, 3).join(' | ')}`); return; }
+  for (let i = 0; i < 2500; i++) {
+    const st = r.status;
+    if (st.phase === 'done' && !(st.controls || []).some(c => /^ادامه/.test(c.label)) ) break;
+    if (st.live) {
+      // the host may not press now; the operator plays the round
+      if (refusedLive < 6) { const x = await io.act('press 1'); if (!/^refused/.test(x.text)) fail(`host seed ${seed}: a press during a live round was not refused`); refusedLive++; }
+      const did = await step(page, rng); log.push('op:' + did);
+      await page.waitForTimeout(did === 'wait' ? 40 : 12);
+      r = await io.act('status'); await see(r.status, r.text); continue;
+    }
+    const cmd = hostChoice(st, rng);
+    if (!cmd) { waits++; await page.waitForTimeout(30); r = await io.act('status'); if (waits > 900) { fail(`host seed ${seed}: nothing to do for too long in phase ${st.phase}; last: ${log.slice(-6).join(' | ')}`); break; } continue; }
+    waits = 0; log.push(cmd);
+    r = await io.act(cmd); await see(r.status, r.text);
+    if (/^(unknown|error)/.test(r.text)) fail(`host seed ${seed}: «${cmd}» answered: ${r.text.split('\n')[0]}`);
+  }
+  const s = await state(page);
+  if (!s || s.phase !== 'done' || !s.final || !s.final.winner) fail(`host seed ${seed}: the show did not finish (phase ${s && s.phase}); last: ${log.slice(-8).join(' | ')}`);
+  else {
+    const picks = s.players.map(p => p.picks);
+    if (new Set(picks).size !== 1) fail(`host seed ${seed}: unequal picks ${picks.join(',')}`);
+  }
+  sizes.sort((a, b) => a - b);
+  const longest = sizes[sizes.length - 1], typical = sizes[Math.floor(sizes.length / 2)];
+  if (longest > 2500) fail(`host seed ${seed}: a status of ${longest} characters`);
+  if (typical > 1200) fail(`host seed ${seed}: the typical status is ${typical} characters`);
+  console.log(`host seed ${seed}: ${names.length} players, ${s ? s.passes : '?'} rounds, ${log.length} steps, ${sizes.length} statuses (typical ${typical}, longest ${longest} characters), ${refusedLive} live presses refused`);
+}
+
+if (MODE === 'all' || MODE === 'host') {
+  // --- inside the page: whole shows through whichDoor alone ---
+  for (const [seed, n, passes] of [[1, 9, 2], [2, 5, 3]]) {
+    const page = await newPage(browser, true);
+    const io = { act: cmd => page.evaluate(async c => { const text = await whichDoor.act(c); return { text, status: whichDoor.json() }; }, cmd) };
+    await hostShow(page, io, seed, NAMES.slice(0, n), { passes });
+    await page.context().close();
+  }
+  // --- through the launcher: the same, over the laptop's own interface ---
+  const srv = spawn(process.execPath, [SERVER, '8793'], { stdio: 'ignore' });
+  await new Promise(r => setTimeout(r, 900));
+  const H = 'http://127.0.0.1:8793/api/host/';
+  const httpAct = async cmd => { const r = await fetch(H + 'act?format=json', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd }) }); if (!r.ok) return { text: 'error ' + r.status + ' ' + await r.text(), status: {} }; const j = await r.json(); return { text: j.text, status: j.status || {} }; };
+  try {
+    {
+      const page = await newPage(browser, true, null, 'http://localhost:8793/');
+      await page.waitForFunction(() => NET.ok);
+      await hostShow(page, { act: httpAct }, 3, NAMES.slice(0, 10), {});
+      await page.context().close();
+    }
+    {
+      // at real speed: timing, the live rule, cue lines, and who may call
+      const page = await newPage(browser, false, null, 'http://localhost:8793/');
+      await page.waitForFunction(() => NET.ok);
+      const cueShown = () => page.evaluate(() => { const e = document.querySelector('#modals .say'); return !!e && getComputedStyle(e).display !== 'none'; });
+      await page.fill('#names', NAMES.slice(0, 6).join('\n'));
+      await page.click('#start-draw'); await page.waitForSelector('.tribes-view'); await page.click('text=شروعِ مسابقه'); await page.waitForSelector('.wall');
+      await page.evaluate(() => { S.plan[0] = 'five'; persist(); });
+      await page.locator('.door').nth(2).click(); await page.waitForSelector('.modal.card');
+      if (!await cueShown()) fail('host: with no host listening, the cue line should be on the card');
+      let t0 = Date.now(), r = await httpAct('status');
+      if (Date.now() - t0 > 300) fail(`host: a status call took ${Date.now() - t0} ms`);
+      if (!r.status.say || !(r.status.rules || []).length) fail('host: the status of a card should carry its cue line and its rules');
+      await page.waitForFunction(() => document.body.classList.contains('no-cues'), null, { timeout: 25000 }).catch(() => fail('host: the page did not learn that a host is listening'));
+      if (await cueShown()) fail('host: with a host listening, the cue line must leave the TV');
+      t0 = Date.now(); r = await httpAct('press 1');
+      if (Date.now() - t0 > 600) fail(`host: a press took ${Date.now() - t0} ms`);
+      if (!r.status.clock || r.status.clock.state !== 'stopped') fail('host: the question should be showing with the clock stopped: ' + JSON.stringify(r.status.clock));
+      r = await httpAct('press s');
+      if (!r.status.live || r.status.clock.state !== 'running') fail('host: after S the round should be live with the clock running');
+      r = await httpAct('press space');
+      if (!/^refused/.test(r.text) || !(await page.$('.modal.card[data-phase="live"]'))) fail('host: a press in a live round must be refused and change nothing');
+      const waiting = (async () => { const t = Date.now(), x = await fetch(H + 'wait?timeout=20&format=json').then(q => q.json()); return { ms: Date.now() - t, x }; })();
+      await page.waitForTimeout(700);
+      const pressed = Date.now();
+      await page.keyboard.press('Space');
+      const w = await waiting;
+      if (Date.now() - pressed > 1000) fail(`host: wait came back ${Date.now() - pressed} ms after the operator's press`);
+      if (w.x.status.live) fail('host: after the operator pressed, the status should no longer be live');
+      // another device on the network is refused
+      const lan = await fetch('http://127.0.0.1:8793/api/info').then(q => q.json()).then(j => j.lan[0]);
+      if (lan) { const code = await fetch(lan + '/api/host/status').then(q => q.status).catch(() => 0); if (code !== 403) fail('host: a call from another address answered ' + code); }
+      await page.context().close();
+    }
+  } finally { srv.kill(); }
 }
 
 if (MODE === 'docs') {

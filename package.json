@@ -1,6 +1,6 @@
 {
   "name": "which-door",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A Persian (RTL) game-show night for your TV: numbered doors, tribes, gifts, hot sauce and an optional AI voice host. Runs locally from one HTML file.",
   "private": true,
   "license": "MIT",
@@ -10,7 +10,9 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node kit/server.mjs 8000",
-    "test": "node build.mjs && node test/run.mjs"
+    "test:unit": "node test/unit.mjs",
+    "test:integration": "node test/run.mjs",
+    "test": "node build.mjs && node test/unit.mjs && node test/run.mjs"
   },
   "devDependencies": {
     "playwright": "^1.49.0"

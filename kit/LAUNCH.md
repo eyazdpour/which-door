@@ -10,6 +10,7 @@ This page is spoiler-free. It covers starting the game, connecting the phone, re
 | `server.mjs` | A small launcher that serves the game on this laptop and on the home Wi-Fi. |
 | `start.cmd` | Double-click to run the launcher on Windows. |
 | `start.sh` | Runs the launcher on macOS and Linux. |
+| `host.mjs` | The AI host's way into the game: status as text, actions as short commands. |
 | `AGENTS.md` | The host's playbook, for a person or an AI voice host. Contains spoilers. |
 | `LAUNCH.md` | This page. |
 | `NOTICES.txt` | Licences of the fonts and the QR code library built into the game. |
@@ -51,6 +52,20 @@ If the phone does not connect:
 If it still fails, skip it. When the game reaches that point, choose **«بدونِ گوشیِ وصل ادامه بده»** and pass around any phone that has the page open.
 
 A phone that locks or switches apps hides whatever was on its screen.
+
+## Connect an AI host (optional)
+
+An AI voice host follows the game through `host.mjs`: it reads a few lines of text for every step and answers with short commands. It does not look at the page, so the room does not wait for it.
+
+1. Start the game as above and leave the page open on this laptop.
+2. Open **this folder** as the agent's project or working folder, so that it reads `AGENTS.md`.
+3. Give the agent one of these, whichever it can use:
+   - **A tool server.** Add one with the command `node` and the arguments `host.mjs mcp` (give the full path to `host.mjs` if the agent asks for one). The agent then has three tools: `game_status`, `game_do` and `game_wait`.
+   - **Commands.** If the agent can run commands in this folder, it needs nothing else: the playbook tells it to use `node host.mjs status`.
+   - **A browser only.** The playbook tells it to call `whichDoor.status()` in the page.
+4. Check it before the guests arrive: in a terminal in this folder, `node host.mjs status` should print a few lines that start with `Which Door? status`.
+
+The host interface answers this laptop only. A phone on the Wi-Fi cannot use it. While a host is connected, the host's cue lines are not drawn on the TV.
 
 ## Rehearsal and the real show
 

@@ -22,7 +22,7 @@ async function attempt(sh, o) {
 function tallyRound(sh, o) {
   return new Promise(res => {
     let n = 0, over = false, late = false;
-    const face = h('div', { class: 'tally-face' }), cnt = h('div', { class: 'count' });
+    const face = h('div', o.hush ? { class: 'tally-face', 'data-hush': '' } : { class: 'tally-face' }), cnt = h('div', { class: 'count' });
     const full = () => !!o.max && n >= o.max;
     const count = () => { cnt.textContent = 'درست: ' + fa(n) + (o.max ? ' از ' + fa(o.max) : ''); };
     const next = () => { setKids(face, o.draw()); count(); };
@@ -83,7 +83,7 @@ Object.assign(TYPES, {
     async run({ sh, pl }) {
       const mates = members(pl.tribe).filter(p => p.id !== pl.id).map(p => p.id), sec = 50;
       await sh.show({ title: 'لب‌خوانی', say: pl.name + ' پشت به تلویزیون می‌نشیند. هم‌قبیله‌ای‌ها جمله را فقط لب می‌زنند: بدونِ صدا!', body: [big('لب‌زن‌ها: ' + (mates.length ? mates.map(i => P(i).name).join('، ') : 'همه‌ی جمع')), rules(['صدا و اشاره ممنوع؛ فقط لب.', fa(sec) + ' ثانیه. هر جمله‌ی درست یک ستاره، تا چهار ستاره.', 'اگر سه تا یا بیشتر شد، هر لب‌زن هم یک ستاره می‌گیرد.'])], actions: [{ k: 'go', label: 'پشتش به ماست؛ برو!', kind: 'primary' }] });
-      const n = await tallyRound(sh, { title: 'لب‌خوانی', sec, draw: () => h('div', { class: 'bigword sm' }, drawFrom('lips')) });
+      const n = await tallyRound(sh, { title: 'لب‌خوانی', sec, hush: true, draw: () => h('div', { class: 'bigword sm' }, drawFrom('lips')) });
       return payTeam(sh, pl, mates, n);
     } },
 
@@ -91,7 +91,7 @@ Object.assign(TYPES, {
     async run({ sh, pl }) {
       const mates = members(pl.tribe).filter(p => p.id !== pl.id).map(p => p.id), sec = 60;
       await sh.show({ title: 'کلمه‌ی ممنوعه', say: 'این بار هم‌قبیله‌ای‌های ' + pl.name + ' پشت به تلویزیون می‌نشینند و او کلمه را توضیح می‌دهد… بدونِ سه کلمه‌ای که قرمز شده.', body: [big('حدس‌زن‌ها: ' + (mates.length ? mates.map(i => P(i).name).join('، ') : 'همه‌ی جمع')), rules(['خودِ کلمه و سه کلمه‌ی قرمز ممنوع است؛ ادا درآوردن هم.', 'بقیه مراقب‌اند: کلمه‌ی ممنوعه شنیدید، بگویید «بوق!» تا آن کلمه رد شود.', fa(sec) + ' ثانیه. هر کلمه یک ستاره، تا چهار ستاره.'])], actions: [{ k: 'go', label: 'پشت‌شان به ماست؛ برو!', kind: 'primary' }] });
-      const n = await tallyRound(sh, { title: 'کلمه‌ی ممنوعه', sec, draw: () => { const c = drawFrom('taboo'); return [h('div', { class: 'bigword sm' }, c.w), h('div', { class: 'stars-row ban' }, c.x.map(x => h('span', { class: 'chip bad' }, x)))]; } });
+      const n = await tallyRound(sh, { title: 'کلمه‌ی ممنوعه', sec, hush: true, draw: () => { const c = drawFrom('taboo'); return [h('div', { class: 'bigword sm' }, c.w), h('div', { class: 'stars-row ban' }, c.x.map(x => h('span', { class: 'chip bad' }, x)))]; } });
       return payTeam(sh, pl, mates, n);
     } },
 

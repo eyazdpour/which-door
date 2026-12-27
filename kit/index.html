@@ -168,6 +168,7 @@ kbd{font-family:var(--body);font-size:.72em;font-weight:800;padding:.05rem .5rem
 .live-flag[hidden]{display:none}
 .say{border-inline-start:.25rem solid var(--tone,var(--gold));padding:.25rem .9rem;margin:.2rem 0 .9rem;font-size:1.12rem;color:#dfe8f7;background:rgba(255,255,255,.04);border-radius:.3rem}
 .say b{color:var(--tone,var(--gold))}
+.no-cues .say{display:none}
 .mbody{display:grid;gap:.9rem;justify-items:stretch}
 .bigtext{font-size:1.5rem;font-weight:700;line-height:1.6}
 .bigword{font-family:var(--display);font-size:clamp(3rem,min(8vw,15vh),9rem);line-height:1.2;text-align:center;color:var(--gold);text-shadow:0 .2rem 0 rgba(0,0,0,.35);overflow-wrap:anywhere}
@@ -2959,7 +2960,7 @@ function buildPlan(count, passes, target, short, rand) {
     let reg = mix(p.reg);
     if (p.kind === 'first') {            // three easy cards open the show, so the first turns teach stars and gifts
       const lead = [];
-      for (let k = 0; k < reg.length && lead.length < 3; k++) if (EASY.includes(reg[k])) { lead.push(reg[k]); reg.splice(k, 1); k--; }
+      for (let k = 0; k < reg.length && lead.length < 3; k++) if (EASY.includes(reg[k]) && !lead.includes(reg[k])) { lead.push(reg[k]); reg.splice(k, 1); k--; }
       reg = lead.concat(reg);
     }
     p.centre.forEach(c => reg.splice(Math.min(reg.length, Math.max(2, Math.round(count * c[1]) + ri(3) - 1)), 0, c[0]));
@@ -3079,12 +3080,16 @@ function closeModal(wrap) {
 function closeAllModals() { [...modalRoot().children].forEach(closeModal); document.body.classList.remove('is-live'); }
 const busy = () => !!modalRoot().firstElementChild;
 const head = (kicker, title) => [kicker && h('div', { class: 'kicker' }, kicker), title && h('h2', { class: 'ctitle' }, title)];
-const sayLine = t => (t && CUES) ? h('p', { class: 'say' }, h('b', {}, 'مجری: '), t) : null;
+const sayLine = t => t ? h('p', { class: 'say' }, h('b', {}, 'مجری: '), t) : null;
+/* Cue lines are drawn on the TV only when the operator wants them and no host is listening on the interface. */
+function paintCues() { document.body.classList.toggle('no-cues', !CUES || (typeof HOST !== 'undefined' && HOST.linked())); }
 
 function dialog(o) {
   return new Promise(res => {
     const acts = h('div', { class: 'acts' });
     const m = openModal([head(o.kicker, o.title), sayLine(o.say), o.body && h('div', { class: 'mbody' }, o.body), acts], { wide: o.wide, cls: o.cls });
+    if (o.say) m.dataset.say = o.say;
+    if (o.private) m.dataset.private = '1';
     (o.actions || OK).forEach(a => acts.append(btn(a.label, () => { closeModal(m); res(a.k); }, a.kind)));
   });
 }
@@ -3121,6 +3126,7 @@ function pickFrom(o) {
   return new Promise(res => {
     const m = openModal([head(o.kicker, o.title), o.sub && h('p', { class: 'sub' }, o.sub),
       h('div', { class: 'opts ' + (o.cls || '') }, o.options.map(x => h('button', { class: 'opt', type: 'button', onclick: () => { closeModal(m); res(x.k); } }, h('b', {}, x.label), x.note && h('small', {}, x.note))))], { wide: o.wide });
+    if (o.private) m.dataset.private = '1';
   });
 }
 function pickNumber(o) {
@@ -3148,7 +3154,7 @@ function makeTimer(sec, opts) {
   opts = opts || {};
   let remain = sec * 1000, total = sec * 1000, end = 0, id = null, startedAt = 0, atStart = 0, elapsed = 0, fired = false, lastSec = -1;
   const num = h('div', { class: 't-num' }), fill = h('i');
-  const el = h('div', { class: 'timer', role: 'timer' }, num, h('div', { class: 't-bar' }, fill));
+  const el = h('div', { class: 'timer', role: 'timer', 'data-sec': sec, 'data-state': 'stopped' }, num, h('div', { class: 't-bar' }, fill));
   const left = () => id ? Math.max(0, end - performance.now()) : remain;
   function paint() {
     const l = left(), s = Math.ceil(l / 1000 - 1e-6);
@@ -3159,13 +3165,13 @@ function makeTimer(sec, opts) {
     if (!id) return;
     if (performance.now() >= end) {
       clearInterval(id); id = null; elapsed += atStart; remain = 0; fired = true; paint();
-      el.classList.add('done'); SFX.buzz(); if (opts.onEnd) opts.onEnd();
+      el.classList.add('done'); el.dataset.state = 'ended'; SFX.buzz(); if (opts.onEnd) opts.onEnd();
       return;
     }
     paint();
   }
-  function start() { if (id || remain <= 0) return; startedAt = performance.now(); atStart = remain; end = startedAt + remain; lastSec = -1; id = setInterval(tick, 100); paint(); }
-  function stop() { if (!id) return; clearInterval(id); id = null; const now = performance.now(); elapsed += Math.min(now - startedAt, atStart); remain = Math.max(0, end - now); paint(); }
+  function start() { if (id || remain <= 0) return; startedAt = performance.now(); atStart = remain; end = startedAt + remain; lastSec = -1; id = setInterval(tick, 100); el.dataset.state = 'running'; paint(); }
+  function stop() { if (!id) return; clearInterval(id); id = null; const now = performance.now(); elapsed += Math.min(now - startedAt, atStart); remain = Math.max(0, end - now); el.dataset.state = 'stopped'; paint(); }
   paint();
   return {
     el, start, stop,
@@ -3187,8 +3193,8 @@ function cardShell(n, meta, label) {
       return new Promise(res => {
         kick.textContent = o.kicker || base;
         ttl.textContent = o.title || meta.name;
-        setKids(say); say.hidden = !(o.say && CUES);
-        if (o.say && CUES) add(say, [h('b', {}, 'مجری: '), o.say]);
+        setKids(say); say.hidden = !o.say; wrap.dataset.say = o.say || '';
+        if (o.say) add(say, [h('b', {}, 'مجری: '), o.say]);
         setKids(body); add(body, [o.body]);
         setKids(acts, ...(o.actions || OK).map(a => kbtn(a.label, () => res(a.k), a.kind, a.key)));
         // live: the clock is running or the order matters. The operator owns the controls and the host stays quiet.
@@ -3409,7 +3415,7 @@ async function hotSeat(sh, pl, sec, intro) {
     actions: [{ k: 'go', label: 'پشتش به ماست؛ اسم را نشان بده', kind: 'primary' }]
   });
   let item = drawWho(pl.id), swapped = false, over = false, settle = null;
-  const nameEl = h('div', { class: 'bigword' }), catEl = h('div', { class: 'cat' });
+  const nameEl = h('div', { class: 'bigword', 'data-hush': '' }), catEl = h('div', { class: 'cat', 'data-hush': '' });
   const paint = () => { nameEl.textContent = item.name; catEl.textContent = item.cat; };
   const stage = () => {
     const acts = over
@@ -3494,7 +3500,7 @@ function drawBoard(order) {
 function charadeRound(sh, t) {
   return new Promise(res => {
     let n = 0, over = false, late = false;
-    const word = h('div', { class: 'bigword' }), cnt = h('div', { class: 'count' });
+    const word = h('div', { class: 'bigword', 'data-hush': '' }), cnt = h('div', { class: 'count' });
     const count = () => { cnt.textContent = 'درست: ' + fa(n); };
     const next = () => { word.textContent = drawFrom('charades'); count(); };
     const tm = sh.timer(S.short ? 45 : 60, { onEnd: () => { over = true; stage(); } });
@@ -3717,7 +3723,7 @@ const TYPES = {
       const go = await sh.show({ title: 'سس‌شناس', say: eater.name + '، پشت به تلویزیون! یک سسِ ناشناس می‌چشی و باید شماره‌اش را بگویی.', body: rules(['دقیق گفتی: یک کادو و سه ستاره.', 'با یک شماره اختلاف: سه ستاره.', 'بیشتر از آن: هیچ… فقط سوختی!']), actions: [{ k: 'go', label: 'پشتش به ماست؛ شماره را نشان بده', kind: 'primary' }, { k: 'no', label: 'نمی‌خواهد بچشد', kind: 'ghost' }] });
       if (go === 'no') return 'رد کرد';
       const lv = 1 + rnd(S.sauceMax);
-      await sh.show({ title: 'این سس را به او بدهید', body: [h('div', { class: 'sauce-big' }, h('small', {}, 'سسِ شماره‌ی'), h('b', {}, fa(lv))), big('هیس! هیچ‌کس شماره را نگوید.')], actions: [{ k: 'g', label: 'چشید؛ حدسش را ثبت کن', kind: 'primary' }] });
+      await sh.show({ title: 'این سس را به او بدهید', body: [h('div', { class: 'sauce-big', 'data-hush': '' }, h('small', {}, 'سسِ شماره‌ی'), h('b', {}, fa(lv))), big('هیس! هیچ‌کس شماره را نگوید.')], actions: [{ k: 'g', label: 'چشید؛ حدسش را ثبت کن', kind: 'primary' }] });
       const g = await pickFrom({ kicker: 'سس‌شناس', title: eater.name + ' می‌گوید شماره‌ی چند بود؟', cls: 'lvls', wide: true, options: levelOpts(() => '') });
       const d = Math.abs(g - lv), eid = eater.id;
       mutate(() => { const e = P(eid); e.sauces++; e.maxSauce = Math.max(e.maxSauce || 0, lv); });
@@ -3831,7 +3837,7 @@ const TYPES = {
     async run({ sh, pl }) {
       await sh.show({ title: 'قفسه‌ی حافظه', say: pl.name + '، خوب نگاه کن. قفسه چند ثانیه دیده می‌شود، بعد پرده می‌افتد و یک چیز عوض می‌شود.', body: rules(['هشت چیز روی قفسه است؛ ده ثانیه نگاه کن.', 'بعد از پرده بگو کدام عوض شده.', 'درست گفتی: دو ستاره.']), actions: [{ k: 'go', label: 'قفسه را نشان بده', kind: 'primary' }] });
       const items = shuffle(DATA.shelf).slice(0, 9), shown = items.slice(0, 8), slot = rnd(8);
-      const grid = h('div', { class: 'shelf' }), note = h('div', { class: 'cat' });
+      const grid = h('div', { class: 'shelf', 'data-hush': '' }), note = h('div', { class: 'cat' });
       const paint = (arr, mode) => { setKids(grid, ...arr.map((e, i) => h('div', { class: 'slot' + (mode === 'cover' ? ' cover' : '') + (mode === 'mark' && i === slot ? ' hit' : '') }, mode === 'cover' ? '' : e))); };
       paint(shown); note.textContent = 'خوب نگاه کن…';
       sh.show({ title: 'قفسه‌ی حافظه', live: true, body: [grid, note], actions: [] });
@@ -3853,7 +3859,7 @@ const TYPES = {
       const pic = drawFrom('pictures'), order = shuffle([...Array(16).keys()]);
       let open = 0, locked = false;
       const tiles = Array.from({ length: 16 }, () => h('i', {}));
-      const frame = h('div', { class: 'frag' }, h('span', { class: 'frag-pic' }, pic), h('div', { class: 'frag-cover' }, tiles));
+      const frame = h('div', { class: 'frag', 'data-hush': '' }, h('span', { class: 'frag-pic' }, pic), h('div', { class: 'frag-cover' }, tiles));
       const cnt = h('div', { class: 'count' });
       const paint = () => { cnt.textContent = fa(open) + ' تکه از ۱۶'; };
       const iv = setInterval(() => { if (locked || open >= 16) return; tiles[order[open]].classList.add('off'); open++; paint(); SFX.tock(); }, 2200);
@@ -3873,7 +3879,7 @@ const TYPES = {
     async run({ sh, pl }) {
       const mates = members(pl.tribe).filter(p => p.id !== pl.id).map(p => p.id);
       await sh.show({ title: 'رله‌ی سرنخ', say: pl.name + ' پشت به تلویزیون می‌نشیند. هم‌قبیله‌ای‌ها نوبتی فقط یک کلمه سرنخ می‌دهند. با سرنخِ کمتر، ستاره‌ی بیشتر.', body: [big('سرنخ‌دهنده‌ها: ' + (mates.length ? mates.map(i => P(i).name).join('، ') : 'همه‌ی جمع')), rules(['هر سرنخ فقط یک کلمه؛ خودِ کلمه و هم‌خانواده‌اش ممنوع.', 'حداکثر پنج سرنخ. بعد از هر سرنخ یک حدس.', 'با یک سرنخ: چهار ستاره. دو یا سه: سه ستاره. چهار یا پنج: دو ستاره.'])], actions: [{ k: 'go', label: 'پشتش به ماست؛ کلمه را نشان بده', kind: 'primary' }] });
-      const w = drawFrom('clueWords'), word = h('div', { class: 'bigword' }, w), cnt = h('div', { class: 'count' });
+      const w = drawFrom('clueWords'), word = h('div', { class: 'bigword', 'data-hush': '' }, w), cnt = h('div', { class: 'count' });
       let n = 1;
       for (;;) {
         cnt.textContent = 'سرنخِ ' + fa(n) + ' از ۵';
@@ -4031,7 +4037,7 @@ async function attempt(sh, o) {
 function tallyRound(sh, o) {
   return new Promise(res => {
     let n = 0, over = false, late = false;
-    const face = h('div', { class: 'tally-face' }), cnt = h('div', { class: 'count' });
+    const face = h('div', o.hush ? { class: 'tally-face', 'data-hush': '' } : { class: 'tally-face' }), cnt = h('div', { class: 'count' });
     const full = () => !!o.max && n >= o.max;
     const count = () => { cnt.textContent = 'درست: ' + fa(n) + (o.max ? ' از ' + fa(o.max) : ''); };
     const next = () => { setKids(face, o.draw()); count(); };
@@ -4092,7 +4098,7 @@ Object.assign(TYPES, {
     async run({ sh, pl }) {
       const mates = members(pl.tribe).filter(p => p.id !== pl.id).map(p => p.id), sec = 50;
       await sh.show({ title: 'لب‌خوانی', say: pl.name + ' پشت به تلویزیون می‌نشیند. هم‌قبیله‌ای‌ها جمله را فقط لب می‌زنند: بدونِ صدا!', body: [big('لب‌زن‌ها: ' + (mates.length ? mates.map(i => P(i).name).join('، ') : 'همه‌ی جمع')), rules(['صدا و اشاره ممنوع؛ فقط لب.', fa(sec) + ' ثانیه. هر جمله‌ی درست یک ستاره، تا چهار ستاره.', 'اگر سه تا یا بیشتر شد، هر لب‌زن هم یک ستاره می‌گیرد.'])], actions: [{ k: 'go', label: 'پشتش به ماست؛ برو!', kind: 'primary' }] });
-      const n = await tallyRound(sh, { title: 'لب‌خوانی', sec, draw: () => h('div', { class: 'bigword sm' }, drawFrom('lips')) });
+      const n = await tallyRound(sh, { title: 'لب‌خوانی', sec, hush: true, draw: () => h('div', { class: 'bigword sm' }, drawFrom('lips')) });
       return payTeam(sh, pl, mates, n);
     } },
 
@@ -4100,7 +4106,7 @@ Object.assign(TYPES, {
     async run({ sh, pl }) {
       const mates = members(pl.tribe).filter(p => p.id !== pl.id).map(p => p.id), sec = 60;
       await sh.show({ title: 'کلمه‌ی ممنوعه', say: 'این بار هم‌قبیله‌ای‌های ' + pl.name + ' پشت به تلویزیون می‌نشینند و او کلمه را توضیح می‌دهد… بدونِ سه کلمه‌ای که قرمز شده.', body: [big('حدس‌زن‌ها: ' + (mates.length ? mates.map(i => P(i).name).join('، ') : 'همه‌ی جمع')), rules(['خودِ کلمه و سه کلمه‌ی قرمز ممنوع است؛ ادا درآوردن هم.', 'بقیه مراقب‌اند: کلمه‌ی ممنوعه شنیدید، بگویید «بوق!» تا آن کلمه رد شود.', fa(sec) + ' ثانیه. هر کلمه یک ستاره، تا چهار ستاره.'])], actions: [{ k: 'go', label: 'پشت‌شان به ماست؛ برو!', kind: 'primary' }] });
-      const n = await tallyRound(sh, { title: 'کلمه‌ی ممنوعه', sec, draw: () => { const c = drawFrom('taboo'); return [h('div', { class: 'bigword sm' }, c.w), h('div', { class: 'stars-row ban' }, c.x.map(x => h('span', { class: 'chip bad' }, x)))]; } });
+      const n = await tallyRound(sh, { title: 'کلمه‌ی ممنوعه', sec, hush: true, draw: () => { const c = drawFrom('taboo'); return [h('div', { class: 'bigword sm' }, c.w), h('div', { class: 'stars-row ban' }, c.x.map(x => h('span', { class: 'chip bad' }, x)))]; } });
       return payTeam(sh, pl, mates, n);
     } },
 
@@ -4297,6 +4303,293 @@ setInterval(() => {
   e.classList.add('glint');
   setTimeout(() => e.classList.remove('glint'), 1200);
 }, 1500);
+
+/* ===== The host interface =====
+   The game describes itself in a few lines of text and takes named actions, so a host never has to read the page.
+   Everything here is taken from what is already on the screen: the host can never be told more than the room can see.
+   It is told less. Anything marked data-hush (a word one player must not hear) and the director's private window are left out. */
+const HOST = (() => {
+  const KEYNAME = { Space: 'space', Enter: 'enter', KeyN: 'n', KeyS: 's', KeyP: 'p', KeyE: 'e' };
+  const LINK_MS = 15 * 60 * 1000;
+  let seq = 0, last = '', snap = { seq: 0, phase: 'starting', controls: [] }, linkedAt = 0, timer = 0, relaying = false;
+  const waiters = [];
+  const tidy = s => String(s == null ? '' : s).replace(/[\u2066-\u2069\u200e\u200f]/g, '').replace(/\s+/g, ' ').trim();
+  const latin = s => String(s).replace(/[۰-۹]/g, d => FA.indexOf(d)).replace(/٫/g, '.').replace(/\u2212/g, '-');
+  const shown = el => !!el && el.getClientRects().length > 0;
+  const top = () => modalRoot().lastElementChild;
+  const textOf = (root, sel) => { const e = root.querySelector(sel); return e ? tidy(e.textContent) : ''; };
+
+  function labelOf(b) {
+    if (b.classList.contains('pbtn')) return textOf(b, '.pb-name') || tidy(b.textContent);
+    if (b.classList.contains('gbox')) return tidy(b.getAttribute('aria-label'));
+    const c = b.cloneNode(true);
+    c.querySelectorAll('kbd, .rankb').forEach(x => x.remove());
+    c.querySelectorAll('small').forEach(x => x.prepend(' · '));
+    const own = tidy(c.textContent) || tidy(b.getAttribute('aria-label'));
+    // «کمتر» and «بیشتر» appear in several rows: say which row
+    const f = b.closest('.field, .pl-row'), fl = f && f.querySelector('.f-l, .pl-l');
+    return fl ? tidy(fl.textContent) + ': ' + own : own;
+  }
+  const kindOf = b => b.classList.contains('pbtn') ? 'player' : b.classList.contains('gbox') ? 'box' : b.classList.contains('opt') ? 'option'
+    : b.classList.contains('chip') ? 'name' : b.classList.contains('tool') ? 'tool' : 'button';
+
+  /* What can be pressed right now: the buttons of the top window, or of the page when no window is open. */
+  function findControls() {
+    const m = top(), root = m || document.getElementById('app');
+    if (!root || (m && m.dataset.private)) return [];
+    return [...root.querySelectorAll('button')]
+      .filter(b => !b.disabled && shown(b) && !b.matches('.xbtn, .door, .prow') && !b.closest('[data-hush]'))
+      .map((el, i) => ({ n: i + 1, el, kind: kindOf(el), label: labelOf(el), key: KEYNAME[el.dataset.key] || '', on: el.classList.contains('on') || el.getAttribute('aria-pressed') === 'true' }));
+  }
+  /* The words on a window that are neither a control, a rule, a cue line nor a secret. */
+  function screenText(box) {
+    const c = box.cloneNode(true);
+    c.querySelectorAll('button, .acts, .say, .rules, .example, .timer, canvas, svg, input, textarea, kbd, [data-hush], .kicker, .ctitle, .live-flag, .c-ico, .pgrid, .vault, .opts, .pad, .stepper, .legend').forEach(x => x.remove());
+    c.querySelectorAll('p, li, div, tr, h3, section, ol, ul, table').forEach(x => x.append('\n'));
+    c.querySelectorAll('span, b, small, em, th, td').forEach(x => x.append(' '));
+    const out = c.textContent.split('\n').map(tidy).filter(Boolean).join(' / ');
+    return out.length > 420 ? out.slice(0, 417) + '…' : out;
+  }
+  function standings() {
+    return liveTribes().map(t => {
+      const m = members(t);
+      return { tribe: tName(t), avg: +tribeAvg(t).toFixed(1), jury: m.every(p => p.out), players: m.slice().sort((a, b) => b.stars - a.stars).map(p => ({ name: p.name, stars: p.stars, gifts: giftsOf(p.id).length, left: Math.max(0, S.passes - p.picks) })) };
+    });
+  }
+
+  function describe() {
+    const m = top(), d = { phase: '' };
+    if (S && S.phase !== 'tribes') { d.round = [Math.min(S.pass + 1, S.passes), S.passes]; d.choice = [picksDone(), picksDone() + picksLeft()]; }
+    if (S && S.phase === 'board' && S.queue.length) { const p = turnP(); d.turn = { name: p.name, tribe: tName(p.tribe) }; }
+    if (VIEW !== 'main') { d.phase = 'phone'; d.note = 'This page is a phone view. The host interface runs on the laptop page only.'; d.controls = []; return d; }
+    if (m && m.dataset.private) { d.phase = 'private'; d.note = 'The private window is open on the laptop. Nothing from it is shared. Wait for the operator to close it.'; d.controls = []; return d; }
+    if (m) {
+      const box = m.firstElementChild, card = box.classList.contains('card');
+      d.phase = card ? 'card' : 'window';
+      d.live = box.dataset.phase === 'live';
+      if (d.live) d.flag = textOf(box, '.live-flag');
+      d.kicker = textOf(box, '.kicker'); d.title = textOf(box, '.ctitle');
+      if (m.dataset.say) d.say = tidy(m.dataset.say);
+      const rules = [...box.querySelectorAll('.rules li')].filter(x => !x.closest('[data-hush]')).map(x => tidy(x.textContent)).filter(Boolean);
+      if (rules.length) d.rules = rules;
+      const ex = textOf(box, '.example .ex-text'); if (ex) d.example = ex;
+      const scr = screenText(box); if (scr) d.screen = scr;
+      if (box.querySelector('[data-hush]')) d.hush = true;
+      const t = [...box.querySelectorAll('.timer')].find(shown);
+      if (t) d.clock = { seconds: +t.dataset.sec || 0, state: t.dataset.state || 'stopped' };
+      if (box.querySelector('input[type=text]')) d.input = true;
+      const st = box.querySelector('.stepper.big .st-val'); if (st) d.number = +latin(tidy(st.textContent)) || 0;
+      if (box.querySelector('canvas')) d.drawing = true;
+    } else if (!S) {
+      d.phase = 'setup';
+      d.names = parseNames(DRAFT.text);
+      d.screen = [...document.querySelectorAll('.setup .facts p, .setup .warn')].map(x => tidy(x.textContent)).filter(Boolean).join(' / ');
+    } else if (S.phase === 'tribes') {
+      d.phase = 'tribes';
+      d.tribes = liveTribes().map(t => ({ tribe: tName(t), players: members(t).map(p => p.name) }));
+    } else {
+      d.phase = S.phase === 'board' ? (S.queue.length ? 'board' : 'round-end') : S.phase === 'final' ? 'final' : S.phase === 'done' ? 'done' : S.phase;
+      if (S.phase === 'board') d.doors = S.doors.filter(x => !x.done).map(x => x.n);
+      if (S.phase === 'done' && S.final && P(S.final.winner)) d.winner = P(S.final.winner).name;
+      d.pace = tidy(paceText());
+      d.standings = standings();
+    }
+    d.controls = findControls();
+    return d;
+  }
+
+  const HELP = 'commands: status · door <number> · press <number | key | label> · pick <player name> · set <number> · type <text> · names <name، name، …> · undo · cancel · wait [seconds] · help';
+  function toText(d) {
+    const L = [], ln = (k, v) => { if (v !== '' && v != null) L.push(k + ': ' + v); };
+    const stage = d.phase === 'card' || d.phase === 'window' ? (d.live ? 'LIVE: the operator presses, you stay quiet. Use wait.' : 'talk: yours to explain and press') : '';
+    ln('phase', d.phase + (stage ? ' · ' + stage : ''));
+    if (d.note) ln('note', d.note);
+    if (d.turn) ln('turn', d.turn.name + ' (' + d.turn.tribe + ')');
+    if (d.round) ln('progress', 'round ' + d.round[0] + ' of ' + d.round[1] + ' · ' + d.choice[0] + ' of ' + d.choice[1] + ' choices made' + (d.pace ? ' · ' + latin(d.pace) : ''));
+    if (d.flag) ln('flag', '«' + d.flag + '»');
+    if (d.kicker || d.title) ln('on screen', [d.kicker, d.title && '«' + d.title + '»'].filter(Boolean).join(' · '));
+    if (d.say) ln('say', '«' + d.say + '»');
+    if (d.rules) { L.push('rules:'); d.rules.forEach(r => L.push('  - ' + r)); }
+    if (d.example) ln('example', d.example);
+    if (d.screen) ln('also on screen', d.screen);
+    if (d.hush) L.push('hidden: the screen shows something one player must not hear. It is not in this status. Never guess it aloud.');
+    if (d.clock) ln('clock', d.clock.seconds + ' s, ' + d.clock.state);
+    if (d.input) L.push('input: a text box is open. Use: type <text>, then press its confirm button.');
+    if (d.number != null) ln('number', d.number + ' (use: set <number>, then press the confirm button)');
+    if (d.drawing) L.push('drawing: the players draw on the shared board. Nothing for you to press until they finish.');
+    if (d.names) ln('names (' + d.names.length + ')', d.names.join('، ') || 'none yet. Use: names <name، name، …>');
+    if (d.tribes) d.tribes.forEach(t => ln(t.tribe, t.players.join('، ')));
+    if (d.winner) ln('winner', d.winner);
+    if (d.doors) ln('closed doors', d.doors.join(' ') + ' (use: door <number>)');
+    if (d.standings) { L.push('standings:'); d.standings.forEach(t => L.push('  ' + t.tribe + (t.jury ? ' (jury)' : '') + ' avg ' + t.avg + ': ' + t.players.map(p => p.name + ' ' + p.stars + '★' + (p.gifts ? ' ' + p.gifts + '🎁' : '')).join(' · '))); }
+    const cs = d.controls || [];
+    if (cs.length && !d.live) {
+      L.push('controls (use: press <number>):');
+      // long runs of names, boxes and numbers go on one line; real buttons get a line each
+      let run = [];
+      const flush = () => { if (run.length) { L.push('  ' + run.map(c => c.n + ' ' + c.label + (c.on ? ' ✓' : '')).join(' · ')); run = []; } };
+      cs.forEach(c => {
+        if (c.kind === 'button' || c.kind === 'tool') { flush(); L.push('  ' + c.n + ' «' + c.label + '»' + (c.key ? ' [' + c.key + ']' : '') + (c.on ? ' ✓' : '')); }
+        else { if (run.length && run[0].kind !== c.kind) flush(); run.push(c); }
+      });
+      flush();
+    } else if (d.live && cs.length) L.push('operator keys: ' + cs.filter(c => c.key).map(c => '[' + c.key + '] «' + c.label + '»').join(' · '));
+    return L.join('\n');
+  }
+  const strip = d => Object.assign({}, d, { seq, controls: (d.controls || []).map(c => ({ n: c.n, kind: c.kind, label: c.label, key: c.key, on: c.on })) });
+
+  /* Work out the status again; a change wakes anyone waiting and goes to the launcher. */
+  function refresh() {
+    clearTimeout(timer); timer = 0;
+    let d;
+    try { d = describe(); } catch (e) { d = { phase: 'error', note: String(e && e.message), controls: [] }; }
+    const t = toText(d);
+    snap = d;
+    if (t !== last) { last = t; seq++; waiters.splice(0).forEach(f => f()); push(); }
+    return d;
+  }
+  const poke = () => { if (!timer) timer = setTimeout(refresh, 40); };
+  const text = () => 'Which Door? status #' + seq + '\n' + last;
+  const waitChange = (since, ms) => new Promise(res => {
+    if (seq > since) return res(true);
+    let done = false;
+    const fin = v => { if (!done) { done = true; res(v); } };
+    waiters.push(() => fin(true)); setTimeout(() => fin(false), ms);
+  });
+  /* After an action, give the page a moment to reach its next stage, so the reply already describes it. */
+  async function settle() {
+    const t0 = performance.now(); let quiet = performance.now(), before = seq;
+    for (;;) {
+      await sleep(30); refresh();
+      const now = performance.now();
+      if (seq !== before) { before = seq; quiet = now; }
+      const m = top(), guarded = !!(m && (m.classList.contains('guard') || m.querySelector('.acts.guard'))) || OPENING;
+      if ((!guarded && now - quiet > 110) || now - t0 > 2500) return;
+    }
+  }
+  async function guardClear() {
+    for (let i = 0; i < 40; i++) { const m = top(); if (!m || !(m.classList.contains('guard') || m.querySelector('.acts.guard'))) return; await sleep(20); }
+  }
+  function target(arg, kind) {
+    const cs = snap.controls && snap.controls.length && snap.controls[0].el ? snap.controls : findControls();
+    const pool = kind ? cs.filter(c => c.kind === kind) : cs, a = tidy(arg).replace(/^[«"']|[»"']$/g, ''), low = latin(a).toLowerCase();
+    if (!a) return null;
+    if (/^\d+$/.test(low) && !kind) return cs.find(c => c.n === +low) || null;
+    const byKey = pool.find(c => c.key && c.key === low); if (byKey) return byKey;
+    const exact = pool.filter(c => c.label === a); if (exact.length === 1) return exact[0];
+    const starts = pool.filter(c => c.label.startsWith(a)); if (starts.length === 1) return starts[0];
+    const has = pool.filter(c => c.label.includes(a)); return has.length === 1 ? has[0] : null;
+  }
+  const options = () => 'It is not on offer. ' + (snap.controls && snap.controls.length ? 'On offer: ' + snap.controls.map(c => c.n + ' ' + c.label).join(' · ') : 'Nothing can be pressed right now.');
+
+  async function run(verb, arg) {
+    refresh();
+    const m = top(), live = !!(m && m.firstElementChild.dataset.phase === 'live');
+    if (verb === 'status' || verb === '') return '';
+    if (verb === 'help') return HELP;
+    if (snap.phase === 'private' || snap.phase === 'phone') return 'refused: ' + snap.note;
+    if (verb === 'door') {
+      const n = +latin(arg);
+      if (m) return 'refused: a window is open. Finish it first.';
+      if (!S || S.phase !== 'board' || !S.queue.length) return 'refused: no door can be opened now.';
+      const d = S.doors.find(x => x.n === n);
+      if (!d) return 'refused: there is no door ' + arg + '.';
+      if (d.done) return 'refused: door ' + n + ' is already open. Closed doors: ' + S.doors.filter(x => !x.done).map(x => x.n).join(' ');
+      openDoor(n); return 'door ' + n + ' opens for ' + turnP().name + '.';
+    }
+    if (verb === 'press' || verb === 'pick') {
+      if (live) return 'refused: this round is live. The operator presses; you stay quiet. Use: wait';
+      await guardClear(); refresh();
+      const c = target(arg, verb === 'pick' ? 'player' : null);
+      if (!c) return 'refused: «' + arg + '» ' + options();
+      c.el.click(); return 'pressed «' + c.label + '».';
+    }
+    if (verb === 'set') {
+      if (live) return 'refused: this round is live.';
+      const want = +latin(arg), box = m && m.querySelector('.stepper.big');
+      if (!box || isNaN(want)) return 'refused: there is no number to set.';
+      const val = () => +latin(tidy(box.querySelector('.st-val').textContent)), bs = box.querySelectorAll('button');
+      for (let i = 0; i < 80 && val() !== want; i++) { const was = val(); (want < was ? bs[0] : bs[bs.length - 1]).click(); if (val() === was) break; }
+      return val() === want ? 'number set to ' + want + '.' : 'the number stopped at ' + val() + ' (that is as far as it goes).';
+    }
+    if (verb === 'type') {
+      const inp = m && m.querySelector('input[type=text]');
+      if (!inp) return 'refused: there is no text box.';
+      inp.value = arg.slice(0, +inp.maxLength > 0 ? +inp.maxLength : 60); inp.dispatchEvent(new Event('input', { bubbles: true }));
+      return 'typed «' + inp.value + '».';
+    }
+    if (verb === 'names') {
+      const ta = !m && !S && document.getElementById('names');
+      if (!ta) return 'refused: names are entered on the first screen only.';
+      ta.value = parseNames(arg).join('\n'); ta.dispatchEvent(new Event('input', { bubbles: true }));
+      return 'names set: ' + parseNames(arg).length + '.';
+    }
+    if (verb === 'undo') {
+      if (m) return 'refused: a window is open. Use cancel to close a card opened by mistake.';
+      if (!UNDO.length) return 'nothing to undo.';
+      undo(); return 'the last finished step was undone.';
+    }
+    if (verb === 'cancel') {
+      if (live) return 'refused: this round is live.';
+      const x = m && m.querySelector('.xbtn');
+      if (!x) return 'refused: this window has no close button.';
+      x.click(); return 'closed, and everything it changed was put back.';
+    }
+    return 'unknown command «' + verb + '». ' + HELP;
+  }
+  /* One call, one step: do it, let the page settle, answer with the new status. */
+  async function act(line) {
+    link();
+    const mm = /^\s*(\S*)\s*([\s\S]*)$/.exec(String(line == null ? '' : line)), verb = mm[1].toLowerCase(), arg = mm[2].trim();
+    if (verb === 'wait') { await waitChange(seq, Math.min(60, Math.max(1, +latin(arg) || 25)) * 1000); refresh(); return text(); }
+    let note = '';
+    try { note = await run(verb, arg); } catch (e) { note = 'error: ' + (e && e.message); }
+    if (verb !== 'status' && verb !== 'help' && verb !== '') await settle(); else refresh();
+    return (note ? note + '\n' : '') + text();
+  }
+
+  /* ----- a host is listening: cue lines leave the TV ----- */
+  const linked = () => linkedAt > 0 && Date.now() - linkedAt < LINK_MS;
+  function link(at) { const was = linked(); linkedAt = at === 0 ? 0 : (at || Date.now()); if (was !== linked()) paintCues(); }
+
+  /* ----- through the launcher: this page (on the laptop only) hands its status over and takes commands back ----- */
+  async function call(path, body, ms) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 4000);
+    try {
+      const r = await fetch('api/host/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: c.signal } : { signal: c.signal, cache: 'no-store' });
+      return r.ok ? await r.json() : null;
+    } catch (e) { return null; } finally { clearTimeout(t); }
+  }
+  function push() { if (relaying) call('push', { seq, text: text(), json: strip(snap) }); }
+  async function relay() {
+    if (relaying || !NET.ok || VIEW !== 'main' || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
+    relaying = true; push();
+    for (;;) {
+      const r = await call('next', null, 30000);
+      if (!r) { await sleep(1500); continue; }
+      if (r.host) link();
+      if (r.id) { const out = await act(r.cmd); await call('done', { id: r.id, text: out, seq, json: strip(snap) }); }
+      else if (r.resend) push();
+    }
+  }
+  function boot() {
+    const ob = new MutationObserver(list => {
+      if (list.some(x => !(x.target.nodeType === 1 ? x.target : x.target.parentElement || document.body).closest('.timer') || x.attributeName === 'data-state')) poke();
+    });
+    ['app', 'modals'].forEach(id => { const e = document.getElementById(id); if (e) ob.observe(e, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'disabled', 'hidden', 'data-phase', 'data-state', 'aria-pressed'] }); });
+    refresh(); paintCues();
+  }
+  return {
+    boot, relay, linked, refresh,
+    status() { link(); refresh(); return text(); },
+    json() { link(); refresh(); return strip(snap); },
+    act, wait: sec => act('wait ' + (sec || 25)),
+    get seq() { return seq; }
+  };
+})();
+/* For an agent that drives the browser: one call instead of reading the page.
+   whichDoor.status() · whichDoor.act('door 12') · whichDoor.act('press 1') · whichDoor.wait(20) */
+window.whichDoor = { status: () => HOST.status(), json: () => HOST.json(), act: c => HOST.act(c), wait: s => HOST.wait(s) };
 
 /* ===== Door flow ===== */
 let OPENING = false, ACTIVE = 0;
@@ -4623,7 +4916,7 @@ function openTools() {
         btn(S.rehearsal ? 'برو به مسابقه‌ی اصلی' : 'برو به تمرین', go(() => switchSave(!S.rehearsal)), 'ghost'),
         btn('تمام‌صفحه', fullscreen, 'ghost'),
         btn('صدا: ' + (SFX.on ? 'روشن' : 'خاموش'), () => { SFX.toggle(); paint(); }, 'ghost'),
-        btn('متنِ مجری روی کارت‌ها: ' + (CUES ? 'روشن' : 'خاموش'), () => { CUES = !CUES; paint(); }, 'ghost'),
+        btn('متنِ مجری روی کارت‌ها: ' + (HOST.linked() ? 'فقط برای مجری' : CUES ? 'روشن' : 'خاموش'), () => { CUES = !CUES; paintCues(); paint(); }, 'ghost'),
         btn('جلوه‌های تصویری: ' + (FX ? 'روشن' : 'خاموش'), () => { setFx(!FX); paint(); }, 'ghost'),
         btn('بازیِ جدید از صفحه‌ی اول', go(resetShow), 'ghost'),
         btn('پشتِ صحنه (خصوصی)', go(openPrivate), 'ghost')),
@@ -4642,6 +4935,7 @@ async function openPrivate() {
   const ok = await dialog({ kicker: 'پشتِ صحنه', title: 'این صفحه خصوصی است', body: [big('اینجا چیزهایی دیده می‌شود که بازیکن‌ها نباید ببینند.'), rules(['اگر تلویزیون وصل است، اول تصویرش را قطع کن یا بپوشان.', 'اگر خودت هم بازی می‌کنی، این صفحه را به یک نفرِ بیرون از بازی بسپار.'])], actions: [{ k: 'x', label: 'برگرد', kind: 'primary' }, { k: 'y', label: 'باز کن', kind: 'ghost' }] });
   if (ok !== 'y') return;
   const m = openModal([xBtn(() => closeModal(m)), h('div', { class: 'dir' })], { wide: true });
+  m.dataset.private = '1';
   const box = m.querySelector('.dir'), go = fn => () => { closeModal(m); fn(); };
   const allTypes = () => Object.keys(TYPES).map(k => ({ k, label: TYPES[k].name, note: fa(MIN[k] || 2) + ' دقیقه' }));
   function paint() {
@@ -4652,11 +4946,11 @@ async function openPrivate() {
       h('p', { class: 'sub' }, 'درِ بعدی: ' + next + ' · انتخاب‌های مانده: ' + fa(picksLeft()) + ' · حدودِ ' + fa(rest) + ' دقیقه تا فینال · ' + (paceText() || 'ساعت هنوز شروع نشده')),
       h('div', { class: 'dir-grid' },
         live ? btn('درِ بعدی را خودم انتخاب می‌کنم', go(async () => {
-          const t = await pickFrom({ kicker: 'کارگردان', title: 'پشتِ درِ بعدی چه باشد؟', wide: true, options: allTypes() });
+          const t = await pickFrom({ kicker: 'کارگردان', title: 'پشتِ درِ بعدی چه باشد؟', wide: true, private: true, options: allTypes() });
           mutate(() => { const later = S.plan.indexOf(t, S.played); if (later >= 0) S.plan.splice(later, 1); S.plan.splice(S.played, 0, t); ensureCoverage(); });
         }), 'primary') : null,
         live ? btn('درِ بعدی را از برنامه بردار', () => { mutate(() => { S.plan.splice(S.played, 1); ensureCoverage(); }); paint(); }, 'ghost') : null,
-        btn('بازیِ آزاد، بدونِ در', go(async () => { const t = await pickFrom({ kicker: 'کارگردان', title: 'کدام بازی؟', wide: true, options: allTypes() }); playCard(t, 0); }), 'ghost'),
+        btn('بازیِ آزاد، بدونِ در', go(async () => { const t = await pickFrom({ kicker: 'کارگردان', title: 'کدام بازی؟', wide: true, private: true, options: allTypes() }); playCard(t, 0); }), 'ghost'),
         live && !S.plan.slice(S.played).includes('exile') ? btn('کارتِ ویژه‌ی «تحریمِ فینال» را در برنامه بگذار', () => { mutate(() => { S.plan.splice(Math.min(S.plan.length, S.played + 2 + rnd(4)), 0, 'exile'); }); paint(); }, 'ghost') : null,
         !S.ev.swap && S.T > 1 && live ? btn('پیچشِ تبعید، همین حالا', go(async () => { begin(); await eventSwap(); commit(); render(); }), 'ghost') : null,
         !S.ev.cut && S.T > 1 && live ? btn('شورای حذف، همین حالا', go(async () => { begin(); await eventCut(); commit(); render(); }), 'ghost') : null,
@@ -5032,8 +5326,9 @@ function start(d) {
   STORE_OK = store('shab24-probe', 1) && fetchStore('shab24-probe') === 1;
   if (location.hash === '#dealer') VIEW = 'dealer';
   render();
+  HOST.boot();
   setInterval(tickPace, 10000);
-  netInit().then(() => { if (NET.ok && VIEW === 'dealer') render(); });
+  netInit().then(() => { if (NET.ok && VIEW === 'dealer') render(); HOST.relay(); });
   // a republished page restarts from the last finished step, never from the middle of an open card
   try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ S: LAST ? JSON.parse(LAST) : null, DRAFT })); } catch (e) { /* not hosted */ }
 }

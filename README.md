@@ -80,9 +80,9 @@ The first screen shows an estimate of the running time, about 95 minutes for ten
 
 `kit/AGENTS.md` is a complete playbook for a host: the rules of every card, what to say, when to stay silent, how to tell who is speaking, and a character, «زنگوله», an old-school variety-show host with a weakness for drama and bad jokes.
 
-Any voice-capable AI agent that reads an `AGENTS.md` file from its working folder and can see a browser can use it. The first night's host was an OpenAI Codex agent with voice and browser control. [`docs/ai-host.md`](docs/ai-host.md) explains the set-up.
+The game describes itself to the host: a few lines of text for every step, and short commands such as `door 12` in return. The host never looks at the page, so the room never waits for it to work out where the game is. Any voice-capable AI agent that reads an `AGENTS.md` file from its working folder and can take a tool server, run a command or drive a browser can use it. The first night's host was an OpenAI Codex agent. [`docs/ai-host.md`](docs/ai-host.md) explains the set-up.
 
-It works, with one real limitation: the agent has to look at the page before every move, which causes long pauses. A direct interface for the host, with the game's state as text and its actions as functions, is the first item on the [roadmap](ROADMAP.md). A person reading the playbook hosts without that problem.
+Timed rounds stay with the person at the laptop, the host is never told a word that one player must not hear, and the interface answers that laptop only.
 
 ## Settings
 
@@ -119,9 +119,11 @@ npm test
 | `src/core.js` | State, saving and undo, turns, the running order, timers, card stages, gifts, sauce |
 | `src/cards.js`, `src/cards2.js` | The games, one entry each |
 | `src/data.js`, `src/data2.js` | Words and prompts, and the pools the running order is drawn from |
+| `src/host.js` | The host interface: the game's state as text, and named actions |
 | `src/screens.js` | First screen, tribes, board, final, tools, the phone dealer |
 | `src/head.html`, `src/fx.css`, `src/fx.js` | Page shell, base styles, and the Christmas look |
-| `test/run.mjs` | An automated player: full shows, every card, recovery, input guards, screen sizes, the two-device deal |
+| `test/run.mjs` | Integration tests. An automated player: full shows, every card, recovery, input guards, screen sizes, the two-device deal, and a scripted host that runs whole shows through the host interface |
+| `test/unit/` | Unit tests for the engine, the launcher and the host wrapper: `node test/unit.mjs` |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) shows how to add a game, change the look, and what a pull request needs.
 
@@ -129,7 +131,6 @@ npm test
 
 The first night produced a clear list. In short:
 
-- **A host that keeps up**: a text-and-functions interface so an AI host never has to read the page.
 - **Clearer and fairer**: an opening briefing, a worked example on every card, penalties that count below zero, a standings spotlight after every round, and a stakes setting.
 - **Themes for the next occasions**: New Year's Eve, Nowruz, Yalda and birthdays.
 - **Everyone's phone**: join by QR code, get your secret role on your own screen, and draw on your phone while the TV shows the picture.

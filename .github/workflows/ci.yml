@@ -7,7 +7,9 @@ on:
 
 jobs:
   build:
+    name: Build and unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,4 +23,30 @@ jobs:
         run: |
           node --check build.mjs
           node --check kit/server.mjs
+          node --check kit/host.mjs
           node --check test/run.mjs
+      - name: Unit tests
+        run: node test/unit.mjs
+
+  integration:
+    name: Integration tests (the automated player)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install the browser driver
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Full shows, every game, recovery, layouts, two devices, the host interface
+        run: node test/run.mjs
+      - name: Keep the screenshots when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: test/shots
+          retention-days: 7

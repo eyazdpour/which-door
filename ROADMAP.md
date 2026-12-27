@@ -4,7 +4,7 @@ Version 1.0 is the build that ran its first real night on 24 December 2026, with
 
 The to-do list is the [issue tracker](https://github.com/eyazdpour/which-door/issues): each numbered heading below is a [milestone](https://github.com/eyazdpour/which-door/milestones) there, and each item links to its issue. If you have run a night of your own, your notes belong here too.
 
-## 1.2 A host that keeps up
+## 1.2 A host that keeps up (shipped in 1.2.0)
 
 **The main problem on the first night was silence.** The AI host had to look at the page, think, move the mouse and look again before every step, and the room waited each time.
 

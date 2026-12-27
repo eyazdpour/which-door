@@ -5,8 +5,11 @@
 //   node server.mjs            (port 8000, or the next free one)
 //   node server.mjs 8123       (a port of your choice)
 //
-// What it keeps, in memory only: whether one phone is paired as the role dealer, and how far the
-// current deal has got. Roles themselves are drawn on the phone and never reach this program.
+// What it keeps, in memory only: whether one phone is paired as the role dealer, how far the current
+// deal has got, and the latest status text the game page wrote for the host. Roles themselves are
+// drawn on the phone and never reach this program.
+//
+// The host interface (/api/host/...) answers this laptop only. host.mjs in this folder is the easy way to use it.
 import http from 'node:http';
 import os from 'node:os';
 import dgram from 'node:dgram';
@@ -53,7 +56,16 @@ async function lanAddresses() {
     + (/^192\.168\./.test(x.address) ? 6 : /^10\./.test(x.address) ? 5 : privateV4(x.address) ? 3 : 0);
   return list.sort((a, b) => score(b) - score(a)).map(x => x.address);
 }
-const isLaptop = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+// "This laptop" means: the connection comes from the laptop itself, it was addressed to the laptop by a local name
+// (so a web page elsewhere cannot aim a look-alike address at it), and, when a browser says which page is calling, that page is ours.
+function isLaptop(req) {
+  if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) return false;
+  if (!LOCAL.test(req.headers.host || '')) return false;
+  const o = req.headers.origin;
+  if (o) { try { if (!LOCAL.test(new URL(o).host)) return false; } catch (e) { return false; } }
+  return true;
+}
 function send(res, status, body) {
   const text = JSON.stringify(body);
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(text) });
@@ -68,6 +80,81 @@ function readJson(req) {
   });
 }
 const publicDeal = () => deal && { id: deal.id, mode: deal.mode, roster: deal.roster, state: deal.state, done: deal.done };
+function sendText(res, status, text) {
+  res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(text) });
+  res.end(text);
+}
+
+/* ----- The host interface. The game page on this laptop writes its status here and takes commands back; a host reads and acts.
+   Nothing is decided here: every command is carried to the page, which is the only place that knows the rules. ----- */
+const HOST_ACTIVE_MS = 15 * 60 * 1000, PAGE_ALIVE_MS = 40 * 1000;
+const host = { status: null, pageAt: 0, seenAt: 0, queue: [], pending: new Map(), held: null, waiters: [], n: 0 };
+const hostActive = () => Date.now() - host.seenAt < HOST_ACTIVE_MS;
+const pageAlive = () => host.status && Date.now() - host.pageAt < PAGE_ALIVE_MS;
+const NO_PAGE = 'The game page is not open on this laptop. Open it in the browser first, then ask again.';
+function setStatus(b) {
+  if (!b || typeof b.text !== 'string') return;
+  host.status = { seq: Number(b.seq) || 0, text: b.text.slice(0, 8000), json: b.json && typeof b.json === 'object' ? b.json : null };
+  host.waiters = host.waiters.filter(w => { if (host.status.seq > w.since) { w.done(); return false; } return true; });
+}
+function releaseHeld(body) { const h = host.held; if (h) { host.held = null; clearTimeout(h.timer); send(h.res, 200, body); } }
+function waitForChange(since, ms) {
+  return new Promise(resolve => {
+    if (host.status && host.status.seq > since) return resolve();
+    const w = { since, done: () => { clearTimeout(t); resolve(); } };
+    const t = setTimeout(() => { host.waiters = host.waiters.filter(x => x !== w); resolve(); }, ms);
+    host.waiters.push(w);
+  });
+}
+const reply = (res, url, text) => url.searchParams.get('format') === 'json' ? send(res, 200, { text, status: host.status && host.status.json }) : sendText(res, 200, text);
+async function hostRoute(route, req, res, url) {
+  // the page's side
+  if (route === 'POST /api/host/push') { host.pageAt = Date.now(); setStatus(await readJson(req)); return send(res, 200, { ok: true, host: hostActive() }); }
+  if (route === 'GET /api/host/next') {
+    host.pageAt = Date.now();
+    releaseHeld({ host: hostActive() });
+    if (host.queue.length) return send(res, 200, Object.assign({ host: true }, host.queue.shift()));
+    const timer = setTimeout(() => { if (host.held && host.held.res === res) { host.held = null; host.pageAt = Date.now(); send(res, 200, { host: hostActive() }); } }, 20000);
+    host.held = { res, timer };
+    req.on('close', () => { if (host.held && host.held.res === res) { clearTimeout(timer); host.held = null; } });
+    return;
+  }
+  if (route === 'POST /api/host/done') {
+    host.pageAt = Date.now();
+    const b = await readJson(req), p = host.pending.get(b.id);
+    setStatus(b);
+    if (p) { host.pending.delete(b.id); p(String(b.text || '')); }
+    return send(res, 200, { ok: true });
+  }
+  // the host's side
+  host.seenAt = Date.now();
+  if (route === 'GET /api/host/status') {
+    if (!pageAlive()) return sendText(res, 503, NO_PAGE);
+    releaseHeld({ host: true });   // tell the page at once that a host is listening
+    return reply(res, url, host.status.text);
+  }
+  if (route === 'GET /api/host/wait' || route === 'POST /api/host/act') {
+    let cmd = 'wait ' + (url.searchParams.get('timeout') || 25);
+    if (route === 'POST /api/host/act') { const b = await readJson(req); cmd = String(b.cmd == null ? '' : b.cmd).trim().slice(0, 400); }
+    if (!pageAlive()) return sendText(res, 503, NO_PAGE);
+    const w = /^wait\b\s*(\d*)/i.exec(cmd);
+    if (w) {
+      const since = url.searchParams.has('since') ? Number(url.searchParams.get('since')) || 0 : host.status.seq;
+      await waitForChange(since, Math.min(60, Math.max(1, Number(w[1]) || 25)) * 1000);
+      return reply(res, url, host.status.text);
+    }
+    const id = 'c' + (++host.n);
+    const text = await new Promise(resolve => {
+      const t = setTimeout(() => { host.pending.delete(id); host.queue = host.queue.filter(x => x.id !== id); resolve(null); }, 12000);
+      host.pending.set(id, v => { clearTimeout(t); resolve(v); });
+      host.queue.push({ id, cmd });
+      if (host.held) { const h = host.held; host.held = null; clearTimeout(h.timer); send(h.res, 200, Object.assign({ host: true }, host.queue.shift())); }
+    });
+    if (text == null) return sendText(res, 504, 'The game page did not answer in time. Is it still open on this laptop?');
+    return reply(res, url, text);
+  }
+  return send(res, 404, { error: 404 });
+}
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -80,6 +167,12 @@ const server = http.createServer(async (req, res) => {
       return res.end(html);
     }
     if (route === 'GET /api/info') return send(res, 200, { app: 'doors', lan: (await lanAddresses()).map(a => 'http://' + a + ':' + server.address().port) });
+
+    // laptop only: the host interface
+    if (url.pathname.startsWith('/api/host/')) {
+      if (!isLaptop(req)) return send(res, 403, { error: 403 });
+      return await hostRoute(route, req, res, url);
+    }
 
     // laptop only: prepare a deal, watch it, replace the phone
     if (route === 'POST /api/deal' || route === 'GET /api/status' || route === 'POST /api/cancel' || route === 'POST /api/replace') {
@@ -144,8 +237,13 @@ function listen(port, triesLeft) {
     } else {
       console.log('  No Wi-Fi address found. The game works on this laptop; the phone link needs Wi-Fi.');
     }
+    console.log('\n  For an AI host on this laptop:   node host.mjs status   (see AGENTS.md)');
     console.log('');
   });
 }
-if (!fs.existsSync(PAGE)) { console.error('index.html is missing next to server.mjs.'); process.exit(1); }
-listen(WANT, 10);
+// It always listens when started. Only the tests set WHICH_DOOR_TEST, to import the server and listen where they choose.
+if (!process.env.WHICH_DOOR_TEST) {
+  if (!fs.existsSync(PAGE)) { console.error('index.html is missing next to server.mjs.'); process.exit(1); }
+  listen(WANT, 10);
+}
+export { server };

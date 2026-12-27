@@ -324,7 +324,7 @@ function openTools() {
         btn(S.rehearsal ? 'برو به مسابقه‌ی اصلی' : 'برو به تمرین', go(() => switchSave(!S.rehearsal)), 'ghost'),
         btn('تمام‌صفحه', fullscreen, 'ghost'),
         btn('صدا: ' + (SFX.on ? 'روشن' : 'خاموش'), () => { SFX.toggle(); paint(); }, 'ghost'),
-        btn('متنِ مجری روی کارت‌ها: ' + (CUES ? 'روشن' : 'خاموش'), () => { CUES = !CUES; paint(); }, 'ghost'),
+        btn('متنِ مجری روی کارت‌ها: ' + (HOST.linked() ? 'فقط برای مجری' : CUES ? 'روشن' : 'خاموش'), () => { CUES = !CUES; paintCues(); paint(); }, 'ghost'),
         btn('جلوه‌های تصویری: ' + (FX ? 'روشن' : 'خاموش'), () => { setFx(!FX); paint(); }, 'ghost'),
         btn('بازیِ جدید از صفحه‌ی اول', go(resetShow), 'ghost'),
         btn('پشتِ صحنه (خصوصی)', go(openPrivate), 'ghost')),
@@ -343,6 +343,7 @@ async function openPrivate() {
   const ok = await dialog({ kicker: 'پشتِ صحنه', title: 'این صفحه خصوصی است', body: [big('اینجا چیزهایی دیده می‌شود که بازیکن‌ها نباید ببینند.'), rules(['اگر تلویزیون وصل است، اول تصویرش را قطع کن یا بپوشان.', 'اگر خودت هم بازی می‌کنی، این صفحه را به یک نفرِ بیرون از بازی بسپار.'])], actions: [{ k: 'x', label: 'برگرد', kind: 'primary' }, { k: 'y', label: 'باز کن', kind: 'ghost' }] });
   if (ok !== 'y') return;
   const m = openModal([xBtn(() => closeModal(m)), h('div', { class: 'dir' })], { wide: true });
+  m.dataset.private = '1';
   const box = m.querySelector('.dir'), go = fn => () => { closeModal(m); fn(); };
   const allTypes = () => Object.keys(TYPES).map(k => ({ k, label: TYPES[k].name, note: fa(MIN[k] || 2) + ' دقیقه' }));
   function paint() {
@@ -353,11 +354,11 @@ async function openPrivate() {
       h('p', { class: 'sub' }, 'درِ بعدی: ' + next + ' · انتخاب‌های مانده: ' + fa(picksLeft()) + ' · حدودِ ' + fa(rest) + ' دقیقه تا فینال · ' + (paceText() || 'ساعت هنوز شروع نشده')),
       h('div', { class: 'dir-grid' },
         live ? btn('درِ بعدی را خودم انتخاب می‌کنم', go(async () => {
-          const t = await pickFrom({ kicker: 'کارگردان', title: 'پشتِ درِ بعدی چه باشد؟', wide: true, options: allTypes() });
+          const t = await pickFrom({ kicker: 'کارگردان', title: 'پشتِ درِ بعدی چه باشد؟', wide: true, private: true, options: allTypes() });
           mutate(() => { const later = S.plan.indexOf(t, S.played); if (later >= 0) S.plan.splice(later, 1); S.plan.splice(S.played, 0, t); ensureCoverage(); });
         }), 'primary') : null,
         live ? btn('درِ بعدی را از برنامه بردار', () => { mutate(() => { S.plan.splice(S.played, 1); ensureCoverage(); }); paint(); }, 'ghost') : null,
-        btn('بازیِ آزاد، بدونِ در', go(async () => { const t = await pickFrom({ kicker: 'کارگردان', title: 'کدام بازی؟', wide: true, options: allTypes() }); playCard(t, 0); }), 'ghost'),
+        btn('بازیِ آزاد، بدونِ در', go(async () => { const t = await pickFrom({ kicker: 'کارگردان', title: 'کدام بازی؟', wide: true, private: true, options: allTypes() }); playCard(t, 0); }), 'ghost'),
         live && !S.plan.slice(S.played).includes('exile') ? btn('کارتِ ویژه‌ی «تحریمِ فینال» را در برنامه بگذار', () => { mutate(() => { S.plan.splice(Math.min(S.plan.length, S.played + 2 + rnd(4)), 0, 'exile'); }); paint(); }, 'ghost') : null,
         !S.ev.swap && S.T > 1 && live ? btn('پیچشِ تبعید، همین حالا', go(async () => { begin(); await eventSwap(); commit(); render(); }), 'ghost') : null,
         !S.ev.cut && S.T > 1 && live ? btn('شورای حذف، همین حالا', go(async () => { begin(); await eventCut(); commit(); render(); }), 'ghost') : null,
@@ -733,8 +734,9 @@ function start(d) {
   STORE_OK = store('shab24-probe', 1) && fetchStore('shab24-probe') === 1;
   if (location.hash === '#dealer') VIEW = 'dealer';
   render();
+  HOST.boot();
   setInterval(tickPace, 10000);
-  netInit().then(() => { if (NET.ok && VIEW === 'dealer') render(); });
+  netInit().then(() => { if (NET.ok && VIEW === 'dealer') render(); HOST.relay(); });
   // a republished page restarts from the last finished step, never from the middle of an open card
   try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ S: LAST ? JSON.parse(LAST) : null, DRAFT })); } catch (e) { /* not hosted */ }
 }
