@@ -1,8 +1,11 @@
 'use strict';
 /* ===== Helpers ===== */
-const FA = '۰۱۲۳۴۵۶۷۸۹';
-/* Persian digits. A negative number is wrapped so that its minus stays to the left of the digits in right-to-left text. */
-const fa = x => { const s = String(x).replace(/\d/g, d => FA[d]).replace(/\./g, '٫'); return /^-[۰-۹]/.test(s) ? '\u2066\u2212' + s.slice(1) + '\u2069' : s; };
+/* A number in the digits of the language on screen (lang/<code>.json gives the digits and the decimal mark). A negative number gets a true
+   minus sign, and in right-to-left text is wrapped so that the minus stays in front of its digits. The name is from the first, Persian, night. */
+const DIGITS = LANGS[LANG].digits || '0123456789', POINT = LANGS[LANG].decimal || '.';
+const fa = x => { const raw = String(x), s = raw.replace(/\d/g, d => DIGITS[d]).replace(/\./g, POINT); return !/^-\d/.test(raw) ? s : RTL ? '\u2066\u2212' + s.slice(1) + '\u2069' : '\u2212' + s.slice(1); };
+/* The arrow from one thing to the next, pointing the way the page reads. */
+const ARROW = RTL ? ' \u2190 ' : ' \u2192 ';
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -18,16 +21,33 @@ function add(e, kids) {
 }
 /* ===== Forfeits: hot sauce, or dares for a house with no sauce in it =====
    The game was written around a sauce wheel. With dares, the wheel stays and each number is a dare from the pack's list, mildest first.
-   Every text passes through add() above, so the sauce's words are changed in one place; a text that starts with RAW is left alone. */
+   Every text passes through add() above, so the sauce's words are changed in one place; a text that starts with RAW is left alone.
+   Which words become which is the language's own business: the "dares" list in lang/<code>.json, most specific phrase first.
+   A Latin word is only matched whole (sauce, not saucepan) and keeps its capital; a Persian phrase is matched with or without
+   its short-vowel marks, and with a half-space typed either way. */
 let DARES = false;
 const RAW = '\u2060', NEEDS_SAUCE = ['deal', 'auction', 'taste'];
-const SAUCE_WORDS = [[/گردونه[\u200c ]?ی سس/g, 'گردونه‌ی جرئت'], [/بدون\u0650? سس/g, 'معاف از گردونه'], [/سس نمی[\u200c ]?خورد/g, 'پای گردونه نمی‌رود'], [/سس[\u200c ]?های تند/g, 'پله‌های گردونه'], [/سس/g, 'جرئت']];
-const unsauce = t => (t.charAt(0) === RAW || !t.includes('سس')) ? t : SAUCE_WORDS.reduce((x, r) => x.replace(r[0], r[1]), t);
+const SAUCE_WORDS = (LANGS[LANG].dares || []).map(([from, to]) => {
+  const body = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[\u064B-\u0652]/g, '$&?').replace(/\u200c/g, '[\u200c ]?');
+  return [new RegExp((/^[A-Za-z]/.test(from) ? '(^|[^A-Za-z])' : '()') + '(' + body + ')' + (/[A-Za-z]$/.test(from) ? '(?![A-Za-z])' : ''), 'gi'), to];
+});
+const unsauce = t => t.charAt(0) === RAW ? t : SAUCE_WORDS.reduce((x, r) => x.replace(r[0], (m, pre, hit) => pre + (/^[A-Z]/.test(hit) ? r[1].charAt(0).toUpperCase() + r[1].slice(1) : r[1])), t);
 const forfeitOf = () => ((S ? S.forfeit : DRAFT.forfeit) === 'dares' ? 'dares' : 'sauce');
 const dareAt = level => { const f = DATA.forfeits, n = S ? S.sauceMax : f.length; return f[Math.round((Math.max(1, Math.min(n, level)) - 1) / Math.max(1, n - 1) * (f.length - 1))]; };
 /* ===== Content packs: the lists of the pack in use are the lists the games draw from ===== */
-let PACK_ON = 'fa-family';
-const packOf = () => { const id = S ? S.pack : DRAFT.pack; return PACKS[id] ? id : 'fa-family'; };
+/* A pack is written in one language, and the first screen offers the packs of the language on screen. The pack a new night starts from is
+   the first of them; where a language has a pack for one country (en-canada), a laptop whose clock is set to that country starts from it. */
+const ZONE = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
+const CANADA_ZONES = ['America/St_Johns', 'America/Halifax', 'America/Glace_Bay', 'America/Moncton', 'America/Goose_Bay', 'America/Blanc-Sablon', 'America/Toronto', 'America/Montreal', 'America/Nipigon', 'America/Thunder_Bay', 'America/Iqaluit', 'America/Pangnirtung', 'America/Atikokan', 'America/Winnipeg', 'America/Rainy_River', 'America/Resolute', 'America/Rankin_Inlet', 'America/Regina', 'America/Swift_Current', 'America/Edmonton', 'America/Cambridge_Bay', 'America/Yellowknife', 'America/Inuvik', 'America/Creston', 'America/Dawson_Creek', 'America/Fort_Nelson', 'America/Whitehorse', 'America/Dawson', 'America/Vancouver', 'Canada/Atlantic', 'Canada/Central', 'Canada/Eastern', 'Canada/Mountain', 'Canada/Newfoundland', 'Canada/Pacific', 'Canada/Saskatchewan', 'Canada/Yukon'];
+const IN_CANADA = zone => CANADA_ZONES.includes(zone == null ? ZONE : zone);
+/* The countries a pack can call home, by the time zones a laptop there is set to. Nothing is looked up: the laptop's own clock says where it is. */
+const HOMES = { CA: CANADA_ZONES };
+const AT_HOME = (code, zone) => !!HOMES[code] && HOMES[code].includes(zone == null ? ZONE : zone);
+const packsHere = () => Object.keys(PACKS).filter(id => PACKS[id].lang === LANG);
+const firstPack = zone => { const mine = packsHere(), home = mine.find(id => PACKS[id].home && AT_HOME(PACKS[id].home, zone)); return home || mine.find(id => !PACKS[id].home) || mine[0] || Object.keys(PACKS)[0]; };
+let PACK_ON = firstPack();
+Object.assign(DATA, PACKS[PACK_ON].lists);
+const packOf = () => { const id = S ? S.pack : DRAFT.pack; return PACKS[id] && PACKS[id].lang === LANG ? id : firstPack(); };
 function applyPack() { const id = packOf(); if (id !== PACK_ON) { Object.assign(DATA, PACKS[id].lists); PACK_ON = id; } }
 /* h('div', {class:'x', onclick:fn}, ...children). Text always goes in as text nodes, never as markup. */
 function h(tag, props, ...kids) {
@@ -70,7 +90,7 @@ const gridOf = n => { const w = WALLS.find(x => x[0] === n); return w ? [w[1], w
 const wallFor = picks => (WALLS.find(w => w[0] >= Math.max(picks + 3, Math.ceil(picks * 1.25))) || WALLS[WALLS.length - 1])[0];
 /* wall: 0 means "size it for me"; any other number is the host's own choice. */
 const wallOf = (d, players) => d.wall || wallFor(Math.max(4, players) * d.passes);
-let DRAFT = { v: 3, text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 0, minutes: 90, mix: 'short', stakes: 'fair', theme: '', occasion: '', pack: 'fa-family', forfeit: 'sauce', rehearsal: false };
+let DRAFT = { v: 3, text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 0, minutes: 90, mix: 'short', stakes: 'fair', theme: '', occasion: '', pack: '', forfeit: 'sauce', rehearsal: false };
 /* How much protection the night gives. «ملایم» keeps every protection of the first night; each step up takes some away.
    Forfeits stay voluntary at every level, and nobody's stars are ever stopped at zero. */
 const STAKES = {
@@ -234,7 +254,7 @@ function newGame(names, d) {
   shuffle(players.map((_, i) => i)).forEach((pi, k) => { players[pi].tribe = k % T; });
   const total = names.length * d.passes;
   return {
-    v: 3, rehearsal: !!d.rehearsal, short: d.mix !== 'full', phase: 'tribes', players, T, sauceMax: d.sauces,
+    v: 3, lang: LANG, rehearsal: !!d.rehearsal, short: d.mix !== 'full', phase: 'tribes', players, T, sauceMax: d.sauces,
     gifts: Array.from({ length: d.gifts }, (_, i) => ({ n: i + 1, owner: null })),
     wall, doors: Array.from({ length: wall }, (_, i) => ({ n: i + 1, done: false, type: null, note: '' })),
     passes: d.passes, pass: 0, queue: [], minutes: d.minutes, played: 0,
@@ -242,7 +262,7 @@ function newGame(names, d) {
     ev: { swap: !!d.rehearsal, cut: !!d.rehearsal }, used: {}, final: null, t0: null, nextId: names.length + 1, victim: 0,
     seen: {}, log: [], briefed: !!d.rehearsal, briefStep: 0, stakes: STAKES[d.stakes] ? d.stakes : 'fair',
     theme: THEMES[d.theme] ? d.theme : themeForDate(new Date()), occasion: String(d.occasion || '').slice(0, 28),
-    pack: PACKS[d.pack] ? d.pack : 'fa-family', forfeit: d.forfeit === 'dares' ? 'dares' : 'sauce'
+    pack: PACKS[d.pack] && PACKS[d.pack].lang === LANG ? d.pack : firstPack(), forfeit: d.forfeit === 'dares' ? 'dares' : 'sauce'
   };
 }
 /* Draw an item no one has seen yet tonight. A rehearsal only ever shows placeholder material. */

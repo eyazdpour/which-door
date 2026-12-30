@@ -19,15 +19,40 @@ const THEMES = {
     tribes: [{ name: 'هندوانه‌ها', emoji: '🍉', color: '#6fdc92' }, { name: 'شمع‌ها', emoji: '🕯️', color: '#ffd76a' }, { name: 'ماه‌ها', emoji: '🌙', color: '#cdbcff' }],
     words: { thief: { name: 'دزدِ شبِ یلدا', say: n => n + '، بلندترین شبِ سال برای دزدی وقت زیاد دارد! یک کادو از هر کس که دوست داری بردار.' },
       give: { name: 'حاتم‌طاییِ اجباری', say: n => n + '، امشب حاتم‌طایی تویی. یک جعبه از خزانه بیرون می‌آید… ولی نه برای خودت.' } } },
+  canadaday: { name: 'روزِ کانادا', icon: '🍁', sub: 'مسابقه‌ی روزِ کانادا', greet: 'روزِ کانادا مبارک!', drift: 'confetti', ink: ['#ff4d5a', '#ffffff', '#ffd27a', '#ff8a8f', '#ffffff'], flyer: ['✨', '🎆', '', '🍁'],
+    tribes: [{ name: 'افراها', emoji: '🍁', color: '#ff8a8f' }, { name: 'قایق‌ها', emoji: '🛶', color: '#a8dcff' }, { name: 'خرس‌ها', emoji: '🐻', color: '#ffd27a' }],
+    words: { thief: { name: 'دزدِ شبِ آتش‌بازی', say: n => n + '، همه سرشان به آتش‌بازی گرم است… بهترین وقت برای دزدی! یک کادو از هر کس که دوست داری بردار.' },
+      give: { name: 'مهمان‌نوازِ اجباری', say: n => n + '، هیچ‌کس دستِ خالی به مهمانیِ روزِ کانادا نمی‌آید. یک جعبه از خزانه بیرون می‌آید… ولی نه برای خودت.' } } },
+  thanksgiving: { name: 'شکرگزاری', icon: '🎃', sub: 'مسابقه‌ی شبِ شکرگزاری', greet: 'شکرگزاری مبارک!', drift: 'leaves', flyer: ['🍂', '🍁', '', '🍂'],
+    tribes: [{ name: 'کدوتنبل‌ها', emoji: '🎃', color: '#ffa94d' }, { name: 'بلوط‌ها', emoji: '🌰', color: '#e7c08a' }, { name: 'بوقلمون‌ها', emoji: '🦃', color: '#ff9c8a' }],
+    words: { thief: { name: 'دزدِ سرِ میزِ شام', say: n => n + '، همه حواس‌شان به کیکِ کدوتنبل است! یک کادو از هر کس که دوست داری بردار.' },
+      give: { name: 'شکرگزارِ اجباری', say: n => n + '، امشب تشکرت را با کادو نشان می‌دهی. یک جعبه از خزانه بیرون می‌آید… ولی نه برای خودت.' } } },
+  aurora: { name: 'شفقِ قطبی', icon: '🌌', sub: 'مسابقه‌ی شبِ زمستانی', greet: 'از سرما خوش آمدید!', drift: 'snow', flyer: ['✨', '🌠', '', '✨'],
+    tribes: [{ name: 'اسکیت‌ها', emoji: '⛸️', color: '#8ff5d0' }, { name: 'دستکش‌ها', emoji: '🧤', color: '#c3b0ff' }, { name: 'سورتمه‌ها', emoji: '🛷', color: '#ffdb8a' }],
+    words: { thief: { name: 'دزدِ شبِ برفی', say: n => n + '، برف ردِ پایت را می‌پوشاند! یک کادو از هر کس که دوست داری بردار.' },
+      give: { name: 'همسایه‌ی خوبِ اجباری', say: n => n + '، امشب تو همان همسایه‌ای هستی که برفِ همه را پارو می‌کند. یک جعبه از خزانه بیرون می‌آید… ولی نه برای خودت.' } } },
   party: { name: 'جشن', icon: '🎈', sub: 'مسابقه‌ی جشنِ ما', greet: 'خوش آمدید!', drift: 'confetti', flyer: ['🎈', '🎈', '', '🎈'], own: true,
     tribes: [{ name: 'بادکنک‌ها', emoji: '🎈', color: '#ff7f9c' }, { name: 'کیک‌ها', emoji: '🎂', color: '#ffd76a' }, { name: 'شیپورها', emoji: '🎺', color: '#7fdcff' }],
     words: { thief: { name: 'دزدِ کادو', say: n => n + '، جشن بدونِ کمی شیطنت نمی‌شود! یک کادو از هر کس که دوست داری بردار.' },
       give: { name: 'حاتم‌طاییِ اجباری', say: n => n + '، امشب حاتم‌طایی تویی. یک جعبه از خزانه بیرون می‌آید… ولی نه برای خودت.' } } }
 };
-/* The theme a date suggests: Yalda on the longest night, Christmas, the turn of the year, the weeks of Nowruz; a plain celebration otherwise. */
-function themeForDate(d) {
+/* The theme a date suggests. Christmas and the turn of the year are suggested everywhere. Yalda and the weeks of Nowruz are suggested
+   where the screen is in Persian. Canada Day, Thanksgiving weekend (the second Monday of October and the three days before it) and
+   the northern lights of deep winter are suggested where the laptop's clock is set to a Canadian time zone. Otherwise: a plain celebration.
+   Every theme can still be picked by hand in every language; `where` is for tests. */
+function themeForDate(d, where) {
+  const w = where || {}, persian = (w.lang || LANG) === 'fa', canada = w.canada == null ? IN_CANADA() : !!w.canada;
   const k = (d.getMonth() + 1) * 100 + d.getDate();
-  return k >= 1219 && k <= 1221 ? 'yalda' : k >= 1222 && k <= 1226 ? 'christmas' : (k >= 1227 || k <= 102) ? 'newyear' : k >= 314 && k <= 402 ? 'nowruz' : 'party';
+  if (persian && k >= 1219 && k <= 1221) return 'yalda';
+  if (k >= 1222 && k <= 1226) return 'christmas';
+  if (k >= 1227 || k <= 102) return 'newyear';
+  if (persian && k >= 314 && k <= 402) return 'nowruz';
+  if (canada) {
+    if (k >= 628 && k <= 702) return 'canadaday';
+    if (d.getMonth() === 9) { const first = new Date(d.getFullYear(), 9, 1).getDay(), monday = 8 + (8 - first) % 7; if (d.getDate() >= monday - 3 && d.getDate() <= monday) return 'thanksgiving'; }
+    if (k >= 103 && k <= 228) return 'aurora';
+  }
+  return 'party';
 }
 /* A show keeps the theme it was given; a show saved before themes existed keeps the look of the first night.
    A guest's phone wears whatever the TV is wearing. */
@@ -101,6 +126,86 @@ const ART = {
     for (let r = 0; r < 4; r++) for (let k = 0; k < 5 - (r % 2); k++) { const x = 128 + k * 9.5 + (r % 2) * 4.5, y = 180 + r * 9.5; o.push('<circle cx="' + x + '" cy="' + y + '" r="4.3" fill="#d81e3f" stroke="#8f0f2c" stroke-width=".8"/><circle cx="' + (x - 1.3) + '" cy="' + (y - 1.4) + '" r="1.2" fill="#ffc2cd"/>'); }
     // a candle
     o.push('<rect x="20" y="150" width="12" height="62" rx="3" fill="url(#tgb)"/><circle class="tl" cx="26" cy="134" r="15" fill="#ffb347" opacity=".35"/><path class="tstar" d="M26 120 q10 14 0 26 q-10 -12 0 -26z" fill="#ffd76a"/></svg>');
+    return o.join('');
+  },
+  canadaday() {
+    const o = ['<svg viewBox="0 0 200 262" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6670"/><stop offset="1" stop-color="#b3121f"/></linearGradient><linearGradient id="tgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d73ad"/><stop offset="1" stop-color="#0b2540"/></linearGradient></defs>'];
+    // fireworks over the lake, in the flag's red and white
+    [[44, 46, 28, '#ff4d5a'], [158, 38, 24, '#ffffff'], [102, 20, 15, '#ffd27a']].forEach(([cx, cy, r, c], bi) => {
+      for (let k = 0; k < 12; k++) {
+        const a = k * Math.PI / 6, x1 = cx + r * 0.3 * Math.cos(a), y1 = cy + r * 0.3 * Math.sin(a), x2 = cx + r * Math.cos(a), y2 = cy + r * Math.sin(a);
+        o.push('<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + c + '" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>');
+        o.push('<circle class="tl" cx="' + (cx + (r + 5) * Math.cos(a)).toFixed(1) + '" cy="' + (cy + (r + 5) * Math.sin(a)).toFixed(1) + '" r="2" fill="' + c + '" style="animation-delay:' + ((k * 0.17 + bi * 0.5) % 1.9).toFixed(2) + 's"/>');
+      }
+    });
+    // pines on the far shore
+    [[14, 214, 44], [34, 216, 32], [168, 216, 34], [188, 214, 46]].forEach(([x, y, t]) => {
+      o.push('<rect x="' + (x - 1.5) + '" y="' + (y - 6) + '" width="3" height="8" fill="#3a2414"/>');
+      for (let k = 0; k < 3; k++) { const w = t * (0.2 + k * 0.1), top = y - t + k * t * 0.24; o.push('<path d="M' + x + ' ' + top.toFixed(1) + ' l' + w.toFixed(1) + ' ' + (t * 0.38).toFixed(1) + ' h-' + (w * 2).toFixed(1) + ' z" fill="' + (k % 2 ? '#15574a' : '#0f4238') + '"/>'); }
+    });
+    // the lake, and the light of the fireworks on it
+    o.push('<ellipse cx="100" cy="238" rx="98" ry="21" fill="url(#tgb)"/>');
+    [[70, 232, 22, '#ff8a8f'], [128, 244, 26, '#ffffff'], [96, 250, 16, '#ffd27a'], [150, 232, 14, '#ff8a8f']].forEach(([x, y, w, c], i) => o.push('<path class="tl" d="M' + x + ' ' + y + ' h' + w + '" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round" opacity=".6" style="animation-delay:' + (i * 0.45).toFixed(2) + 's"/>'));
+    // the leaf
+    const half = [[0, -54], [8, -39], [17, -43], [14, -22], [33, -35], [31, -24], [49, -23], [43, -11], [54, -2], [39, 8], [43, 18], [19, 14], [22, 27], [3.2, 21], [3.2, 46]];
+    const pts = half.concat(half.slice().reverse().map(([x, y]) => [-x, y])).map(([x, y]) => (100 + x * 1.1).toFixed(1) + ',' + (124 + y * 1.1).toFixed(1));
+    o.push('<polygon points="' + pts.join(' ') + '" fill="url(#tg)" stroke="#7d0f1b" stroke-width="1.6" stroke-linejoin="round"/>');
+    o.push('<path d="M100 170 V80 M100 150 L128 118 M100 150 L72 118 M100 128 L118 96 M100 128 L82 96" stroke="#ffb3b8" stroke-width="1.2" fill="none" opacity=".55" stroke-linecap="round"/>');
+    // a red canoe pulled up for the evening, its paddle across it
+    o.push('<path d="M40 212 Q100 238 160 212 L153 223 Q100 241 47 223 Z" fill="#c8202f" stroke="#7d0f1b" stroke-width="1.4" stroke-linejoin="round"/><path d="M42 213 Q100 238 158 213" stroke="#ffffff" stroke-width="2.4" fill="none" stroke-linecap="round"/>');
+    o.push('<path d="M74 204 L132 226" stroke="#e7c08a" stroke-width="3" stroke-linecap="round"/><ellipse cx="68" cy="201.5" rx="8" ry="4.2" transform="rotate(21 68 201.5)" fill="#e7c08a" stroke="#9a7440" stroke-width="1"/>');
+    o.push('</svg>');
+    return o.join('');
+  },
+  thanksgiving() {
+    const o = ['<svg viewBox="0 0 200 262" aria-hidden="true"><defs><radialGradient id="tg" cx=".4" cy=".3"><stop offset="0" stop-color="#ffb85c"/><stop offset="1" stop-color="#c95a12"/></radialGradient><linearGradient id="tgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#c98f3a"/></linearGradient></defs>'];
+    const leaf = (x, y, a, c, s, cls) => '<path' + (cls ? ' class="' + cls + '"' : '') + ' d="M0 -10 Q8 -2 0 11 Q-8 -2 0 -10 M0 -6 V9" transform="translate(' + x + ' ' + y + ') rotate(' + a + ') scale(' + s + ')" fill="' + c + '" stroke="rgba(60,20,0,.45)" stroke-width=".8"/>';
+    // a branch that has kept some of its leaves, and three that are on their way down
+    o.push('<path d="M4 58 Q62 28 122 42 T198 22" stroke="#5a3418" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M70 40 l-10 -16 M132 42 l12 -18" stroke="#5a3418" stroke-width="2.4" fill="none" stroke-linecap="round"/>');
+    [[18, 60, -40, '#e2572b'], [36, 46, 20, '#f2c14e'], [56, 28, -20, '#f59a3c'], [64, 50, 150, '#c0392b'], [88, 44, 30, '#f2c14e'], [104, 34, -30, '#e2572b'], [124, 52, 160, '#f59a3c'], [146, 26, 15, '#c0392b'], [152, 46, 140, '#f2c14e'], [174, 36, -25, '#f59a3c'], [190, 30, 35, '#e2572b']].forEach(([x, y, a, c]) => o.push(leaf(x, y, a, c, 1.15)));
+    [[30, 104, 60, '#f59a3c'], [164, 92, -50, '#e2572b'], [118, 112, 100, '#f2c14e']].forEach(([x, y, a, c], i) => o.push('<g class="tstar" style="animation-delay:' + (i * 0.8) + 's">' + leaf(x, y, a, c, 1) + '</g>'));
+    // the cloth
+    o.push('<ellipse cx="100" cy="240" rx="98" ry="19" fill="#6b1428"/><ellipse cx="100" cy="237" rx="88" ry="13" fill="#8f1f3a"/>');
+    // a sheaf of wheat, tied
+    for (let k = 0; k < 7; k++) {
+      const tx = 136 + k * 9, ty = 112 + Math.abs(k - 3) * 7;
+      o.push('<path d="M160 232 Q' + (160 + (tx - 160) * 0.3).toFixed(1) + ' 180 ' + tx + ' ' + ty + '" stroke="url(#tgb)" stroke-width="2" fill="none"/>');
+      for (let g = 0; g < 5; g++) { const t = g / 5, gx = tx + (160 - tx) * t * 0.16, gy = ty + g * 7; o.push('<ellipse cx="' + (gx + (g % 2 ? 2.6 : -2.6)).toFixed(1) + '" cy="' + gy.toFixed(1) + '" rx="2.6" ry="4.4" transform="rotate(' + (g % 2 ? 24 : -24) + ' ' + gx.toFixed(1) + ' ' + gy.toFixed(1) + ')" fill="#f2c14e" stroke="#b98a3a" stroke-width=".6"/>'); }
+    }
+    o.push('<rect x="150" y="186" width="21" height="7" rx="3" fill="#b3243c"/>');
+    // the big pumpkin, with its stem and a curl of vine
+    o.push('<ellipse cx="84" cy="196" rx="52" ry="38" fill="url(#tg)" stroke="#8a3a0c" stroke-width="2"/>');
+    [34, 16].forEach(rx => o.push('<ellipse cx="84" cy="196" rx="' + rx + '" ry="38" fill="none" stroke="#a44a10" stroke-width="1.6" opacity=".8"/>'));
+    o.push('<path d="M79 160 q1 -15 13 -18 l4 7 q-7 3 -6 12 z" fill="#6c8a34" stroke="#3d5218" stroke-width="1.4" stroke-linejoin="round"/><path d="M92 156 q13 -9 18 2 q2 9 -7 7 q-5 -2 -2 -6" fill="none" stroke="#6c8a34" stroke-width="2" stroke-linecap="round"/>');
+    // a small pale pumpkin beside it
+    o.push('<ellipse cx="30" cy="222" rx="24" ry="16" fill="#f6ead2" stroke="#bfa77a" stroke-width="1.6"/><ellipse cx="30" cy="222" rx="12" ry="16" fill="none" stroke="#cdb78c" stroke-width="1.2"/><path d="M28 207 q0 -8 7 -9 l2 4 q-4 1 -4 6 z" fill="#6c8a34" stroke="#3d5218" stroke-width="1"/>');
+    // a pie, still warm
+    o.push('<ellipse cx="150" cy="238" rx="36" ry="9" fill="#e8ecf5"/><ellipse cx="150" cy="232" rx="31" ry="9" fill="#e0a352" stroke="#a86a22" stroke-width="1.6"/><ellipse cx="150" cy="231" rx="24" ry="6.4" fill="#d9661a"/><circle cx="150" cy="229" r="6" fill="#fffaf0" stroke="#e6dcc6"/>');
+    [138, 150, 162].forEach((x, i) => o.push('<path class="tl" d="M' + x + ' 220 q-5 -6 0 -11 q5 -5 0 -11" stroke="#fdf5e8" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7" style="animation-delay:' + (i * 0.5) + 's"/>'));
+    o.push('</svg>');
+    return o.join('');
+  },
+  aurora() {
+    const o = ['<svg viewBox="0 0 200 262" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5dffb0" stop-opacity="0"/><stop offset=".45" stop-color="#5dffb0" stop-opacity=".85"/><stop offset="1" stop-color="#a98bff" stop-opacity="0"/></linearGradient><radialGradient id="tgb" cx=".5" cy=".45"><stop offset="0" stop-color="#fff6cf"/><stop offset="1" stop-color="#ffb347"/></radialGradient></defs>'];
+    // the lights: three ribbons that breathe, each at its own pace
+    [['M6 98 Q28 20 66 52 T140 34 T194 62 Q168 62 132 88 T58 80 T6 98 Z', 0], ['M8 62 Q40 4 84 30 T170 12 T196 30 Q168 36 128 52 T46 46 T8 62 Z', 0.7], ['M10 128 Q44 72 92 98 T190 92 Q150 106 104 124 T10 128 Z', 1.3]].forEach(([d, t]) => o.push('<path class="tl" d="' + d + '" fill="url(#tg)" style="animation-duration:5.2s;animation-delay:' + t + 's"/>'));
+    [[22, 20], [58, 12], [96, 62], [132, 10], [168, 44], [186, 16], [40, 96], [150, 100]].forEach(([x, y], i) => o.push('<circle class="tl" cx="' + x + '" cy="' + y + '" r="' + (1.2 + (i % 3) * 0.5) + '" fill="#f2fbf8" style="animation-delay:' + ((i * 0.37) % 1.9).toFixed(2) + 's"/>'));
+    // snow on the ground
+    o.push('<ellipse cx="100" cy="246" rx="100" ry="22" fill="#cfe6f2"/><ellipse cx="100" cy="242" rx="92" ry="16" fill="#eef9ff"/>');
+    // pines carrying snow
+    [[20, 236, 76], [182, 238, 84], [44, 240, 46]].forEach(([x, y, t]) => {
+      o.push('<rect x="' + (x - 2) + '" y="' + (y - 8) + '" width="4" height="10" fill="#3a2414"/>');
+      for (let k = 0; k < 3; k++) { const w = t * (0.17 + k * 0.09), top = y - t + k * t * 0.25, b = top + t * 0.4; o.push('<path d="M' + x + ' ' + top.toFixed(1) + ' L' + (x + w).toFixed(1) + ' ' + b.toFixed(1) + ' H' + (x - w).toFixed(1) + ' Z" fill="#0f4a3c"/><path d="M' + x + ' ' + top.toFixed(1) + ' L' + (x + w * 0.55).toFixed(1) + ' ' + (top + t * 0.22).toFixed(1) + ' Q' + x + ' ' + (top + t * 0.14).toFixed(1) + ' ' + (x - w * 0.55).toFixed(1) + ' ' + (top + t * 0.22).toFixed(1) + ' Z" fill="#f2fbff"/>'); }
+    });
+    // the cabin: logs, a roof under snow, smoke from the chimney, and the lamp left on
+    o.push('<rect x="121" y="140" width="13" height="26" fill="#59606c"/><rect x="119" y="137" width="17" height="5" rx="2" fill="#f2fbff"/>');
+    [[128, 126, 5], [133, 114, 6.5], [127, 100, 8]].forEach(([x, y, r], i) => o.push('<circle class="tl" cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#dfeaf2" opacity=".5" style="animation-delay:' + (i * 0.6) + 's"/>'));
+    o.push('<rect x="60" y="176" width="84" height="56" fill="#6b4226"/>');
+    for (let y = 185; y < 232; y += 9) o.push('<path d="M60 ' + y + ' H144" stroke="#4a2c17" stroke-width="1.6"/>');
+    o.push('<path d="M50 180 L102 134 L154 180 Z" fill="#3d2616"/><path d="M46 182 L102 131 L158 182 L147 182 L102 143 L57 182 Z" fill="#f2fbff"/>');
+    o.push('<rect x="93" y="196" width="20" height="36" rx="2" fill="#3d2616" stroke="#2a180c"/><circle cx="109" cy="215" r="1.6" fill="#ffdb8a"/>');
+    [[67, 190], [121, 190]].forEach(([x, y], i) => o.push('<rect x="' + (x - 2) + '" y="' + (y - 2) + '" width="22" height="22" rx="2" fill="#2a180c"/><rect class="tl" x="' + x + '" y="' + y + '" width="18" height="18" fill="url(#tgb)" style="animation-duration:3.6s;animation-delay:' + (i * 0.9) + 's"/><path d="M' + (x + 9) + ' ' + y + ' v18 M' + x + ' ' + (y + 9) + ' h18" stroke="#2a180c" stroke-width="1.6"/>'));
+    o.push('<path d="M54 234 Q102 226 150 234" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round"/></svg>');
     return o.join('');
   },
   party() {

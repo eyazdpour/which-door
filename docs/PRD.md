@@ -1,6 +1,6 @@
-# Which Door? Product requirements for 1.2 to 2.0
+# Which Door? Product requirements for 1.2 to 2.1
 
-Owner: Erfan Yazdpour · Written 26 December 2026, before the work started · The status table at the end is kept up to date as releases land.
+Owner: Erfan Yazdpour · Written 26 December 2026, before the work started · Extended 30 December 2026 for English, the Canadian edition, audience modes and the host's start-here guide (2.0 and 2.1) · The status table at the end is kept up to date as releases land.
 
 This document is safe for a player to read. It describes how the show works and never what is behind a door.
 
@@ -23,6 +23,9 @@ The first real night was 24 December 2026: ten players, an operator who also pla
 | The words and customs are wired into the code. | Content packs, forfeit packs, languages [#16, #17, #18] |
 | Getting it takes Git. | A release zip and a hosted copy [#19, #20] |
 | A table that plays twice should meet new games. | More games [#21] |
+| Friends in Canada who do not read Persian cannot play it. | An English interface, English content and a Canadian edition [#17, #22] |
+| A table of children, a table with grandparents and a table of old friends are three different nights. | An audience setting [#23] |
+| The download is a web page; the host that made the night is nowhere in it. | A start-here guide that ends with a talking host [#24] |
 
 ## 2. Goals
 
@@ -34,6 +37,9 @@ In priority order:
 4. **The room can follow** who is ahead without leaving the sofa.
 5. **One game, many occasions and many tables.** Themes change the look; phones are welcome and never required.
 6. **Other people can adopt it and adapt it** without programming.
+7. **A family that reads no Persian gets the same night.** Another language is a whole night, with its own words to play with, and never a Persian night with English buttons.
+8. **The room sets the tone.** The same show is gentle with children at the table, clean with three generations, and sharper among friends.
+9. **The host comes in the box.** Someone who downloads the project can have a voice host running it without working out how by themselves.
 
 Not goals: play over the internet, accounts, a hosted backend, scoring by voice recognition, replacing the operator in timed rounds, native apps.
 
@@ -43,7 +49,7 @@ These are not up for trade against any feature.
 
 - **Local only.** The game runs on one laptop and the home Wi-Fi. No internet-facing service, no port forwarding, no accounts. The launcher serves the game page and a small local interface, and nothing else from the disk.
 - **One page, no dependencies at run time.** The game stays a single self-contained page that also opens as a file. The launcher and the host wrapper need only Node.js.
-- **Persian, right to left, is the reference.** Every screen is designed and tested in Persian first.
+- **Persian, right to left, is the reference.** Every screen is designed and tested in Persian first. Every other language is held to the same tests, in its own direction.
 - **The operator is in control.** A person at the laptop records every timed or order-sensitive moment. Nothing an AI hears or says ever scores.
 - **Forfeits are voluntary.** Anyone may refuse hot sauce or any other forfeit; guests marked as opted out are never asked; for children and teenagers their parents decide. No setting weakens this.
 - **Private stays private.** A secret role or word is shown only to the person it belongs to. It is never on the TV, in a link, in a log, in a saved game, or in anything the host is told, until the operator releases it.
@@ -165,23 +171,71 @@ What good looks like
 - [U] The launcher's join, deal, draw and release handlers, and the fairness of the draw.
 - [R] Real phones on real Wi-Fi, on iPhone and Android, including the Windows firewall prompt.
 
-### 2.0 Content packs, forfeits and languages [#16, #17, #18]
+### 1.7 Content packs and forfeits [#16, #18]
 
 Requirements
 
 - **K1 Content packs.** Every list a game draws from lives in a pack file with a documented format. Packs sit in one folder, the build puts them into the page and refuses a pack with something missing, and the first screen chooses one.
 - **K2 The Persian pack is the reference.** A second pack ships to prove that adding one takes no code.
 - **K3 Forfeit packs.** Hot sauce is one pack. A pack of dares is another, for a night with no sauce in the house. Games that only make sense with real sauce step aside when there is none.
-- **L1 Language files.** All interface text lives in language files. The direction of the page comes from the language, and layouts mirror.
-- **L2 A language appears in the picker only when it is complete**: every screen and every game. A half-translated night is worse than none.
-- **L3 Persian guides**: the launch guide and the host's playbook.
 
 What good looks like
 
 - [U] The pack checker rejects a pack with a missing or short list, with a message a non-programmer can act on.
 - [I] A complete show passes on every shipped pack. With a no-sauce forfeit pack, no sauce step appears anywhere in an automated show.
-- [I] In every shipped language: every game three times, the layout checks at three sizes in the right direction, and a scan that finds no text left in another language.
-- [R] A native speaker reads a full night in each language.
+
+### 2.0 English, and a Canadian edition [#17, #22]
+
+Extended on 30 December 2026. The packs and forfeits above shipped in 1.7. This is the rest of 2.0, and it grew: the request is no longer "make translation possible" but "my friends in Canada should be able to play this at New Year".
+
+Requirements
+
+- **L1 Language files.** All interface text lives in language files, one per language. The game's code stays written in Persian; the build collects every sentence, including the ones the code assembles from pieces, and a language gives its own wording for each whole sentence, so word order is never forced on it. The direction of the page comes from the language, and layouts mirror.
+- **L2 A language is in the page only when it is complete**: every screen, every game, the phone screens. A half-translated night is worse than none. The build names what is missing.
+- **L3 Persian guides.** The launch guide has a Persian version, and both READMEs are kept in step. A Persian version of the host's playbook was part of #17 and is now #25: an AI host reads the playbook as it is, and it changes again in 2.1.
+- **L4 English is the second language.** Left to right, Latin digits, "1 star" and "2 stars", and "team" where Persian says «قبیله».
+- **L5 The language belongs to the device, and a show keeps its own.** The first screen has a switch, and the choice is remembered. A laptop that has already played keeps Persian; a new one starts in the browser's language and stays in it. Phones follow the TV they join. A show that has started stays in the language it started in until it is over.
+- **L7 Two uses, two wordings.** Where one Persian sentence serves two purposes that another language words differently, a note in the code tells them apart, and Persian never shows it.
+- **L8 The guides cannot drift.** A label that a guide names has to be a label the game shows, in that guide's language.
+- **L6 Words the game swaps by itself** (hot sauce becomes dares on a night with no sauce) are swapped per language, by rules in the language file.
+- **C1 English content.** A complete pack in plain international English. The first screen offers only the packs written in the language on screen.
+- **C2 A Canadian pack** that builds on it: people, places, food, weather and habits a table in Canada recognises from coast to coast. It teases the weather and the politeness, never a group of people. No politicians. No Indigenous cultural items used as props. A plain word where a brand or a league would be the lazy choice. Song titles only, never lyrics.
+- **C3 Canadian themes**: Canada Day, Thanksgiving, and a winter night under the northern lights. Each has its palette, doors, scenery, teams and occasion words, and passes the same contrast and layout checks as the first five.
+- **C4 Every theme in every language.** A Persian-speaking family in Canada can hold a Canada Day night in Persian; an English-speaking table can hold a Nowruz night.
+- **C5 Suggestions fit the table.** The theme and pack offered first follow the date, the language, and for Canadian holidays the laptop's own time zone. Nothing is looked up; nothing leaves the laptop.
+
+What good looks like
+
+- [U] The language tool turns every Persian sentence in the code into a numbered template, refuses a language with a sentence missing or a slot its template does not have, and reports both by name. English is complete, and no English sentence contains a Persian letter.
+- [U] Numbers in each language: digits, the minus sign, the decimal mark, and the right word for zero, one and two of a thing. The sauce-to-dare swap in English, including a word that only looks like sauce.
+- [U] Every pack is complete, says which language it is in, and each language has a pack to start from. Eight themes pass the contrast checks. Date suggestions are right for both languages and both kinds of time zone.
+- [I] In English: every game three times with no Persian letter anywhere on screen; whole shows from first screen to credits on both English packs and on every Canadian theme; layouts at three screen sizes, left to right; phones that join an English TV are in English; a night without sauce never shows the word.
+- [I] The switch on the first screen changes direction, digits and content, and survives a reload. A laptop with a saved Persian night opens in Persian. A new English laptop is still English after names are typed. A show in English stays English when the address or the device asks for Persian, comes back in English from the rehearsal, and gives way to the device's language once it is cleared.
+- [U] Every label the four guides name is found in the game's own sentences for that language.
+- [I] Everything that passed in Persian still passes, on a page pinned to Persian.
+- [R] A native English speaker, and someone who grew up in Canada, each read a full night.
+
+### 2.1 The room sets the tone, and the host comes in the box [#23, #24]
+
+Requirements
+
+- **A1 An audience setting** on the first screen: children at the table, family of all ages, or friends. Family is the default and is how the game has behaved so far.
+- **A2 Children at the table.** No hot sauce at all: the wheel gives small silly dares. The most protective stakes, fixed. More time on every clock. Simpler words. Games built on taking someone's prize, voting someone out, bluffing a secret role or finishing an old saying step aside, and nobody is taken out of the race for the big prize before the final.
+- **A3 Family.** Clean, and comfortable for grandparents and parents in the same room as teenagers.
+- **A4 Friends.** Bolder dares, cheekier prompts, shorter clocks, and the top stakes unless the operator lowers them. Cheeky, never crude: nothing sexual, no drinking forfeits, and no joke about anyone's body, age, accent, money, health, faith or politics, in any mode.
+- **A5 Content by audience.** A pack may carry lists for children and for friends that take the place of its own. They are checked like every other list. Both English packs and the Persian reference pack carry them.
+- **A6 The host follows the room.** The host's status says who is in the room and in which language; the playbook has a register for each, and the lines it never crosses.
+- **A7 Forfeits stay voluntary in every mode**, and a guest marked as sitting out is never asked.
+- **H1 Start here, with an AI host.** One page takes someone from the download to a host that talks: what to install, how to add the folder to Codex as a project, which permission prompts to expect and what each one allows, the one prompt to paste or say, and how to turn the voice on. Checked against Codex's current documentation, and honest about which steps were verified on a real machine.
+- **H2 The prompt is a file** in the kit, to copy. It works with any agent that can run a command in the folder; Codex is the worked example.
+- **H3 The playbook covers both languages**: the host speaks the language on screen, and has a name and sample lines in each.
+
+What good looks like
+
+- [U] The pack checker holds audience lists to the same rules. In children mode the running order never contains a game that steps aside, the stakes and the forfeit cannot be changed, and clocks are longer; in friends mode clocks are shorter.
+- [I] Whole shows in children mode and in friends mode, in both languages: no sauce step and none of the stepped-aside games in a children's night; the setting survives reload and undo; the host's status names the audience and the language.
+- [I] Every command the start-here guide and the prompt tell the host to run works against the real launcher.
+- [R] A night with real children, a night with friends, and a first-timer following the start-here guide with Codex and a microphone.
 
 ### Getting it to people [#19, #20]
 
@@ -219,6 +273,10 @@ No machine can run these. They are the list for the next real night.
 - How each stakes level feels.
 - Each theme on the real TV.
 - Real phones joining over the real Wi-Fi.
+- A full night read in English by a native speaker, and the Canadian pack by someone who grew up there.
+- The three new themes on the real TV.
+- Children mode with real children, and friends mode with friends.
+- The start-here guide, followed by someone who has never seen the project, with Codex and a microphone.
 
 ## 8. Decisions taken where an issue left a choice
 
@@ -231,6 +289,17 @@ Change any of these and the work follows.
 5. **The celebration theme carries a title line of your own**, so one theme covers birthdays, anniversaries and plain game nights.
 6. **A language is all or nothing.** It ships when every screen and game is translated.
 7. **One release per milestone, in roadmap order**, each pushed on its own once it passes the gate.
+8. **The code stays written in Persian.** English is a file of wordings beside it. The first night's language remains the one every sentence is written in first.
+9. **English says "team".** The Persian word is «قبیله»; its literal English is a word with a history in Canada that a party game has no business borrowing.
+10. **The language is the device's, and a show keeps the one it started in.** It is chosen on the first screen, remembered, and applied by loading the page again. A laptop that has already played stays in Persian until someone switches it. A show in progress is never re-languaged: what its opened doors say and the words it plays with are in the language it began in, so the board has no switch.
+11. **Two English packs.** One in plain international English, and a Canadian one that builds on it, so a table outside Canada is not handed jokes about a country it does not live in.
+12. **Canadian holidays are suggested by the laptop's time zone**, in either language. Persian occasions are suggested only in Persian. Every theme can still be picked by hand.
+13. **Children mode fixes its protections.** No sauce and the gentlest stakes are part of the mode, and the first screen says so. An operator who wants otherwise picks Family.
+14. **Friends mode is cheeky, not crude.** The limits in A4 are the same in every mode, because the game cannot know who is at the table.
+15. **Codex is the worked example for the host**, since it is the one that ran the first night. The steps that only a real machine can confirm are marked as such.
+16. **The Persian playbook is its own issue (#25).** Issue #17 is closed by the interface languages, which is what its "done when" asks for.
+17. **English says "Undo" where Persian says «برگرد».** Persian uses one word for undoing a step and for leaving a window; English does not, so the language tool learned to tell two uses of one sentence apart.
+18. **The first screen was rearranged for eight themes and a language switch**, and a row was left for the audience setting. The doors of the three largest walls show a game's name on up to three short lines, because English names are longer.
 
 ## 9. Outside this work
 
@@ -246,5 +315,6 @@ Change any of these and the work follows.
 | 1.4 Fairer, with more bite | #8 #9 #10 | Shipped in 1.4.0. How each level feels waits for a real night. |
 | 1.5 Themes, and more games | #11 #12 #21 | Shipped in 1.5.0: five themes and six new games (forty-seven in all). #21 stays open by design. How each theme looks on a real TV waits for a real night. |
 | 1.6 Everyone's phone | #13 #14 #15 | Shipped in 1.6.0. Tested with ten simulated phones on this machine's network address; real phones on real Wi-Fi, on iPhone and Android, wait for a real night. |
-| 2.0 Content packs, forfeits and languages | #16 #17 #18 | Packs (K1, K2) and forfeits (K3) shipped in 1.7.0, with a Persian launch guide. Languages (L1, L2) and a Persian playbook are not done: #17 stays open, and the version stays below 2.0 until it is. |
+| 2.0 Packs, languages and a Canadian edition | #16 #17 #18 #22 | Packs and forfeits shipped in 1.7.0. Languages (L1 to L8) and the Canadian edition (C1 to C5) shipped in 2.0.0: English is whole (1,371 sentences), with two English packs and three Canadian themes. The native read-through and the new themes on a real TV wait for real people. The Persian playbook moved to #25. |
+| 2.1 The room sets the tone | #23 #24 | Next. |
 | Getting it to people | #19 #20 | Both workflows are in the repository and are started by hand. Neither has run yet: publishing a release is the owner's call, and the hosted copy needs a public repository. |

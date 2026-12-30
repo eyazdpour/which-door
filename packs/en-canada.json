@@ -1,0 +1,1203 @@
+{
+ "id": "en-canada",
+ "name": "Canadian",
+ "about": "For a table in Canada: the weather, the cottage, the rink and the politeness, on top of the Family pack.",
+ "lang": "en",
+ "home": "CA",
+ "base": "en-family",
+ "lists": {
+  "whoFamous": [
+   "Wayne Gretzky",
+   "Terry Fox",
+   "Céline Dion",
+   "Drake",
+   "Ryan Reynolds",
+   "Shania Twain",
+   "Jim Carrey",
+   "Margaret Atwood",
+   "David Suzuki",
+   "Chris Hadfield",
+   "Justin Bieber",
+   "Keanu Reeves",
+   "Alex Trebek",
+   "Sidney Crosby",
+   "Christine Sinclair",
+   "Michael Bublé",
+   "Avril Lavigne",
+   "Neil Young",
+   "Joni Mitchell",
+   "Leonard Cohen",
+   "Eugene Levy",
+   "Catherine O'Hara",
+   "Seth Rogen",
+   "Mike Myers",
+   "Sandra Oh",
+   "Simu Liu",
+   "Bianca Andreescu",
+   "Penny Oleksiak",
+   "Hayley Wickenheiser",
+   "Connor McDavid",
+   "Steve Nash",
+   "Donovan Bailey",
+   "Andre De Grasse",
+   "Alanis Morissette",
+   "The Weeknd",
+   "Bryan Adams",
+   "Gordon Lightfoot",
+   "Alexander Graham Bell",
+   "Roberta Bondar",
+   "Lucy Maud Montgomery",
+   "Rick Hansen",
+   "Michael J. Fox",
+   "William Shatner",
+   "John Candy",
+   "Rachel McAdams",
+   "Ryan Gosling",
+   "Tessa Virtue",
+   "Marie-Philip Poulin",
+   "Summer McIntosh",
+   "Alphonso Davies",
+   "Robert Munsch",
+   "Raffi",
+   "Anne Murray",
+   "Shawn Mendes",
+   "Albert Einstein",
+   "William Shakespeare",
+   "Taylor Swift",
+   "Lionel Messi",
+   "Serena Williams",
+   "Cleopatra",
+   "Charlie Chaplin",
+   "Queen Elizabeth II",
+   "Beyoncé",
+   "Mozart"
+  ],
+  "whoChars": [
+   "Anne of Green Gables",
+   "Santa Claus",
+   "Sherlock Holmes",
+   "Harry Potter",
+   "Cinderella",
+   "Batman",
+   "Spider-Man",
+   "Superman",
+   "Wolverine",
+   "Winnie-the-Pooh",
+   "Paddington Bear",
+   "Franklin the Turtle",
+   "Caillou",
+   "Mr. Bean",
+   "Shrek",
+   "Elsa",
+   "Mario",
+   "Pikachu",
+   "SpongeBob SquarePants",
+   "Homer Simpson",
+   "Mickey Mouse",
+   "Bugs Bunny",
+   "Scooby-Doo",
+   "Peter Pan",
+   "Captain Hook",
+   "Robin Hood",
+   "Dracula",
+   "Frankenstein's monster",
+   "Mary Poppins",
+   "James Bond",
+   "Indiana Jones",
+   "Darth Vader",
+   "Yoda",
+   "the Grinch",
+   "Rudolph the Red-Nosed Reindeer",
+   "Frosty the Snowman",
+   "the Tooth Fairy",
+   "the Easter Bunny",
+   "Bigfoot",
+   "the Loch Ness Monster",
+   "Captain Canuck",
+   "the Littlest Hobo",
+   "Polkaroo",
+   "Bonhomme Carnaval",
+   "Snow White",
+   "Pinocchio",
+   "Wonder Woman",
+   "Aladdin",
+   "Goldilocks",
+   "Little Red Riding Hood",
+   "the Big Bad Wolf",
+   "Puss in Boots",
+   "Garfield",
+   "Snoopy"
+  ],
+  "whoThings": [
+   "poutine",
+   "maple syrup",
+   "a butter tart",
+   "a Nanaimo bar",
+   "a toque",
+   "a hockey puck",
+   "a hockey stick",
+   "the CN Tower",
+   "Niagara Falls",
+   "the Rocky Mountains",
+   "a canoe",
+   "a moose",
+   "a beaver",
+   "a Canada goose",
+   "a loon",
+   "a loonie",
+   "a toonie",
+   "a snowblower",
+   "a snow shovel",
+   "a double-double",
+   "ketchup chips",
+   "a campfire",
+   "a tent",
+   "the northern lights",
+   "a polar bear",
+   "a lobster roll",
+   "a Montreal bagel",
+   "a maple leaf",
+   "a curling stone",
+   "a snowman",
+   "a pumpkin pie",
+   "a cottage",
+   "a dock",
+   "a Muskoka chair",
+   "a toboggan",
+   "a pair of ice skates",
+   "mittens",
+   "a parka",
+   "a ferry",
+   "a streetcar",
+   "a grain elevator",
+   "a lighthouse",
+   "a black fly",
+   "a pothole",
+   "an ice-fishing hut",
+   "a snow fort",
+   "a backyard rink",
+   "a bag of milk",
+   "a goalie mask",
+   "the Canadian flag"
+  ],
+  "spyPlaces": [
+   "a hockey rink",
+   "a ski hill",
+   "a cottage",
+   "a campground",
+   "a sugar shack",
+   "a ferry",
+   "an airport",
+   "a hospital",
+   "a wedding",
+   "a school",
+   "a restaurant",
+   "a beach",
+   "an airplane",
+   "a train",
+   "a hair salon",
+   "a bakery",
+   "a zoo",
+   "a university",
+   "a grocery store",
+   "a dentist's office",
+   "a library",
+   "a gym",
+   "a movie theatre",
+   "a museum",
+   "a farm",
+   "a farmers' market",
+   "a curling club",
+   "a bowling alley",
+   "a hotel",
+   "a fire hall",
+   "a bank",
+   "a pharmacy",
+   "a coffee shop",
+   "a food court",
+   "a shopping mall",
+   "a hardware store",
+   "a car wash",
+   "a gas station",
+   "a subway station",
+   "a pumpkin patch",
+   "a summer camp",
+   "a provincial park",
+   "a fishing boat",
+   "the border crossing",
+   "a streetcar",
+   "a community centre",
+   "a school bus",
+   "an ice-fishing hut",
+   "a corn maze",
+   "a ski lift",
+   "a whale-watching boat",
+   "a garage sale"
+  ],
+  "drawWords": {
+   "Animals": [
+    "moose",
+    "beaver",
+    "Canada goose",
+    "loon",
+    "polar bear",
+    "raccoon",
+    "squirrel",
+    "chipmunk",
+    "black bear",
+    "skunk",
+    "porcupine",
+    "orca",
+    "lobster",
+    "owl",
+    "deer",
+    "fox",
+    "wolf",
+    "salmon",
+    "puffin",
+    "seal"
+   ],
+   "Food": [
+    "poutine",
+    "maple syrup",
+    "butter tart",
+    "pancakes",
+    "hot dog",
+    "corn on the cob",
+    "doughnut",
+    "pumpkin pie",
+    "marshmallow on a stick",
+    "apple",
+    "bagel",
+    "ice cream cone",
+    "popcorn",
+    "grilled cheese",
+    "blueberries",
+    "pizza"
+   ],
+   "Things": [
+    "toque",
+    "mittens",
+    "hockey stick",
+    "canoe",
+    "paddle",
+    "snow shovel",
+    "toboggan",
+    "ice skates",
+    "snowman",
+    "tent",
+    "lighthouse",
+    "snowmobile",
+    "umbrella",
+    "backpack",
+    "fishing rod",
+    "scarf",
+    "curling stone",
+    "goalie mask"
+   ],
+   "Outdoors": [
+    "mountain",
+    "lake",
+    "waterfall",
+    "northern lights",
+    "iceberg",
+    "island",
+    "forest",
+    "dock",
+    "cabin",
+    "rainbow",
+    "snow fort",
+    "skating rink",
+    "bridge",
+    "sunset",
+    "campfire",
+    "pine tree"
+   ]
+  },
+  "charades": [
+   "shovelling the driveway",
+   "scraping ice off the windshield",
+   "skating backwards",
+   "playing hockey",
+   "taking a slapshot",
+   "paddling a canoe",
+   "carrying a canoe on your shoulders",
+   "roasting marshmallows",
+   "putting up a tent",
+   "swatting mosquitoes",
+   "ice fishing",
+   "skiing",
+   "curling",
+   "building a snowman",
+   "making a snow angel",
+   "flipping pancakes",
+   "putting on a snowsuit",
+   "slipping on ice",
+   "pulling a toboggan up the hill",
+   "driving in a snowstorm",
+   "boosting a car battery",
+   "saying sorry to someone who bumped into you",
+   "lining up for coffee",
+   "being chased by a goose",
+   "raking leaves",
+   "carving a pumpkin",
+   "watching fireworks",
+   "watching the game go to overtime",
+   "taking off five layers of clothes",
+   "looking for a lost mitten",
+   "jumping off the dock into a cold lake",
+   "spotting a moose on the highway",
+   "holding the door for someone who is still far away",
+   "walking into the wind at minus thirty",
+   "brushing your teeth",
+   "taking a selfie",
+   "yawning",
+   "walking a dog",
+   "riding a bike",
+   "wrapping a gift",
+   "assembling furniture",
+   "playing the guitar",
+   "doing yoga",
+   "mowing the lawn",
+   "eating spaghetti",
+   "catching a fly",
+   "talking on the phone",
+   "cooking"
+  ],
+  "five": [
+   "three provinces",
+   "three Canadian cities",
+   "three things you put on before going out in January",
+   "three things at a cottage",
+   "three animals in a Canadian forest",
+   "three hockey words",
+   "three things you find at a campsite",
+   "three kinds of doughnut",
+   "three of the Great Lakes",
+   "three sports played on ice",
+   "three things on a breakfast plate",
+   "three things in a hockey bag",
+   "three Canadian singers or bands",
+   "three things you take to the beach",
+   "three French words on a cereal box",
+   "three things that go on poutine",
+   "three capital cities in Canada",
+   "three things in a winter car kit",
+   "three things you see on a road trip",
+   "three animals on Canadian coins",
+   "three pizza toppings",
+   "three winter excuses for being late",
+   "three things at a birthday party",
+   "three board games",
+   "three ice cream flavours",
+   "three kinds of tree",
+   "three chores nobody likes",
+   "three songs everyone knows",
+   "three things that are red and white",
+   "three things you say sorry for"
+  ],
+  "dares": [
+   "Like a hockey announcer, call the play-by-play of someone in this room pouring a drink.",
+   "Give tonight's weather forecast for this living room, in Celsius, with the wind chill.",
+   "Do an impression of someone in this room until the others guess who it is.",
+   "Sing a well-known song as if it were opera.",
+   "Dance for twenty seconds with no music.",
+   "Sell us a snow shovel as if this were a late-night TV commercial.",
+   "Tell a funny story from a road trip or a camping trip.",
+   "Give a thank-you speech for the trophy you have just won.",
+   "With your eyes closed, say what everyone in this room is wearing.",
+   "Describe your trip here tonight as a dramatic movie trailer.",
+   "Say sorry to everyone in the room, one by one, for something different each time.",
+   "Explain hockey in thirty seconds to someone who has never seen ice."
+  ],
+  "likely": [
+   "…say sorry to a door they walked into?",
+   "…wear shorts in a snowstorm?",
+   "…bring up the weather first?",
+   "…fall asleep before the third period?",
+   "…lose a mitten before lunch?",
+   "…get lost with the GPS on?",
+   "…be the last to leave a party?",
+   "…raid the fridge at midnight?",
+   "…chat with a stranger in a line for half an hour?",
+   "…survive a week in the woods?",
+   "…hold the door for someone half a block away?",
+   "…cry at a commercial?",
+   "…start singing in the car?",
+   "…forget where they parked at the mall?",
+   "…open their gift right now if nobody was looking?",
+   "…be first into the lake in May?"
+  ],
+  "estimate": [
+   "How many light bulbs are on in this room right now?",
+   "How many pairs of boots and shoes are at the front door?",
+   "How many glasses and mugs are on the table?",
+   "How many rings are we all wearing, added together?",
+   "How many steps is it from here to the front door? In the steps of whoever's turn it is.",
+   "How many of their own hand spans tall is the player whose turn it is?",
+   "How many brothers and sisters do we all have, added together?",
+   "How many spoons are in the kitchen drawer?",
+   "How many toques, mitts and scarves came through the door tonight?",
+   "How many keys are on the host's key ring?"
+  ],
+  "shelf": [
+   "🍁",
+   "🏒",
+   "⛸️",
+   "🛶",
+   "🦌",
+   "🐻",
+   "🦆",
+   "🌲",
+   "⛄",
+   "🧣",
+   "🧤",
+   "🥞",
+   "🍩",
+   "☕",
+   "🎁",
+   "🕯️",
+   "⭐",
+   "🔔",
+   "🛷",
+   "❄️",
+   "🥌",
+   "🎣",
+   "⛺",
+   "🍂"
+  ],
+  "pictures": [
+   "🍁",
+   "🏒",
+   "🛶",
+   "⛸️",
+   "🦌",
+   "🐻",
+   "🦆",
+   "🌲",
+   "⛄",
+   "🥞",
+   "🍩",
+   "🛷",
+   "🥌",
+   "⛺",
+   "🎣",
+   "🦞",
+   "🐿️",
+   "🦝",
+   "🦉",
+   "🐋",
+   "🚲",
+   "🍉",
+   "☂️",
+   "🎸",
+   "🚂",
+   "🍕",
+   "🏠",
+   "🚀"
+  ],
+  "clueWords": [
+   "toboggan",
+   "toque",
+   "canoe",
+   "campfire",
+   "maple syrup",
+   "snowplow",
+   "mosquito",
+   "cottage",
+   "lighthouse",
+   "poutine",
+   "snowstorm",
+   "portage",
+   "moose",
+   "goalie",
+   "overtime",
+   "mittens",
+   "pancake",
+   "road trip",
+   "thunderstorm",
+   "avalanche",
+   "iceberg",
+   "lobster",
+   "raccoon",
+   "passport",
+   "barbecue",
+   "dentist",
+   "wedding",
+   "umbrella",
+   "elevator",
+   "pillow",
+   "alarm clock",
+   "traffic",
+   "fridge",
+   "library"
+  ],
+  "twisters": [
+   "She sells seashells by the seashore",
+   "Red lorry, yellow lorry",
+   "Unique New York",
+   "Toy boat",
+   "Fresh fried fish",
+   "Six sticky skeletons",
+   "Truly rural Regina",
+   "Irish wristwatch",
+   "A proper copper coffee pot",
+   "Three free toques",
+   "Six slick skaters skate south",
+   "Moose munch mushy moss",
+   "Saskatoon's six slippery sidewalks",
+   "Selfish shellfish",
+   "Peter Piper picked a peck of pickled peppers",
+   "A big black bug bit a big black bear",
+   "Which witch switched the Swiss wristwatches?",
+   "Canoe crew"
+  ],
+  "lips": [
+   "Would you like a double-double?",
+   "It's minus thirty out there",
+   "Did you shovel the driveway?",
+   "Where is the remote?",
+   "The game is on",
+   "Sorry about that",
+   "Watch out for the moose",
+   "It's a beautiful day",
+   "Let's go to the cottage",
+   "My feet are frozen",
+   "Pass the maple syrup",
+   "Who took my toque?",
+   "Close the door, it's cold",
+   "I'm hungry",
+   "When do we eat?",
+   "Where's my gift?",
+   "The last butter tart is mine",
+   "I can't find my mittens",
+   "Is the lake frozen yet?",
+   "One more round",
+   "Happy Canada Day!",
+   "Did you plug in the car?",
+   "Nice sweater",
+   "I love this song",
+   "It wasn't me",
+   "Let's take a photo",
+   "Whose turn is it?",
+   "See you tomorrow",
+   "He shoots, he scores!",
+   "Is there any pie left?"
+  ],
+  "taboo": [
+   {
+    "w": "maple syrup",
+    "x": [
+     "pancakes",
+     "tree",
+     "sweet"
+    ]
+   },
+   {
+    "w": "hockey",
+    "x": [
+     "ice",
+     "puck",
+     "stick"
+    ]
+   },
+   {
+    "w": "poutine",
+    "x": [
+     "fries",
+     "gravy",
+     "cheese"
+    ]
+   },
+   {
+    "w": "canoe",
+    "x": [
+     "paddle",
+     "lake",
+     "boat"
+    ]
+   },
+   {
+    "w": "toque",
+    "x": [
+     "hat",
+     "winter",
+     "head"
+    ]
+   },
+   {
+    "w": "moose",
+    "x": [
+     "antlers",
+     "big",
+     "forest"
+    ]
+   },
+   {
+    "w": "beaver",
+    "x": [
+     "dam",
+     "teeth",
+     "tail"
+    ]
+   },
+   {
+    "w": "campfire",
+    "x": [
+     "marshmallow",
+     "wood",
+     "camping"
+    ]
+   },
+   {
+    "w": "Niagara Falls",
+    "x": [
+     "water",
+     "Ontario",
+     "honeymoon"
+    ]
+   },
+   {
+    "w": "loonie",
+    "x": [
+     "coin",
+     "dollar",
+     "bird"
+    ]
+   },
+   {
+    "w": "Canada goose",
+    "x": [
+     "honk",
+     "fly",
+     "bird"
+    ]
+   },
+   {
+    "w": "snow shovel",
+    "x": [
+     "driveway",
+     "winter",
+     "dig"
+    ]
+   },
+   {
+    "w": "cottage",
+    "x": [
+     "lake",
+     "weekend",
+     "summer"
+    ]
+   },
+   {
+    "w": "double-double",
+    "x": [
+     "coffee",
+     "cream",
+     "sugar"
+    ]
+   },
+   {
+    "w": "mosquito",
+    "x": [
+     "bite",
+     "itch",
+     "summer"
+    ]
+   },
+   {
+    "w": "curling",
+    "x": [
+     "stone",
+     "broom",
+     "ice"
+    ]
+   },
+   {
+    "w": "northern lights",
+    "x": [
+     "sky",
+     "green",
+     "night"
+    ]
+   },
+   {
+    "w": "toboggan",
+    "x": [
+     "hill",
+     "snow",
+     "sled"
+    ]
+   },
+   {
+    "w": "Thanksgiving",
+    "x": [
+     "turkey",
+     "October",
+     "pumpkin"
+    ]
+   },
+   {
+    "w": "Canada Day",
+    "x": [
+     "July",
+     "fireworks",
+     "birthday"
+    ]
+   },
+   {
+    "w": "snowstorm",
+    "x": [
+     "white",
+     "wind",
+     "cold"
+    ]
+   },
+   {
+    "w": "black ice",
+    "x": [
+     "slip",
+     "road",
+     "winter"
+    ]
+   },
+   {
+    "w": "road trip",
+    "x": [
+     "car",
+     "drive",
+     "highway"
+    ]
+   },
+   {
+    "w": "long weekend",
+    "x": [
+     "Monday",
+     "holiday",
+     "three"
+    ]
+   },
+   {
+    "w": "butter tart",
+    "x": [
+     "pastry",
+     "raisins",
+     "sweet"
+    ]
+   },
+   {
+    "w": "snowsuit",
+    "x": [
+     "zipper",
+     "kid",
+     "winter"
+    ]
+   },
+   {
+    "w": "overtime",
+    "x": [
+     "game",
+     "tie",
+     "extra"
+    ]
+   },
+   {
+    "w": "Santa Claus",
+    "x": [
+     "Christmas",
+     "gifts",
+     "beard"
+    ]
+   },
+   {
+    "w": "wedding",
+    "x": [
+     "bride",
+     "ring",
+     "dress"
+    ]
+   },
+   {
+    "w": "dentist",
+    "x": [
+     "teeth",
+     "drill",
+     "chair"
+    ]
+   },
+   {
+    "w": "airport",
+    "x": [
+     "plane",
+     "luggage",
+     "flight"
+    ]
+   },
+   {
+    "w": "birthday",
+    "x": [
+     "cake",
+     "candles",
+     "age"
+    ]
+   },
+   {
+    "w": "selfie",
+    "x": [
+     "photo",
+     "phone",
+     "face"
+    ]
+   },
+   {
+    "w": "password",
+    "x": [
+     "secret",
+     "log in",
+     "forget"
+    ]
+   }
+  ],
+  "meld": [
+   "a province or territory",
+   "a Canadian city",
+   "a hockey word",
+   "something you wear in winter",
+   "a Canadian animal",
+   "something at a cottage",
+   "a kind of doughnut",
+   "one of the Great Lakes",
+   "a pizza topping",
+   "a fruit",
+   "a colour",
+   "a sport",
+   "a dessert",
+   "a season",
+   "a drink",
+   "a number from one to ten",
+   "a day of the week",
+   "a breakfast food",
+   "something in everyone's bag",
+   "a vegetable"
+  ],
+  "truthTopics": [
+   "travel",
+   "childhood",
+   "school",
+   "food",
+   "fears",
+   "a hidden talent",
+   "first job",
+   "kitchen disasters",
+   "sports",
+   "animals",
+   "camping",
+   "winter driving"
+  ],
+  "familCats": [
+   "name",
+   "city or town in Canada",
+   "fruit or vegetable",
+   "food",
+   "animal",
+   "object",
+   "something in winter",
+   "job",
+   "something at a cottage",
+   "something in a hockey arena"
+  ],
+  "yesno": [
+   "Is it cold outside?",
+   "Do you like snow?",
+   "Is hockey a sport?",
+   "Have you ever seen a moose?",
+   "Do you like maple syrup?",
+   "Can you skate?",
+   "Did you just say sorry?",
+   "Is Toronto the capital of Canada?",
+   "Do you put ketchup on everything?",
+   "Is it winter yet?",
+   "Are you hungry?",
+   "Are you sure?",
+   "Really?",
+   "Do you want a gift?",
+   "Do you think you'll win?",
+   "Did you just say “no”?",
+   "Is this your first game tonight?",
+   "Would you like a coffee?",
+   "Did you shovel today?",
+   "Is a loonie worth one dollar?"
+  ],
+  "flies": [
+   {
+    "w": "Canada goose",
+    "f": true
+   },
+   {
+    "w": "loon",
+    "f": true
+   },
+   {
+    "w": "blue jay",
+    "f": true
+   },
+   {
+    "w": "chickadee",
+    "f": true
+   },
+   {
+    "w": "snowy owl",
+    "f": true
+   },
+   {
+    "w": "bald eagle",
+    "f": true
+   },
+   {
+    "w": "mosquito",
+    "f": true
+   },
+   {
+    "w": "black fly",
+    "f": true
+   },
+   {
+    "w": "bush plane",
+    "f": true
+   },
+   {
+    "w": "helicopter",
+    "f": true
+   },
+   {
+    "w": "seagull",
+    "f": true
+   },
+   {
+    "w": "puffin",
+    "f": true
+   },
+   {
+    "w": "hummingbird",
+    "f": true
+   },
+   {
+    "w": "dragonfly",
+    "f": true
+   },
+   {
+    "w": "kite",
+    "f": true
+   },
+   {
+    "w": "drone",
+    "f": true
+   },
+   {
+    "w": "bat",
+    "f": true
+   },
+   {
+    "w": "bee",
+    "f": true
+   },
+   {
+    "w": "butterfly",
+    "f": true
+   },
+   {
+    "w": "hot-air balloon",
+    "f": true
+   },
+   {
+    "w": "cardinal",
+    "f": true
+   },
+   {
+    "w": "moose",
+    "f": false
+   },
+   {
+    "w": "beaver",
+    "f": false
+   },
+   {
+    "w": "canoe",
+    "f": false
+   },
+   {
+    "w": "toque",
+    "f": false
+   },
+   {
+    "w": "snow shovel",
+    "f": false
+   },
+   {
+    "w": "polar bear",
+    "f": false
+   },
+   {
+    "w": "lobster",
+    "f": false
+   },
+   {
+    "w": "toboggan",
+    "f": false
+   },
+   {
+    "w": "snowplow",
+    "f": false
+   },
+   {
+    "w": "hockey stick",
+    "f": false
+   },
+   {
+    "w": "curling stone",
+    "f": false
+   },
+   {
+    "w": "penguin",
+    "f": false
+   },
+   {
+    "w": "ostrich",
+    "f": false
+   },
+   {
+    "w": "snowman",
+    "f": false
+   },
+   {
+    "w": "pancake",
+    "f": false
+   },
+   {
+    "w": "raccoon",
+    "f": false
+   },
+   {
+    "w": "porcupine",
+    "f": false
+   },
+   {
+    "w": "saucepan",
+    "f": false
+   },
+   {
+    "w": "tractor",
+    "f": false
+   },
+   {
+    "w": "grizzly bear",
+    "f": false
+   },
+   {
+    "w": "lighthouse",
+    "f": false
+   },
+   {
+    "w": "snowmobile",
+    "f": false
+   },
+   {
+    "w": "mitten",
+    "f": false
+   },
+   {
+    "w": "orca",
+    "f": false
+   }
+  ],
+  "whispers": [
+   "My aunt drove to the cottage last night with three orange cats.",
+   "The neighbour bought a purple knitted toque for his parrot.",
+   "Who ate yesterday's leftover poutine in the middle of the night?",
+   "Uncle Bob went skating in his fuzzy slippers.",
+   "Seven fried potatoes were hiding under the couch.",
+   "The moose borrowed my snow shovel and never brought it back.",
+   "Grandma beat everybody at arm wrestling after dinner.",
+   "Two beavers opened a coffee shop beside the frozen lake.",
+   "The goalie fell asleep and dreamed of maple butter.",
+   "My cousin's goldfish is learning to play the bagpipes.",
+   "Nine sleepy geese missed the last ferry to the island.",
+   "The mayor wore odd mittens to the pancake breakfast.",
+   "A raccoon in a raincoat stole the neighbour's barbecue tongs.",
+   "Three tired bears took the train to Halifax.",
+   "Dad paddled the canoe backwards all the way to the dock.",
+   "The snowman asked politely for a warmer scarf.",
+   "Sixteen squirrels are planning a surprise party in the attic.",
+   "Somebody put ketchup chips in the wedding cake.",
+   "The curling team practises on the kitchen floor at midnight.",
+   "A loon sang opera on the lake until sunrise.",
+   "The snowplow driver stopped to apologize to every mailbox.",
+   "Four chilly chipmunks shared one very long scarf.",
+   "Our teacher keeps a tiny moose in her lunch box.",
+   "The ferry captain traded his hat for a butter tart."
+  ],
+  "tunes": [
+   "O Canada",
+   "Happy Birthday",
+   "Jingle Bells",
+   "The Hockey Song",
+   "Log Driver's Waltz",
+   "Alouette",
+   "Frère Jacques",
+   "Farewell to Nova Scotia",
+   "Four Strong Winds",
+   "If I Had $1000000",
+   "Ahead by a Century",
+   "Home for a Rest",
+   "Life Is a Highway",
+   "Complicated",
+   "Sk8er Boi",
+   "Man! I Feel Like a Woman!",
+   "Hotline Bling",
+   "Blinding Lights",
+   "American Woman",
+   "Takin' Care of Business",
+   "Heart of Gold",
+   "Big Yellow Taxi",
+   "Hallelujah",
+   "Haven't Met You Yet",
+   "The Safety Dance",
+   "Sunglasses at Night",
+   "Summer of '69",
+   "Call Me Maybe",
+   "My Heart Will Go On",
+   "Ironic",
+   "Skinnamarink",
+   "Baby Beluga",
+   "Down by the Bay",
+   "Bud the Spud",
+   "Wavin' Flag",
+   "Working for the Weekend",
+   "Sweet Caroline",
+   "We Will Rock You",
+   "Let It Go",
+   "Baby Shark",
+   "Twinkle, Twinkle, Little Star",
+   "Auld Lang Syne",
+   "We Wish You a Merry Christmas",
+   "the Star Wars theme"
+  ],
+  "forfeits": [
+   "Until your next turn, end every sentence with “eh?”.",
+   "Stand still like a snowman for ten seconds while the others try to make you laugh.",
+   "In a sportscaster's voice, give the play-by-play of tonight's dinner.",
+   "Waddle once round the room like a penguin on a frozen pond.",
+   "Say sorry to five different objects in this room, and mean it.",
+   "Do ten jumping jacks, naming a province or a territory with every jump.",
+   "Sing a nursery rhyme like an opera singer.",
+   "Do your best moose call. Then a loon. Then a goose.",
+   "For your next two turns, speak only with gestures.",
+   "Like an overexcited hockey announcer, introduce the person across from you to the room.",
+   "Dance for twenty seconds with no music.",
+   "Give a one-minute weather report for the inside of the fridge.",
+   "Mime shovelling a whole driveway, from the first scoop to the last, in thirty seconds.",
+   "Take one harmless order each from three people in the room and carry out all three in a row.",
+   "With your most serious face, sing the room a lullaby, all the way to the end."
+  ]
+ }
+}

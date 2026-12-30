@@ -1,7 +1,7 @@
 'use strict';
 /* ===== Content: every word the show can put on screen ===== */
 /* The words the games draw from are not here: they live in packs/ as plain files, and the build puts the chosen ones into the page (packs/README.md).
-   DATA holds the lists of the pack in use, plus the three tribes of the theme in use. */
+   DATA holds the lists of the pack in use (core.js puts them in, see applyPack), plus the three tribes of the theme in use. */
 const DATA = {
   tribes: [
     { name: 'گوزن‌ها', emoji: '🦌', color: '#f4c35a' },
@@ -9,7 +9,6 @@ const DATA = {
     { name: 'کاج‌ها', emoji: '🎄', color: '#55d18f' }
   ]
 };
-Object.assign(DATA, PACKS['fa-family'].lists);
 
 /* The running order is built per pass from these lists (see buildPlan). Players believe the doors decide; the show does. */
 const TEMPLATE = {

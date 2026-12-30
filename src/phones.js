@@ -22,7 +22,7 @@ function netTable() {
   if (!NET.ok || VIEW !== 'main') return;
   const names = S ? S.players.map(p => p.name) : parseNames(DRAFT.text), info = {};
   if (S) S.players.forEach(p => { info[p.name] = tName(p.tribe) + ' · ' + fa(p.stars) + ' ستاره'; });
-  const body = JSON.stringify({ names, info, theme: themeId() });
+  const body = JSON.stringify({ names, info, theme: themeId(), lang: LANG });
   if (body === tableSent) return;
   tableSent = body;
   api('table', JSON.parse(body)).then(r => { if (!r || r.error) tableSent = ''; });
@@ -170,7 +170,7 @@ async function seatLoop() {
     if (!SEAT.token) {
       const j = await api('join');
       SEAT.lost = !j || !!j.error; if (j && j.names) SEAT.names = j.names;
-      seatDress(j && j.theme); seatPaint(); await nap(2000); continue;
+      followLang(j && j.lang); seatDress(j && j.theme); seatPaint(); await nap(2000); continue;
     }
     const r = await api('seat?token=' + encodeURIComponent(SEAT.token) + (SEAT.rev == null ? '' : '&rev=' + SEAT.rev) + '&have=' + SEAT.strokes.length, null, 25000);
     if (!r) { SEAT.lost = true; SEAT.rev = null; seatPaint(); await nap(1200); continue; }
@@ -180,10 +180,16 @@ async function seatLoop() {
     Object.assign(SEAT, { lost: false, rev: r.rev, info: r.info, name: r.name, d: r.deal });
     if (!r.deal || r.deal.id !== was) Object.assign(SEAT, { peek: false, strokes: [], cur: null, pending: null });
     if (r.deal && r.deal.mode === 'draw') takeLines(SEAT, r.deal);
-    seatDress(r.theme); seatPaint();
+    followLang(r.lang); seatDress(r.theme); seatPaint();
   }
 }
-/* The phone wears the theme of the night on the TV. */
+/* The phone speaks the language of the TV it joined, and wears the theme of the night on the TV. */
+function followLang(code) {
+  if (!code || code === LANG || !STRINGS[code]) return;
+  // once per language in one tab: if the page comes back and still is not in it (an address that asks for another), leave it be
+  try { if (sessionStorage.getItem('shab24-follow') === code) return; sessionStorage.setItem('shab24-follow', code); } catch (e) { return; }
+  setLang(code);
+}
 function seatDress(id) {
   if (!id || !THEMES[id] || id === SEAT.theme || (SEAT.pad && SEAT.pad.busy())) return;
   SEAT.theme = id; SEAT.kind = ''; render();

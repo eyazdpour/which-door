@@ -629,7 +629,7 @@ const TYPES = {
       SFX.reveal();
       const after = [P(from), P(to), P(pl.id)].map(p => p.stars), role = ['دهنده', 'گیرنده', 'صاحبِ حواله'];
       await sh.show({ title: 'کارمزد: ' + fa(fee) + ' ستاره از جیبِ ' + pl.name, say: 'نصفِ هر چه جابه‌جا کردی را خودت هم به همان گیرنده می‌دهی!',
-        body: h('table', { class: 'outs' }, h('tbody', {}, who.map((p, i) => h('tr', {}, h('th', { scope: 'row' }, p.name), h('td', {}, role[i]), h('td', {}, fa(before[i]) + ' ← ' + fa(after[i])))))) });
+        body: h('table', { class: 'outs' }, h('tbody', {}, who.map((p, i) => h('tr', {}, h('th', { scope: 'row' }, p.name), h('td', {}, role[i]), h('td', {}, fa(before[i]) + ARROW + fa(after[i])))))) });
       return fa(amt) + ' و ' + fa(fee);
     } },
 

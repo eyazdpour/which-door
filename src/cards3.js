@@ -75,7 +75,7 @@ Object.assign(TYPES, {
           .concat(need ? ['صف باید دست‌کم سه نفر باشد: ' + pl.name + ' ' + (need === 1 ? 'یک یارِ کمکی' : 'دو یارِ کمکی') + ' از بقیه انتخاب می‌کند.'] : [])),
         actions: [{ k: 'go', label: need ? 'یارِ کمکی انتخاب کنیم' : 'صف بکشید', kind: 'primary' }] });
       if (need) chain = chain.concat(await chooseMany({ kicker: 'گوش‌به‌گوش', title: need === 1 ? 'یک یارِ کمکی برای صف' : 'دو یارِ کمکی برای صف', sub: pl.name + ' انتخاب می‌کند.', list: S.players.filter(p => p.tribe !== pl.tribe), min: need, max: need }));
-      await sh.show({ title: 'فقط ' + pl.name + ' نگاه کند', body: [big('صف: ' + chain.map(i => P(i).name).join(' ← ')), big('بقیه‌ی صف پشت به تلویزیون. آماده؟')], actions: [{ k: 'go', label: 'بقیه نمی‌بینند؛ جمله را نشان بده', kind: 'primary' }] });
+      await sh.show({ title: 'فقط ' + pl.name + ' نگاه کند', body: [big('صف: ' + chain.map(i => P(i).name).join(ARROW)), big('بقیه‌ی صف پشت به تلویزیون. آماده؟')], actions: [{ k: 'go', label: 'بقیه نمی‌بینند؛ جمله را نشان بده', kind: 'primary' }] });
       await sh.show({ title: 'فقط ' + pl.name + ' بخواند', body: h('p', { class: 'bigword sm', 'data-hush': '' }, line), actions: [{ k: 'go', label: 'خواند؛ پنهانش کن', kind: 'primary xl', key: 'KeyS' }] });
       const tm = sh.timer(75); tm.start();
       await sh.show({ title: 'درِ گوشی…', live: true, flag: 'بقیه ساکت · داوری با اپراتور', body: [h('div', { class: 'emojis' }, '🤫'), tm.el], actions: [{ k: 'go', label: 'نفرِ آخر بلند گفت', kind: 'primary xl', key: 'Space' }] });

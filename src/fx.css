@@ -62,9 +62,20 @@ body.on-board .scenery,body.is-dealer .scenery{display:none}
 .door.opening .leaf{transform:rotateY(-78deg);filter:brightness(1.15)}
 .door.done{border-color:#8a6a34;box-shadow:inset 0 .5rem 1.1rem rgba(0,0,0,.65),inset 0 0 1.4rem rgba(255,176,80,.24)}
 .door.done::before{height:10.5%}
-.recess{padding-top:1.2rem}
-.d-plate{color:#ffd98a}
-.d-note{color:#f3dfc0}
+.recess{padding:1rem .2rem .25rem;gap:0}
+.d-plate{color:#ffd98a;font-size:1.08rem}
+.d-ico{font-size:clamp(1.1rem,2.3vh,2rem);line-height:1.12}
+.d-note{color:#f3dfc0;line-height:1.18;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* a name of two lines fits an opened door of the usual wall; it never runs past the door, in any language */
+.d-name{line-height:1.14;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* the biggest walls have narrow doors: there the number and the sign share a line, the text is a size smaller, and a name may take three lines */
+@container (max-width:7rem){
+  .recess{flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;column-gap:.3rem;padding-top:.95rem}
+  .d-name,.d-note{flex-basis:100%}
+  .d-ico{font-size:1.1rem}
+  .d-name{font-size:.84rem;-webkit-line-clamp:3}
+  .d-note{font-size:.8rem}
+}
 .sparks{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
 .sparks i{position:absolute;width:.75rem;height:.75rem;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spark .95s ease-out forwards}
 @keyframes spark{from{transform:translate(-50%,-50%) scale(.3);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.25) rotate(160deg);opacity:0}}

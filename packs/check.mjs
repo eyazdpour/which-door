@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /* Every list a game draws from: its kind, the fewest entries a night needs, and what it is for. */
+/* The countries a pack may name as its home. The page tells them apart by the laptop's time zone (HOMES in src/core.js). */
+export const HOMES = ['CA'];
 export const LISTS = {
   whoFamous: ['text', 20, 'famous people, for the game where a player guesses who they are'],
   whoChars: ['text', 20, 'characters from stories and films, for the same game'],
@@ -61,10 +63,13 @@ export function checkPack(pack, all = {}) {
   if (!pack || typeof pack !== 'object' || Array.isArray(pack)) return ['A pack is one object in curly brackets, with "id", "name" and "lists".'];
   if (!/^[a-z0-9][a-z0-9-]{1,30}$/.test(pack.id || '')) say('"id" should be a short name in small Latin letters, digits and hyphens, such as "fa-family".');
   if (!isText(pack.name)) say('"name" is missing. It is what the first screen shows, a word or two.');
+  if (pack.lang != null && !/^[a-z]{2}(-[A-Za-z]{2,8})?$/.test(pack.lang)) say('"lang" should be the code of the language the pack is written in, such as "fa" or "en". The first screen offers a pack only when the screen is in its language.');
+  if (pack.home != null && !HOMES.includes(pack.home)) say(`"home" is optional: the country the pack is written for. A laptop whose clock is set to that country starts from this pack. The game knows these countries by their time zones: ${HOMES.join(', ')}. To add one, list its time zones in HOMES in src/core.js and its two letters in HOMES in packs/check.mjs.`);
   if (!pack.lists || typeof pack.lists !== 'object' || Array.isArray(pack.lists)) { say('"lists" is missing. It holds the lists of words, by name.'); return out; }
   if (pack.base != null) {
     if (!all[pack.base]) say(`it builds on "${pack.base}", and there is no pack with that id in this folder.`);
     else if (pack.base === pack.id) say('a pack cannot build on itself.');
+    else if ((all[pack.base].lang || 'fa') !== (pack.lang || 'fa')) say(`it builds on "${pack.base}", which is written in another language. A pack takes the lists it leaves out from its base, so the two must be in the same language.`);
   }
   for (const k of Object.keys(pack.lists)) if (!LISTS[k]) say(`the list "${k}" is not one the game knows.${near(k)}`);
   const lists = resolve(pack, all);
@@ -113,10 +118,12 @@ export function readPacks(dir = HERE) {
   for (const p of Object.values(packs)) problems.push(...checkPack(p, packs));
   return { packs, problems };
 }
-/* What the page is given: every good pack with its lists filled in, the reference first. */
+/* What the page is given: every good pack with its lists filled in. The reference pack comes first, and in each language the packs
+   that stand alone come before the ones that build on another: the first pack of a language is the one a new night starts from. */
 export function bundle(packs) {
-  const ids = Object.keys(packs).sort((a, b) => (a === 'fa-family' ? -1 : b === 'fa-family' ? 1 : a.localeCompare(b)));
-  return Object.fromEntries(ids.map(id => [id, { name: packs[id].name, about: packs[id].about || '', lang: packs[id].lang || 'fa', lists: resolve(packs[id], packs) }]));
+  const rank = id => (id === 'fa-family' ? '0' : '1') + (packs[id].lang || 'fa') + (packs[id].base ? '1' : '0') + id;
+  const ids = Object.keys(packs).sort((a, b) => rank(a).localeCompare(rank(b)));
+  return Object.fromEntries(ids.map(id => [id, { name: packs[id].name, about: packs[id].about || '', lang: packs[id].lang || 'fa', home: packs[id].home || '', lists: resolve(packs[id], packs) }]));
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { packs, problems } = readPacks();

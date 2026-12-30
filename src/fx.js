@@ -73,7 +73,7 @@ function scenery() {
   ['l', 'r'].forEach(s => document.body.insertBefore(treeBox('scenery ' + s), app));
 }
 
-/* What drifts across the screen, on one canvas at about thirty frames a second: snow, confetti, petals or candle sparks, by theme.
+/* What drifts across the screen, on one canvas at about thirty frames a second: snow, confetti, petals, candle sparks or falling leaves, by theme.
    It holds still while a round is live, like the rest of the scenery. */
 (function drift() {
   if (REDUCED) return;
@@ -82,14 +82,17 @@ function scenery() {
   document.body.append(cv);
   const ctx = cv.getContext('2d');
   let W = 0, H = 0, flakes = [], last = 0, mode = 'snow';
-  const INK = { confetti: ['#f6d27a', '#ff8ad1', '#9fd8ff', '#ffffff', '#b79cff', '#39cfd6'], petals: ['#ffd1e3', '#ffa9cc', '#ffffff'], embers: ['#ffd27a', '#ffb347', '#ff7a59'] };
-  const MANY = { snow: 200, confetti: 80, petals: 60, embers: 70 };
+  // a theme may bring its own colours for what drifts (THEMES.x.ink): Canada Day's confetti is red and white
+  const INK = { confetti: ['#f6d27a', '#ff8ad1', '#9fd8ff', '#ffffff', '#b79cff', '#39cfd6'], petals: ['#ffd1e3', '#ffa9cc', '#ffffff'], embers: ['#ffd27a', '#ffb347', '#ff7a59'], leaves: ['#f59a3c', '#e2572b', '#f2c14e', '#c0392b', '#d98a2b'] };
+  const MANY = { snow: 200, confetti: 80, petals: 60, embers: 70, leaves: 46 };
+  const ink = () => THEME().ink || INK[mode];
   const mk = any => {
     const z = Math.random(), k = W / 1920 + 0.3, up = mode === 'embers';
     const f = { x: Math.random() * W, y: any ? Math.random() * H : (up ? H + 8 : -8), ph: Math.random() * 6.28, sw: 0.4 + Math.random() * 0.9, a: 0.3 + z * 0.55, rot: Math.random() * 6.28, spin: (Math.random() - 0.5) * 3 };
     if (mode === 'snow') { f.r = (0.6 + z * 2) * k; f.v = 16 + z * 46; }
     else if (mode === 'embers') { f.r = (0.8 + z * 1.8) * k; f.v = -(8 + z * 24); f.c = pick(INK.embers); }
-    else { f.r = (3 + z * 4) * k; f.v = mode === 'petals' ? 14 + z * 26 : 24 + z * 46; f.c = pick(INK[mode]); f.a = 0.5 + z * 0.4; }
+    else if (mode === 'leaves') { f.r = (5 + z * 5) * k; f.v = 18 + z * 30; f.c = pick(ink()); f.a = 0.55 + z * 0.4; }
+    else { f.r = (3 + z * 4) * k; f.v = mode === 'petals' ? 14 + z * 26 : 24 + z * 46; f.c = pick(ink()); f.a = 0.5 + z * 0.4; }
     return f;
   };
   function size() {
@@ -105,13 +108,14 @@ function scenery() {
     ctx.clearRect(0, 0, W, H);
     for (const f of flakes) {
       f.y += f.v * dt * (H / 900); f.ph += f.sw * dt; f.rot += f.spin * dt;
-      f.x += (Math.sin(f.ph) * 12 + (mode === 'petals' ? 16 : 0)) * dt * (W / 1920 + 0.3);
-      if (f.y > H + 10 || f.y < -12 || f.x > W + 16) Object.assign(f, mk(false), mode === 'petals' && f.x > W ? { x: -10, y: Math.random() * H } : null);
+      f.x += (Math.sin(f.ph) * (mode === 'leaves' ? 30 : 12) + (mode === 'petals' ? 16 : mode === 'leaves' ? 9 : 0)) * dt * (W / 1920 + 0.3);
+      if (f.y > H + 10 || f.y < -12 || f.x > W + 16) Object.assign(f, mk(false), (mode === 'petals' || mode === 'leaves') && f.x > W ? { x: -10, y: Math.random() * H } : null);
       ctx.fillStyle = f.c || '#fff';
       if (mode === 'snow' || mode === 'embers') { ctx.globalAlpha = mode === 'embers' ? f.a * (0.55 + 0.45 * Math.sin(f.ph * 3)) : f.a; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill(); continue; }
       // confetti tumbles, a petal turns slowly: one small shape, squashed as it flips
       ctx.globalAlpha = f.a; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
       if (mode === 'confetti') { ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(f.ph * 2))); ctx.fillRect(-f.r, -f.r * 0.5, f.r * 2, f.r); }
+      else if (mode === 'leaves') { ctx.scale(1, 0.45 + 0.55 * Math.abs(Math.cos(f.ph))); ctx.beginPath(); ctx.moveTo(-f.r, 0); ctx.quadraticCurveTo(0, -f.r * 0.95, f.r, 0); ctx.quadraticCurveTo(0, f.r * 0.95, -f.r, 0); ctx.fill(); }
       else { ctx.beginPath(); ctx.ellipse(0, 0, f.r, f.r * 0.58, 0, 0, 6.2832); ctx.fill(); }
       ctx.restore();
     }

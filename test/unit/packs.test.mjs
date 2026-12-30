@@ -12,7 +12,7 @@ const copy = v => JSON.parse(JSON.stringify(v));
 
 test('the shipped packs are complete, and the second one builds on the first without a line of code', () => {
   assert.deepEqual(problems, []);
-  assert.deepEqual(Object.keys(packs).sort(), ['fa-bahar', 'fa-family']);
+  assert.deepEqual(Object.keys(packs).sort(), ['en-canada', 'en-family', 'fa-bahar', 'fa-family']);
   assert.equal(packs['fa-bahar'].base, 'fa-family');
   const b = bundle(packs);
   assert.deepEqual(Object.keys(b)[0], 'fa-family', 'the reference pack comes first');

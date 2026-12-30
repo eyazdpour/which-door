@@ -122,11 +122,12 @@ const WORDS = ['گربه', 'قطار', 'هندوانه', 'چتر', 'سماور']
 test('a guest takes a seat by name: one device a seat, and only the laptop frees it', async () => {
   for (const [m, p] of [['POST', '/api/table'], ['POST', '/api/seat/free'], ['POST', '/api/release'], ['POST', '/api/back'], ['POST', '/api/draw/open'], ['POST', '/api/draw/undo'], ['POST', '/api/draw/skip'], ['GET', '/api/status']])
     assert.equal((await away(m, p, m === 'POST' ? {} : null)).status, 403, `${m} ${p} is for the laptop only`);
-  const seats = (await json(post('/api/table', { names: TABLE, info: { 'نیما': '🦌 گوزن‌ها · ۳ ستاره' }, theme: 'yalda' }))).seats;
+  const seats = (await json(post('/api/table', { names: TABLE, info: { 'نیما': '🦌 گوزن‌ها · ۳ ستاره' }, theme: 'yalda', lang: 'fa' }))).seats;
   assert.deepEqual(seats.map(x => x.joined), TABLE.map(() => false));
   // a device that has not joined is told the names and which are taken, and nothing else
   const list = JSON.parse((await away('GET', '/api/join')).body);
-  assert.deepEqual(Object.keys(list), ['names', 'theme']);
+  assert.deepEqual(Object.keys(list), ['names', 'theme', 'lang']);
+  assert.equal(list.theme, 'yalda'); assert.equal(list.lang, 'fa', 'a phone is told the language of the screen it is joining');
   assert.deepEqual(list.names[0], { name: 'نیما', taken: false });
   assert.equal((await post('/api/join', { name: 'غریبه' })).status, 404, 'only a name at the table can be taken');
   const mine = await json(post('/api/join', { name: 'نیما' }));

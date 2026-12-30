@@ -25,7 +25,12 @@ jobs:
           node --check kit/server.mjs
           node --check kit/host.mjs
           node --check packs/check.mjs
+          node --check lang/strings.mjs
           node --check test/run.mjs
+      - name: Every content pack is complete
+        run: node packs/check.mjs
+      - name: Every language is whole
+        run: node lang/strings.mjs
       - name: Unit tests
         run: node test/unit.mjs
 
@@ -42,7 +47,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
-      - name: Full shows, every game, recovery, layouts, two devices, the host interface
+      - name: Full shows, every game, recovery, layouts, phones, the host interface, in every language
         run: node test/run.mjs
       - name: Keep the screenshots when something fails
         if: failure()

@@ -355,6 +355,7 @@ async function addPlayer() {
 /* The rehearsal and the live show keep separate saves; switching leaves both as they are. */
 function switchSave(reh) {
   DRAFT.rehearsal = !!reh; store(DKEY, DRAFT);
+  if (relang()) return;                                // the other save was played in the other language: the page comes back in it
   const sv = fetchStore(keyFor(reh));
   S = sv && sv.v === 3 && Array.isArray(sv.players) && sv.players.length ? sv : null;
   UNDO.length = 0; LAST = S ? JSON.stringify(S) : null; closeAllModals(); render();
@@ -401,7 +402,7 @@ function openTools() {
 /* Starting over is safe to show: it names nothing that is coming. The first button keeps the show, so a stray Enter cannot wipe it. */
 async function resetShow() {
   const r = await dialog({ kicker: 'ابزار', title: 'این اجرا پاک شود؟', body: big('ستاره‌ها، جعبه‌ها و درهای این اجرا پاک می‌شود و برنامه از نو قرعه‌کشی می‌شود. اسم‌ها می‌ماند.'), actions: [{ k: 'n', label: 'نه، برگرد', kind: 'primary' }, { k: 'y', label: 'بله، از اول', kind: 'hot' }] });
-  if (r === 'y') { DRAFT.rehearsal = !!S.rehearsal; S = null; UNDO.length = 0; persist(); render(); }
+  if (r === 'y') { DRAFT.rehearsal = !!S.rehearsal; S = null; UNDO.length = 0; persist(); if (!relang()) render(); }
 }
 /* The private desk shows what is coming, so it only opens after a deliberate second step. */
 async function openPrivate() {
@@ -431,7 +432,7 @@ async function openPrivate() {
         btn(S.phase === 'done' ? 'تیتراژِ پایانی' : S.phase === 'final' ? 'ادامه‌ی فینال' : 'برو به فینال', go(() => S.phase === 'done' ? showCredits() : runFinale()), 'hot'),
         btn('بازیِ جدید', go(async () => {
           const r = await dialog({ kicker: 'کارگردان', title: 'همه چیز از نو؟', body: big('ستاره‌ها، جعبه‌ها و درها پاک می‌شود. اسم‌ها می‌ماند.'), actions: [{ k: 'y', label: 'بله، از نو', kind: 'hot' }, { k: 'n', label: 'نه', kind: 'ghost' }] });
-          if (r === 'y') { DRAFT.rehearsal = !!S.rehearsal; S = null; UNDO.length = 0; persist(); render(); }
+          if (r === 'y') { DRAFT.rehearsal = !!S.rehearsal; S = null; UNDO.length = 0; persist(); if (!relang()) render(); }
         }), 'ghost')),
       h('div', { class: 'ledger' }, h('h3', {}, 'هر بازیکن'), h('table', { class: 'outs' }, h('tbody', {}, S.players.map(p => h('tr', {}, h('th', { scope: 'row' }, p.name), h('td', {}, fa(p.picks) + ' انتخاب از ' + fa(S.passes)), h('td', {}, fa(p.stars) + ' ستاره'), h('td', {}, fa(giftsOf(p.id).length) + ' جعبه'), h('td', {}, p.out ? 'داور' : p.noDirect ? 'تحریم' : '')))))));
   }
@@ -441,12 +442,12 @@ async function openPrivate() {
 /* ===== Screens ===== */
 function paceText() {
   if (!S || !S.t0 || S.phase !== 'board') return '';
-  const min = (Date.now() - S.t0) / 60000, el = fa(Math.floor(min)) + ' دقیقه';
+  const min = (Date.now() - S.t0) / 60000, el = fa(Math.floor(min));
   const twists = S.rehearsal ? 0 : (S.ev.swap ? 2 : 0) + (S.ev.cut ? 4 : 0);
   const done = (S.rehearsal ? 1 : ROOM.brief) + planMinutes(S.plan.slice(0, S.played), S.short) + twists + ROOM.standings * S.pass, next = done + planMinutes(S.plan.slice(S.played, S.played + 1), S.short);
-  if (min > next + 2) return el + ' · ' + fa(Math.round(min - next)) + ' دقیقه عقب';
-  if (min < done - 2) return el + ' · ' + fa(Math.round(done - min)) + ' دقیقه جلو';
-  return el + ' · سرِ وقت';
+  if (min > next + 2) return el + ' دقیقه · ' + fa(Math.round(min - next)) + ' دقیقه عقب';
+  if (min < done - 2) return el + ' دقیقه · ' + fa(Math.round(done - min)) + ' دقیقه جلو';
+  return el + ' دقیقه · سرِ وقت';
 }
 function tickPace() { const e = document.getElementById('pace'); if (e) e.textContent = paceText(); }
 
@@ -475,19 +476,20 @@ function setupView() {
     const wallField = players => {
       const sizes = WALLS.map(w => w[0]), cur = wallOf(DRAFT, players), i = sizes.indexOf(cur);
       const mv = d => { DRAFT.wall = sizes[Math.min(sizes.length - 1, Math.max(0, i + d))]; save(); paint(); };
-      return h('div', { class: 'field' }, h('span', { class: 'f-l' }, 'دیوار'), h('div', { class: 'stepper' },
+      return h('div', { class: 'field wide' }, h('span', { class: 'f-l' }, 'دیوار'), h('div', { class: 'stepper' },
         btn('خودکار', () => { DRAFT.wall = 0; save(); paint(); }, 'sm ' + (DRAFT.wall ? 'ghost' : 'primary')),
         btn('کمتر', () => mv(-1), 'ghost sm'), h('b', { class: 'st-val', id: 'n-wall' }, fa(cur) + ' در'), btn('بیشتر', () => mv(1), 'ghost sm')));
     };
     const seg = (label, opts, get, set) => h('div', { class: 'field' }, h('span', { class: 'f-l' }, label), h('div', { class: 'row' }, opts.map(o => btn(o[1], () => { set(o[0]); save(); paint(); }, 'sm ' + (get() === o[0] ? 'primary' : 'ghost')))));
+    // two settings to a row, each label above its control; the wall, which has four controls, takes a row to itself
     setKids(fmtRow, 
       seg('هر نفر چند بار در انتخاب کند؟', [[2, 'دو بار'], [3, 'سه بار']], () => DRAFT.passes, v => { DRAFT.passes = v; }),
-      wallField(n),
       seg('ضرب‌آهنگ', [['short', 'فشرده'], ['full', 'کامل']], () => DRAFT.mix, v => { DRAFT.mix = v; }),
       seg('سخت‌گیری', Object.keys(STAKES).map(k => [k, STAKES[k].name]), () => DRAFT.stakes, v => { DRAFT.stakes = v; }),
-      Object.keys(PACKS).length > 1 ? seg('محتوا', Object.keys(PACKS).map(k => [k, PACKS[k].name]), () => packOf(), v => { DRAFT.pack = v; }) : null,
+      packsHere().length > 1 ? seg('محتوا', packsHere().map(k => [k, PACKS[k].name]), () => packOf(), v => { DRAFT.pack = v; }) : null,
       seg('جریمه‌ی گردونه', [['sauce', RAW + 'سسِ تند'], ['dares', RAW + 'جرئت؛ بدونِ سس']], () => forfeitOf(), v => { DRAFT.forfeit = v; store(DKEY, DRAFT); render(); }),
-      h('div', { class: 'field' }, h('span', { class: 'f-l' }, 'این اجرا'), h('div', { class: 'row' }, [[false, 'مسابقه‌ی اصلی'], [true, 'تمرین']].map(o => btn(o[1], () => switchSave(o[0]), 'sm ' + (!!DRAFT.rehearsal === o[0] ? 'primary' : 'ghost'))))));
+      h('div', { class: 'field' }, h('span', { class: 'f-l' }, 'این اجرا'), h('div', { class: 'row' }, [[false, 'مسابقه‌ی اصلی'], [true, 'تمرین']].map(o => btn(o[1], () => switchSave(o[0]), 'sm ' + (!!DRAFT.rehearsal === o[0] ? 'primary' : 'ghost'))))),
+      wallField(n));
     const est = n >= 4 ? buildPlan(n, DRAFT.passes, DRAFT.minutes, DRAFT.mix !== 'full', seeded(7), forfeitOf() === 'dares' ? NEEDS_SAUCE : []).est : 0;
     setKids(info, 
       n >= 4 ? h('p', {}, fa(n) + ' بازیکن، هر کدام ' + fa(DRAFT.passes) + ' انتخاب: ' + fa(n * DRAFT.passes) + ' در از ' + fa(wallOf(DRAFT, n)) + ' در باز می‌شود. ' + (n >= 9 ? 'سه' : 'دو') + ' قبیله.') : null,
@@ -506,6 +508,9 @@ function setupView() {
   };
   const heroName = h('b', {});
   paint();
+  // each language is named in itself, so that someone who cannot read the screen can still find their own
+  const langPick = Object.keys(LANGS).length > 1 ? h('div', { class: 'lang-pick', role: 'group', 'aria-label': 'زبان' }, Object.keys(LANGS).map(k =>
+    h('button', { class: 'lang-b' + (k === LANG ? ' on' : ''), type: 'button', lang: k, dir: LANGS[k].dir, 'data-lang': k, 'aria-pressed': k === LANG ? 'true' : 'false', onclick: () => setLang(k) }, LANGS[k].name))) : null;
   return h('div', { class: 'page setup' },
     DRAFT.rehearsal ? h('div', { class: 'ribbon' }, 'تمرین') : null,
     // the first screen's title area also holds the theme: five chips beside the title, and for a celebration the subtitle is typed in place
@@ -513,7 +518,7 @@ function setupView() {
       h('h1', {}, heroName, THEME().own
         ? h('span', { class: 'own' }, h('input', { id: 'occasion', type: 'text', maxlength: 28, placeholder: 'عنوانِ جشن، مثلاً «تولدِ مینا»', 'aria-label': 'عنوانِ جشن', value: DRAFT.occasion || '', oninput: e => { DRAFT.occasion = e.target.value.trim(); save(); applyTheme(); } }))
         : h('span', {}, BRAND.sub)),
-      h('p', {}, 'پشتِ هر در یک غافلگیری است. فقط یک نفر جایزه‌ی بزرگ را می‌برد.'),
+      langPick,
       h('div', { class: 'hero-pick', role: 'group', 'aria-label': 'حال‌وهوای امشب' }, Object.keys(THEMES).map(k => {
         const sug = !DRAFT.theme && themeForDate(new Date()) === k, at = { class: 'theme-b' + (themeId() === k ? ' on' : ''), type: 'button', 'data-theme-id': k, 'aria-pressed': themeId() === k ? 'true' : 'false', onclick: () => { DRAFT.theme = k; save(); render(); } };
         if (sug) at.title = 'پیشنهادِ امروز';
@@ -522,11 +527,12 @@ function setupView() {
     h('div', { class: 'cols' },
       h('section', { class: 'panel' }, h('h2', {}, 'بازیکن‌ها'), h('p', { class: 'sub' }, 'اسم‌ها را به ترتیبی که دورِ اتاق نشسته‌اند بنویس؛ هر خط یک اسم. نوبت‌ها به همین ترتیب می‌چرخد.'), ta, chips),
       h('section', { class: 'panel' }, h('h2', {}, 'برنامه'), fmtRow,
-        step('n-min', 'چند دقیقه وقت داریم؟', 'minutes', 45, 180, 5),
-        step('n-sauce', 'تعدادِ سس‌های تند', 'sauces', 3, 15, 1),
-        step('n-gift', 'تعدادِ جعبه‌های کادو', 'gifts', 0, 40, 1),
+        h('div', { class: 'fmt three' },
+          step('n-min', 'چند دقیقه وقت داریم؟', 'minutes', 45, 180, 5),
+          step('n-sauce', 'تعدادِ سس‌های تند', 'sauces', 3, 15, 1),
+          step('n-gift', 'تعدادِ جعبه‌های کادو', 'gifts', 0, 40, 1)),
         info)),
-    h('div', { class: 'bar' }, msg, h('div', { class: 'row' }, startBtn, btn('اتصالِ گوشی', phoneLink, 'ghost'))));
+    h('div', { class: 'bar' }, msg, h('div', { class: 'row' }, startBtn, btn('اتصالِ گوشی', phoneLink, 'ghost'), h('p', { class: 'promise' }, 'پشتِ هر در یک غافلگیری است. فقط یک نفر جایزه‌ی بزرگ را می‌برد.'))));
 }
 function tribesView() {
   const est = S.rehearsal ? 0 : planEst(S.plan, S.passes, S.short);
@@ -539,7 +545,7 @@ function tribesView() {
     h('div', { class: 'bar' }, h('div', { class: 'row' },
       btn('شروعِ مسابقه', () => { BRIEFING = S.briefed === false; mutate(() => { S.phase = 'board'; S.t0 = Date.now(); S.pass = 0; buildQueue(); ensureCoverage(); }); if (BRIEFING) runBriefing(); }, 'primary'),
       btn('دوباره قرعه بکش', () => mutate(() => { shuffle(S.players.map((_, i) => i)).forEach((pi, k) => { S.players[pi].tribe = k % S.T; }); }), 'ghost'),
-      btn('برگرد به اسم‌ها', () => { DRAFT.rehearsal = !!S.rehearsal; S = null; persist(); render(); }, 'ghost'))));
+      btn('برگرد به اسم‌ها', () => { DRAFT.rehearsal = !!S.rehearsal; S = null; persist(); if (!relang()) render(); }, 'ghost'))));
 }
 function boardView() {
   const playing = S.phase === 'board', tp = playing && S.queue.length ? turnP() : null;
@@ -556,7 +562,7 @@ function boardView() {
       h('span', { class: 'chip', id: 'pace' }, paceText()),
       h('span', { class: 'chip gold' }, 'جایزه‌ی بزرگ 🏆'),
       !STORE_OK ? h('span', { class: 'chip bad' }, 'ذخیره نمی‌شود') : null),
-    h('nav', { class: 'tools', 'aria-label': 'ابزار' }, tool('جدول', () => { if (!busy()) showStandings({ next: 'بستن' }); }), tool('گردونه', freeWheel), tool('خزانه', openVault), tool('برگرد', undo), tool('ابزار', openTools)));
+    h('nav', { class: 'tools', 'aria-label': 'ابزار' }, tool('جدول', () => { if (!busy()) showStandings({ next: 'بستن' }); }), tool('گردونه', freeWheel), tool('خزانه', openVault), tool('برگرد⟦undo⟧', undo), tool('ابزار', openTools)));
   const lights = h('div', { class: 'lights', 'aria-hidden': 'true' }, Array.from({ length: 34 }, (_, i) => h('i', { style: { animationDelay: (i * 0.13).toFixed(2) + 's' } })));
   const g = gridOf(S.wall);
   const wall = h('div', { class: 'wall' + (ACTIVE ? ' choosing' : ''), style: { '--cols': g[0], '--rows': g[1] } }, S.doors.map(d => {
@@ -714,6 +720,7 @@ async function dealerSync() {
   const r = await api('deal?token=' + encodeURIComponent(DL.token) + '&have=' + DL.lines.strokes.length);
   if (!r) { DL.link = 'lost'; if (dealerDraw) dealerDraw(); return; }
   if (r.error === 401) { DL.token = null; store(TOKKEY, null); DL.link = 'pair'; DL.err = 'این گوشی دیگر وصل نیست.'; if (dealerDraw) dealerDraw(); return; }
+  followLang(r.lang);
   const was = DL.link; DL.link = 'on'; DL.err = '';
   const d = r.deal;
   if (d && d.id !== DL.id && d.state !== 'complete' && d.state !== 'cancelled') {
@@ -757,7 +764,7 @@ function dealerView() {
       const inp = h('input', { id: 'pair-code', type: 'text', inputmode: 'numeric', maxlength: 4, dir: 'ltr', autocomplete: 'off', 'aria-label': 'کدِ چهاررقمی' });
       kids = [h('div', { class: 'kicker' }, 'گوشیِ نقش‌ها'), h('h1', { class: 'ctitle' }, 'کدِ روی تلویزیون'), h('p', { class: 'sub' }, DL.err || 'کدِ چهاررقمی را که روی تلویزیون است وارد کن.'), inp,
         h('div', { class: 'acts' }, btn('وصل شو', async () => {
-          const r = await api('pair', { code: inp.value.trim().replace(/[۰-۹]/g, d => FA.indexOf(d)) });
+          const r = await api('pair', { code: inp.value.trim().replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0) });
           if (r && r.token) { DL.token = r.token; store(TOKKEY, r.token); DL.err = ''; dealerSync(); }
           else { DL.err = r && r.error === 409 ? 'یک گوشیِ دیگر قبلاً وصل شده است. از روی لپ‌تاپ جدایش کنید.' : 'کد درست نبود. دوباره نگاه کن.'; draw(); }
         }, 'primary'))];
@@ -869,7 +876,7 @@ function start(d) {
   }
   if (DRAFT.wall && !WALLS.some(w => w[0] === DRAFT.wall)) DRAFT.wall = 0;
   if (!STAKES[DRAFT.stakes]) DRAFT.stakes = 'fair';
-  DRAFT.v = 3;
+  DRAFT.v = 3; DRAFT.lang = LANG;                      // saved with the names: this device was last set up in this language
   const saved = d.S || fetchStore(keyFor(DRAFT.rehearsal));
   if (saved && saved.v === 3 && Array.isArray(saved.players) && saved.players.length) { S = saved; LAST = JSON.stringify(S); }
   STORE_OK = store('shab24-probe', 1) && fetchStore('shab24-probe') === 1;

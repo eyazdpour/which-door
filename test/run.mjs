@@ -2,6 +2,9 @@
 // Paths are found from this file. Environment: PLAYWRIGHT (module path, if it is not installed beside this folder),
 // CHROME (a browser to use instead of Playwright's own), CHROME_NO_SANDBOX=1 (containers), GAME_PAGE, GAME_SERVER.
 // Parts: checks, types, shows, shots, net, host; `docs` rewrites the pictures in the README and is not part of a full run.
+// The game is written in Persian, and so are these tests: a button is named by its Persian sentence, and W() gives its wording on screen.
+// Every page is given a browser language (LANG_NOW) and a time zone, so that a run reads the same on any machine. The language is
+// set the way a real device sets it, by what its browser speaks: touching saved state before the page loads would race with a reload.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -14,13 +17,31 @@ const SERVER = process.env.GAME_SERVER || path.join(HERE, '..', 'kit', 'server.m
 const SHOTS = path.join(HERE, 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 const NAMES = ['نیما', 'سارا', 'مامان‌بزرگ', 'فرهاد', 'مینا', 'سهراب', 'لیلا', 'بهرام', 'شیرین', 'آرش', 'نسرین', 'کامران'];
+const NAMES_EN = ['Emma', 'Liam', 'Grandma Rose', 'Noah', 'Olivia', 'Jack', 'Sophie', 'Ethan', 'Chloe', 'Ben', 'Mia', 'Lucas'];
+const CAST = { fa: NAMES, en: NAMES_EN }, ELDERS = ['مامان‌بزرگ', 'Grandma Rose'];
+const ZONES = { fa: 'Asia/Tehran', en: 'America/Toronto' };
+let LANG_NOW = 'fa';
+/* TEST_LANGS=en runs only the English shows, games and layouts (for work on one language); a full run takes both. */
+const RUN = (process.env.TEST_LANGS || 'fa,en').split(',');
 const MODE = process.argv[2] || 'all';
 const errors = [];
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/* The wording on screen of a sentence the game's source says in Persian. */
+const W = (page, fa) => page.evaluate(t => { const i = STRINGS.fa.indexOf(t); return i < 0 ? t : TEXT[i]; }, fa);
+/* A button, found by the Persian sentence on it. `scope` narrows the search; the match is on the whole label. */
+const B = async (page, scope, fa) => page.locator(scope, { hasText: new RegExp('^\\s*' + esc(await W(page, fa)) + '\\s*$') });
+const SAUCE = { fa: /سس/, en: /\bsauces?\b/i };
 const fail = m => { errors.push(m); console.log('  FAIL ' + m); };
 
-async function newPage(browser, fast, viewport, url, scale) {
-  const ctx = await browser.newContext({ viewport: viewport || { width: 1920, height: 1080 }, deviceScaleFactor: scale || 1 });
+/* opt.lang: the language the device's browser speaks, and so the language a new page opens in (LANG_NOW unless given).
+   opt.locale overrides the browser's language itself; opt.zone the device's time zone; opt.before runs on the page before it loads. */
+const LOCALES = { fa: 'fa-IR', en: 'en-CA' };
+async function newPage(browser, fast, viewport, url, scale, opt) {
+  opt = opt || {};
+  const lang = opt.lang || LANG_NOW;
+  const ctx = await browser.newContext({ viewport: viewport || { width: 1920, height: 1080 }, deviceScaleFactor: scale || 1, timezoneId: opt.zone || ZONES[lang], locale: opt.locale || LOCALES[lang] });
   const page = await ctx.newPage();
+  if (opt.before) await opt.before(page);
   page.on('pageerror', e => fail('pageerror: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
   await page.exposeFunction('reportJunk', m => fail(m));
   page.on('console', m => { if (m.type() === 'error' && !/api\/info|ERR_FILE_NOT_FOUND|Failed to load resource/.test(m.text())) fail('console: ' + m.text()); });
@@ -35,25 +56,27 @@ async function newPage(browser, fast, viewport, url, scale) {
 }
 const ready = page => page.waitForFunction(() => !document.querySelector('.guard'));
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
+/* The second button of the setting whose label is the given Persian sentence (the forfeit's «جرئت؛ بدونِ سس» carries a mark that keeps it from being reworded). */
+const second = async (page, label) => page.locator('.fmt .field', { hasText: await W(page, label) }).locator('.btn').nth(1);
 async function setup(page, names, opts) {
   opts = opts || {};
   if (opts.theme) { await page.locator(`.theme-b[data-theme-id="${opts.theme}"]`).click(); await page.waitForFunction(t => document.documentElement.dataset.theme === t, opts.theme); }
   if (opts.occasion) await page.fill('#occasion', opts.occasion);
   await page.fill('#names', names.join('\n'));
-  if (names.includes('مامان‌بزرگ')) await page.locator('.chip.pick', { hasText: 'مامان‌بزرگ' }).click();
-  if (opts.passes === 2) await page.click('text=دو بار');
-  if (opts.full) await page.locator('.fmt .btn', { hasText: 'کامل' }).click();
-  if (opts.stakes) await page.locator('.fmt .btn', { hasText: { gentle: 'ملایم', fair: 'جدی', bold: 'بی‌رحم' }[opts.stakes] }).click();
-  if (opts.pack) await page.locator('.fmt .btn', { hasText: await page.evaluate(k => PACKS[k].name, opts.pack) }).click();
-  if (opts.forfeit === 'dares') { await page.locator('.fmt .btn', { hasText: 'بدونِ سس' }).click(); await page.waitForFunction(() => DARES); }
+  for (const elder of ELDERS) if (names.includes(elder)) await page.locator('.chip.pick', { hasText: elder }).click();
+  if (opts.passes === 2) await (await B(page, '.fmt .btn', 'دو بار')).click();
+  if (opts.full) await (await B(page, '.fmt .btn', 'کامل')).click();
+  if (opts.stakes) await (await B(page, '.fmt .btn', { gentle: 'ملایم', fair: 'جدی', bold: 'بی‌رحم' }[opts.stakes])).click();
+  if (opts.pack) await page.locator('.fmt .btn', { hasText: new RegExp('^' + esc(await page.evaluate(k => PACKS[k].name, opts.pack)) + '$') }).click();
+  if (opts.forfeit === 'dares') { await (await second(page, 'جریمه‌ی گردونه')).click(); await page.waitForFunction(() => DARES); }
   if (opts.wall) for (let i = 0; i < 12; i++) {       // the wall sizes itself; step it by hand to the size this run wants
     const cur = await page.evaluate(() => wallOf(DRAFT, parseNames(DRAFT.text).length));
     if (cur === opts.wall) break;
-    await page.locator('.field:has(#n-wall) .btn', { hasText: cur < opts.wall ? 'بیشتر' : 'کمتر' }).click();
+    await (await B(page, '.field:has(#n-wall) .btn', cur < opts.wall ? 'بیشتر' : 'کمتر')).click();
   }
   await page.click('#start-draw');
   await page.waitForSelector('.tribes-view');
-  await page.click('text=شروعِ مسابقه');
+  await (await B(page, '.bar .btn', 'شروعِ مسابقه')).click();
   await page.waitForSelector('.wall');
   if (!opts.brief) await skipBrief(page);
 }
@@ -80,13 +103,14 @@ async function drawLine(page, x0, y0, x1, y1) {
 async function skipBrief(page) {
   if (!await page.$('.modal.brief')) return;
   await ready(page);
-  await page.click('.modal.brief >> text=بلدیم؛ برویم سرِ بازی');
+  await (await B(page, '.modal.brief .btn', 'بلدیم؛ برویم سرِ بازی')).click();
   await page.waitForFunction(() => !document.querySelector('.modal.brief'));
 }
 // a show in the middle of its second round: a few doors open, stars, sauces and gifts already won
 const midShow = page => page.evaluate(() => {
   const t = ['who', 'gold', 'five', 'estimate', 'deal', 'memory'];
-  S.doors.forEach((d, i) => { if ([0, 7, 12, 21, 33, 39].includes(i)) { const k = t[[0, 7, 12, 21, 33, 39].indexOf(i)]; d.done = true; d.type = k; d.by = 1 + i % 10; d.note = ['سه ستاره', 'جعبه‌ی ۷', 'گردونه', 'مینا و آرش', 'سسِ ۹', 'دو ستاره'][[0, 7, 12, 21, 33, 39].indexOf(i)]; } });
+  const say = (s, ...a) => _t(STRINGS.fa.indexOf(s), ...a), notes = [starsWord(3), say('جعبه‌ی {0}', fa(7)), say('گردونه'), say('{0} و {1}', S.players[4].name, S.players[9 % S.players.length].name), say('سسِ {0}', fa(9)), starsWord(2)];
+  S.doors.forEach((d, i) => { if ([0, 7, 12, 21, 33, 39].includes(i)) { const k = t[[0, 7, 12, 21, 33, 39].indexOf(i)]; d.done = true; d.type = k; d.by = 1 + i % 10; d.note = notes[[0, 7, 12, 21, 33, 39].indexOf(i)]; } });
   S.gifts.forEach((g, i) => { if (i < 9) g.owner = 1 + (i * 3) % 10; });
   S.players.forEach((p, i) => { p.stars = (i * 7) % 13; p.picks = i < 4 ? 2 : 1; p.sauces = i % 3; p.shield = i === 2 ? 1 : 0; });
   S.pass = 1; buildQueue(); persist(); render();
@@ -104,7 +128,10 @@ function step(page, rng) {
     // and a line that is there to carry words (a title, a big word, a row of pictures) is never empty
     const hollow = [...top.querySelectorAll('.ctitle, .bigword, .emojis, .bigtext')].find(e => !e.textContent.trim() && !e.children.length);
     if (hollow && !window.__hollow && window.reportJunk) { window.__hollow = 1; window.reportJunk('a window has an empty ' + hollow.className + ': ' + top.innerText.replace(/\s+/g, ' ').slice(0, 160)); }
-    if (window.S && S.forfeit === 'dares' && /سس/.test(top.innerText) && !window.__sauce && window.reportJunk) { window.__sauce = 1; window.reportJunk('a window names the sauce on a night without sauce: ' + top.innerText.replace(/\s+/g, ' ').slice(0, 160)); }
+    const Wd = s => { const i = STRINGS.fa.indexOf(s); return i < 0 ? s : TEXT[i]; };
+    if (window.S && S.forfeit === 'dares' && (LANG === 'fa' ? /سس/ : /\bsauces?\b/i).test(top.innerText) && !window.__sauce && window.reportJunk) { window.__sauce = 1; window.reportJunk('a window names the sauce on a night without sauce: ' + top.innerText.replace(/\s+/g, ' ').slice(0, 160)); }
+    // a screen in another language carries no Persian: the players of such a show have Latin names, so any Persian letter is a sentence left behind
+    if (LANG !== 'fa' && /[\u0600-\u06FF]/.test(top.innerText) && !window.__left && window.reportJunk) { window.__left = 1; window.reportJunk('a window in ' + LANG + ' still has Persian on it: ' + (top.innerText.match(/[^\n]*[\u0600-\u06FF][^\n]*/) || [''])[0].slice(0, 160)); }
     const title = (top.querySelector('.ctitle') || {}).textContent || '';
     const q = s => [...top.querySelectorAll(s)];
     const at = (a, x) => a[Math.min(a.length - 1, Math.floor(x * a.length))];
@@ -127,7 +154,7 @@ function step(page, rng) {
     }
     const acts = q('.acts .btn:not(:disabled)'), grid = q('.pgrid .pbtn:not(:disabled)');
     if (grid.length && !isCard) {
-      const confirm = q('.acts .btn').find(b => b.textContent === 'تأیید');
+      const confirm = q('.acts .btn').find(b => b.textContent === Wd('تأیید'));
       if (confirm) {
         if (confirm.disabled || r[2] < 0.3) { const free = q('.pgrid .pbtn:not(.on)'); if (free.length) { at(free, r[3]).click(); return 'multi:' + title; } }
         if (!confirm.disabled) { confirm.click(); return 'multi-ok:' + title; }
@@ -167,11 +194,11 @@ async function playShow(browser, seed, names, opts) {
     if (s.busy) { if (!await drain(page, rng, log)) { fail(`seed ${seed}: stuck; last: ${log.slice(-8).join(' | ')}`); break; } continue; }
     if (opts.late && !lateDone && s.pass === 1 && s.phase === 'board') {
       lateDone = true;
-      await page.click('.tools >> text=ابزار'); await page.click('text=بازیکنِ تازه'); await page.fill('#ask-text', 'مهمانِ دیررس'); await page.click('.acts >> text=تأیید');
+      await (await B(page, '.tools button', 'ابزار')).click(); await (await B(page, '#modals > :last-child button', 'بازیکنِ تازه')).click(); await page.fill('#ask-text', LANG_NOW === 'fa' ? 'مهمانِ دیررس' : 'Late Guest'); await (await B(page, '.acts .btn', 'تأیید')).click();
       continue;
     }
     if (opts.decline && i === 3 && s.phase === 'board') {
-      await page.click('.tools >> text=ابزار'); await page.locator('.dir-grid .btn', { hasText: 'این نوبت را نمی‌خواهد' }).click(); await page.click('text=بله، می‌گذرد');
+      await (await B(page, '.tools button', 'ابزار')).click(); await page.locator('.dir-grid .btn', { hasText: (await W(page, '{0} این نوبت را نمی‌خواهد')).replace('{0}', '').trim() }).click(); await (await B(page, '#modals > :last-child .btn', 'بله، می‌گذرد')).click();
       continue;
     }
     const banner = await page.$('.banner .btn');
@@ -189,9 +216,14 @@ async function playShow(browser, seed, names, opts) {
   if (new Set(picks).size !== 1 || picks[0] !== s.passes) fail(`seed ${seed}: unequal picks ${picks.join(',')} for ${s.passes} passes`);
   if (s.players.some(p => p.shield < 0 || !Number.isInteger(p.stars))) fail(`seed ${seed}: bad stars or shields`);
   if (s.stakes !== (opts.stakes || 'fair')) fail(`seed ${seed}: the show ran at «${s.stakes}», wanted «${opts.stakes || 'fair'}»`);
-  if (s.pack !== (opts.pack || 'fa-family') || s.forfeit !== (opts.forfeit || 'sauce')) fail(`seed ${seed}: the show ran on pack «${s.pack}» with «${s.forfeit}», wanted «${opts.pack || 'fa-family'}» and «${opts.forfeit || 'sauce'}»`);
+  // a night starts from the first pack of its language; an English page in these tests keeps Toronto's time, so it starts from the Canadian pack
+  const pack0 = { fa: 'fa-family', en: 'en-canada' }[LANG_NOW];
+  if (s.pack !== (opts.pack || pack0) || s.forfeit !== (opts.forfeit || 'sauce')) fail(`seed ${seed}: the show ran on pack «${s.pack}» with «${s.forfeit}», wanted «${opts.pack || pack0}» and «${opts.forfeit || 'sauce'}»`);
+  const scr = await page.evaluate(() => ({ lang: document.documentElement.lang, dir: document.documentElement.dir, text: document.getElementById('app').innerText }));
+  if (scr.lang !== LANG_NOW || scr.dir !== (LANG_NOW === 'fa' ? 'rtl' : 'ltr')) fail(`seed ${seed}: the page says it is in «${scr.lang}», ${scr.dir}; the show was started in «${LANG_NOW}»`);
+  if (LANG_NOW !== 'fa' && /[\u0600-\u06FF]/.test(scr.text)) fail(`seed ${seed}: the board of a show in ${LANG_NOW} still has Persian on it: ` + (scr.text.match(/[^\n]*[\u0600-\u06FF][^\n]*/) || [''])[0].slice(0, 120));
   if (s.forfeit === 'dares') {
-    const sauce = await page.evaluate(() => ({ plan: S.plan.filter(t => NEEDS_SAUCE.includes(t)).join(), board: /سس/.test(document.getElementById('app').innerText), done: S.players.reduce((a, p) => a + p.sauces, 0) }));
+    const sauce = await page.evaluate(() => ({ plan: S.plan.filter(t => NEEDS_SAUCE.includes(t)).join(), board: (LANG === 'fa' ? /سس/ : /\bsauces?\b/i).test(document.getElementById('app').innerText), done: S.players.reduce((a, p) => a + p.sauces, 0) }));
     if (sauce.plan || sauce.board) fail(`seed ${seed}: a night without sauce still had ${sauce.plan ? 'the games ' + sauce.plan : 'the word on the board'}`);
   }
   const look = await page.evaluate(() => ({ html: document.documentElement.dataset.theme, sub: BRAND.sub, want: occasion(), tribes: DATA.tribes.map(t => t.name).join(), themed: THEME().tribes.map(t => t.name).join() }));
@@ -200,19 +232,21 @@ async function playShow(browser, seed, names, opts) {
   if (s.stakes === 'bold' && s.players.some(p => p.shield > 0)) fail(`seed ${seed}: a shield was handed out on a night without shields`);
   if (!s.t1 || s.t1 < s.t0 || !s.log || s.log.length !== s.played || s.log.some(x => !(x.ms >= 0))) fail(`seed ${seed}: the show did not record its time (${s.log && s.log.length} durations for ${s.played} doors)`);
   await page.evaluate(() => { closeAllModals(); showCredits(); });
-  if (!/طولِ شب/.test(await page.textContent('.credits'))) fail(`seed ${seed}: the closing screen does not show how long the night took`);
+  const credits = await page.textContent('.credits');
+  if (!credits.includes(await W(page, 'طولِ شب'))) fail(`seed ${seed}: the closing screen does not show how long the night took`);
+  if (LANG_NOW !== 'fa' && /[\u0600-\u06FF]/.test(credits)) fail(`seed ${seed}: the closing screen of a show in ${LANG_NOW} still has Persian on it`);
   if (s.players.some(p => p.exempt && p.sauces > 0)) fail(`seed ${seed}: a sauce-free player was given sauce`);
   // the two gentler levels promise that nobody goes home empty-handed; the third promises nothing
   if (s.stakes !== 'bold' && s.gifts.length >= s.players.length && gifts.some(g => g === 0)) fail(`seed ${seed}: someone ended with no gift at «${s.stakes}»: ${gifts.join(',')}`);
   const opened = s.doors.filter(d => d.done).length;
   if (opened > s.players.reduce((a, p) => a + p.picks, 0)) fail(`seed ${seed}: more doors opened than picks`);
-  console.log(`seed ${seed}: ${names.length}${opts.late ? '+1' : ''} players, ${s.passes} passes, ${opened}/${s.wall} doors, picks each ${picks[0]}, sauces ${s.players.reduce((a, p) => a + p.sauces, 0)}, gifts ${gifts.join('')}, stakes ${s.stakes}, theme ${s.theme}, pack ${s.pack}, ${s.forfeit}, lowest ${Math.min(...s.players.map(p => p.stars))} stars, swap ${s.ev.swap} cut ${s.ev.cut}, steps ${log.length}`);
+  console.log(`seed ${seed} (${LANG_NOW}): ${names.length}${opts.late ? '+1' : ''} players, ${s.passes} passes, ${opened}/${s.wall} doors, picks each ${picks[0]}, sauces ${s.players.reduce((a, p) => a + p.sauces, 0)}, gifts ${gifts.join('')}, stakes ${s.stakes}, theme ${s.theme}, pack ${s.pack}, ${s.forfeit}, lowest ${Math.min(...s.players.map(p => p.stars))} stars, swap ${s.ev.swap} cut ${s.ev.cut}, steps ${log.length}`);
   await page.context().close();
 }
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: process.env.CHROME_NO_SANDBOX ? ['--no-sandbox'] : [] });
 
-if (MODE === 'all' || MODE === 'shows') {
+if ((MODE === 'all' || MODE === 'shows') && RUN.includes('fa')) {
   await playShow(browser, 1, NAMES.slice(0, 8), { stakes: 'gentle', theme: 'christmas' });
   await playShow(browser, 2, NAMES.slice(0, 10), { theme: 'newyear' });
   await playShow(browser, 3, NAMES.slice(0, 11), { stakes: 'bold', theme: 'nowruz' });
@@ -222,12 +256,28 @@ if (MODE === 'all' || MODE === 'shows') {
   await playShow(browser, 7, NAMES.slice(0, 12), { stakes: 'bold', forfeit: 'dares' });
   await playShow(browser, 8, NAMES.slice(0, 5), { wall: 24, stakes: 'gentle' });
   await playShow(browser, 9, NAMES.slice(0, 6), { passes: 2, stakes: 'bold', forfeit: 'dares', pack: 'fa-bahar' });
+  // the three Canadian themes, on a Persian screen
+  await playShow(browser, 10, NAMES.slice(0, 6), { passes: 2, theme: 'canadaday' });
+  await playShow(browser, 11, NAMES.slice(0, 5), { passes: 2, theme: 'thanksgiving', stakes: 'gentle' });
+  await playShow(browser, 12, NAMES.slice(0, 9), { passes: 2, theme: 'aurora', forfeit: 'dares' });
+}
+if ((MODE === 'all' || MODE === 'shows') && RUN.includes('en')) {
+  // English: both packs, every Canadian theme, with and without sauce, a late guest and a turn given up
+  LANG_NOW = 'en';
+  await playShow(browser, 21, NAMES_EN.slice(0, 8), { stakes: 'gentle', theme: 'canadaday' });
+  await playShow(browser, 22, NAMES_EN.slice(0, 10), { theme: 'thanksgiving', pack: 'en-family' });
+  await playShow(browser, 23, NAMES_EN.slice(0, 11), { stakes: 'bold', theme: 'aurora', forfeit: 'dares' });
+  await playShow(browser, 24, NAMES_EN.slice(0, 10), { full: true, late: true, decline: true, theme: 'newyear' });
+  await playShow(browser, 25, NAMES_EN.slice(0, 6), { passes: 2, theme: 'party', occasion: 'Mina\'s birthday', pack: 'en-family', forfeit: 'dares' });
+  await playShow(browser, 26, NAMES_EN.slice(0, 9), { passes: 2, theme: 'nowruz', stakes: 'bold' });
+  LANG_NOW = 'fa';
 }
 
-if (MODE === 'all' || MODE === 'types') {
+if (MODE === 'all' || MODE === 'types') for (const lang of RUN) {
+  LANG_NOW = lang;
   const page = await newPage(browser, true);
-  await setup(page, NAMES.slice(0, 10));
-  const types = await page.evaluate(() => Object.keys(TYPES)), explained = {};
+  await setup(page, CAST[lang].slice(0, 10));
+  const types = await page.evaluate(() => Object.keys(TYPES)), explained = {}, empty = await W(page, 'این در امشب خالی بود');
   let n = 0;
   for (const t of types) for (const seed of [11, 12, 13]) {
     const rng = mulberry(seed * 31 + n++), log = [];
@@ -236,7 +286,7 @@ if (MODE === 'all' || MODE === 'types') {
       const c = document.querySelector('.modal.card'), top = document.getElementById('modals').lastElementChild, ex = c.querySelector('.example');
       return { own: top.firstElementChild === c, title: c.querySelector('.ctitle').textContent, rules: c.querySelectorAll('.rules li').length, ex: ex && !ex.hidden ? ex.querySelector('.ex-text').textContent : '' };
     }, t);
-    if (open.own && open.title && open.title !== 'این در امشب خالی بود') {
+    if (open.own && open.title && open.title !== empty) {
       explained[t] = true;
       if (open.rules < 2) fail(`type ${t}: opens with ${open.rules} rule line(s); every game needs at least two`);
       if (open.ex.length < 15) fail(`type ${t}: opens without a worked example`);
@@ -248,11 +298,11 @@ if (MODE === 'all' || MODE === 'types') {
   if (s.players.some(p => p.picks !== 0)) fail('types run: free play consumed picks');
   const never = types.filter(t => !explained[t] && !['move', 'queue', 'transfer', 'exile'].includes(t));   // these four need something to act on, which free play at the very start lacks
   if (never.length) fail('types run: the opening of these games was never seen: ' + never.join(', '));
-  console.log(`types run: ${types.length} card types x3 played as free play; ${Object.keys(explained).length} openings checked for rules and an example`);
+  console.log(`types run (${lang}): ${types.length} card types x3 played as free play; ${Object.keys(explained).length} openings checked for rules and an example`);
   await page.context().close();
   // once more on a night without hot sauce: every game but the three about the sauce itself, and no window may name the sauce
   const dry = await newPage(browser, true);
-  await setup(dry, NAMES.slice(0, 10), { forfeit: 'dares' });
+  await setup(dry, CAST[lang].slice(0, 10), { forfeit: 'dares' });
   const stay = await dry.evaluate(() => Object.keys(TYPES).filter(k => !NEEDS_SAUCE.includes(k)));
   for (const [k, t] of stay.entries()) {
     await dry.evaluate(x => { playCard(x, 0); }, t);
@@ -264,9 +314,10 @@ if (MODE === 'all' || MODE === 'types') {
   await dry.waitForSelector('.wheelm'); await ready(dry); await dry.locator('.wheelm .btn').first().click(); await dry.waitForSelector('.w-level'); await ready(dry); await dry.locator('.wheelm .btn').first().click();
   await dry.waitForSelector('.dare');
   const dare = await dry.evaluate(() => ({ text: document.querySelector('.dare').textContent, list: DATA.forfeits, all: document.getElementById('modals').innerText }));
-  if (!dare.list.includes(dare.text) || /سس|خلال/.test(dare.all) || !/انجام داد/.test(dare.all)) fail('without sauce: the wheel should show one dare from the pack and a button to say it was done: ' + dare.all.replace(/\s+/g, ' ').slice(0, 200));
-  console.log(`without hot sauce: ${stay.length} games played once each, the wheel hands out dares`);
+  if (!dare.list.includes(dare.text) || (lang === 'fa' ? /سس|خلال/ : /\bsauces?\b|toothpick/i).test(dare.all) || !dare.all.includes(await W(dry, 'انجام داد!'))) fail('without sauce: the wheel should show one dare from the pack and a button to say it was done: ' + dare.all.replace(/\s+/g, ' ').slice(0, 200));
+  console.log(`without hot sauce (${lang}): ${stay.length} games played once each, the wheel hands out dares`);
   await dry.context().close();
+  LANG_NOW = 'fa';
 }
 
 if (MODE === 'all' || MODE === 'checks') {
@@ -618,8 +669,18 @@ if (MODE === 'all' || MODE === 'checks') {
     for (const id of ids) {
       await page.locator(`.theme-b[data-theme-id="${id}"]`).click(); await page.waitForFunction(t => document.documentElement.dataset.theme === t, id);
       if (id === 'party') await page.fill('#occasion', 'تولدِ هفتادسالگیِ پدربزرگِ عزیز');
-      const hit = await page.evaluate(() => { const r = e => e.getBoundingClientRect(), a = r(document.querySelector('.hero-pick')), cut = (x, y) => !(x.right <= y.left + 1 || y.right <= x.left + 1 || x.bottom <= y.top + 1 || y.bottom <= x.top + 1); return [['.hero p', 0], ['.hero-art', 0], ['.hero h1 > span', 0], ['.hero h1 b', 0]].filter(([q]) => { const e = document.querySelector(q); if (!e) return false; const rg = document.createRange(); rg.selectNodeContents(e); const b = q === '.hero p' ? rg.getBoundingClientRect() : r(e); return b.width > 0 && cut(a, b); }).map(x => x[0]); });
+      const hit = await page.evaluate(() => {
+        const r = e => e.getBoundingClientRect(), row = r(document.querySelector('.hero-pick')), chips = [...document.querySelectorAll('.hero-pick .theme-b')].map(r);
+        const cut = (x, y) => !(x.right <= y.left + 1 || y.right <= x.left + 1 || x.bottom <= y.top + 1 || y.bottom <= x.top + 1);
+        // the row of themes keeps clear of the title, its subtitle and the language switch; the scenery stands at the end of the row, clear of every chip
+        return ['.lang-pick', '.hero h1 > span', '.hero h1 b'].filter(q => { const e = document.querySelector(q); return e && r(e).width > 0 && cut(row, r(e)); })
+          .concat(chips.some(c => cut(c, r(document.querySelector('.hero-art')))) ? ['.hero-art'] : []);
+      });
       if (hit.length) fail(`themes: on the first screen in «${id}» the picker overlaps ${hit.join(', ')}`);
+      // the scenery by the title keeps clear of the language switch, and the whole plan is on screen above the bar
+      const fit = await page.evaluate(() => { const r = e => e.getBoundingClientRect(), art = r(document.querySelector('.hero-art')), sw = r(document.querySelector('.lang-pick')), facts = r(document.querySelector('.facts')), bar = r(document.querySelector('.bar .row')); return { art: !(art.right <= sw.left + 1 || sw.right <= art.left + 1 || art.bottom <= sw.top + 1 || sw.bottom <= art.top + 1), facts: Math.round(facts.bottom), bar: Math.round(bar.top), scroll: document.documentElement.scrollHeight > innerHeight + 1 }; });
+      if (fit.art) fail(`themes: in «${id}» the scenery by the title stands on the language switch`);
+      if (fit.facts > fit.bar || fit.scroll) fail(`themes: in «${id}» the first screen no longer fits: the plan ends at ${fit.facts}, the bar starts at ${fit.bar}${fit.scroll ? ', and the page scrolls' : ''}`);
     }
     await page.locator('.theme-b[data-theme-id="party"]').click(); await page.fill('#occasion', 'تولدِ مینا');
     // a show keeps its theme; its tribes carry the theme's names on the tribes screen and on the board
@@ -669,9 +730,10 @@ if (MODE === 'all' || MODE === 'checks') {
   // --- content packs and the forfeit: chosen on the first screen, remembered, and kept by the show ---
   {
     const page = await newPage(browser, true);
-    const packs = await page.evaluate(() => Object.keys(PACKS).map(k => PACKS[k].name));
+    const packs = await page.evaluate(() => packsHere().map(k => PACKS[k].name)), foreign = await page.evaluate(() => Object.keys(PACKS).filter(k => PACKS[k].lang !== LANG).map(k => PACKS[k].name));
     for (const n of packs) if (!await page.locator('.fmt .btn', { hasText: n }).count()) fail(`packs: the first screen does not offer «${n}»`);
-    if (packs.length < 2) fail('packs: a second pack should ship');
+    for (const n of foreign) if (await page.locator('.fmt .btn', { hasText: new RegExp('^' + esc(n) + '$') }).count()) fail(`packs: a Persian screen offers «${n}», which is written in another language`);
+    if (packs.length < 2 || !foreign.length) fail('packs: a second Persian pack, and packs in another language, should ship');
     await page.locator('.fmt .btn', { hasText: packs[1] }).click();
     await page.locator('.fmt .btn', { hasText: 'بدونِ سس' }).click(); await page.waitForFunction(() => DARES);
     const first = await page.evaluate(() => ({ step: document.querySelector('.field:has(#n-sauce) .f-l').textContent, app: document.getElementById('app').innerText }));
@@ -723,31 +785,144 @@ if (MODE === 'all' || MODE === 'checks') {
     if (!keys[0] || keys[1]) fail('rehearsal did not keep a separate save: ' + JSON.stringify(keys));
     await page.context().close();
   }
+  // --- languages: the switch on the first screen, what a device remembers, and everything that follows the language ---
+  {
+    const facts = page => page.evaluate(() => ({ lang: LANG, html: document.documentElement.lang, dir: document.documentElement.dir, min: document.getElementById('n-min').textContent, on: [...document.querySelectorAll('.lang-b.on')].map(b => b.dataset.lang).join(), offered: [...document.querySelectorAll('.lang-b')].map(b => b.dataset.lang + ':' + b.textContent).join(), kept: localStorage.getItem('shab24-lang'), pack: packOf(), packs: packsHere().join(), names: DRAFT.text, rest: [...document.querySelectorAll('.setup *')].filter(e => !e.closest('.lang-pick') && !e.children.length).map(e => e.textContent).join(' '), title: document.title }));
+    const sw = async (page, to) => { await Promise.all([page.waitForNavigation(), page.locator(`.lang-b[data-lang="${to}"]`).click()]); await page.waitForSelector('#names'); };
+    // a device that has never played opens in the language its browser speaks; a laptop in Canada starts from the Canadian pack
+    let page = await newPage(browser, true, null, null, null, { lang: 'en' });
+    let f = await facts(page);
+    if (f.lang !== 'en' || f.html !== 'en' || f.dir !== 'ltr' || f.on !== 'en' || f.kept !== null) fail('languages: a new device with an English browser should open in English, left to right, with nothing remembered yet: ' + JSON.stringify(f).slice(0, 200));
+    if (f.offered !== 'fa:فارسی,en:English') fail('languages: the switch should offer each language in its own name: ' + f.offered);
+    if (f.min !== '90' || /[۰-۹]/.test(f.rest)) fail('languages: an English screen writes its numbers in Latin digits: ' + f.min);
+    if (/[\u0600-\u06FF]/.test(f.rest) || /[\u0600-\u06FF]/.test(f.title)) fail('languages: an English first screen still has Persian on it: ' + (f.rest.match(/[^ ]*[\u0600-\u06FF][^ ]*/) || [f.title])[0]);
+    if (f.pack !== 'en-canada' || f.packs !== 'en-family,en-canada') fail('languages: an English screen in Toronto should offer the two English packs and start from the Canadian one: ' + f.pack + ' of ' + f.packs);
+    // what was typed survives the switch; the content does not, because a pack is written in one language
+    await page.fill('#names', NAMES_EN.slice(0, 6).join('\n'));
+    await (await B(page, '.fmt .btn', 'دو بار')).click();
+    await sw(page, 'fa');
+    f = await facts(page);
+    if (f.lang !== 'fa' || f.html !== 'fa' || f.dir !== 'rtl' || f.on !== 'fa' || f.kept !== 'fa') fail('languages: the switch should turn the page to Persian, right to left, and remember it: ' + JSON.stringify(f).slice(0, 200));
+    if (f.min !== '۹۰') fail('languages: a Persian screen writes its numbers in Persian digits: ' + f.min);
+    if (f.names !== NAMES_EN.slice(0, 6).join('\n') || await page.evaluate(() => DRAFT.passes) !== 2) fail('languages: the names and settings typed before the switch should still be there');
+    if (f.pack !== 'fa-family' || f.packs !== 'fa-family,fa-bahar') fail('languages: a Persian screen should play from a Persian pack: ' + f.pack + ' of ' + f.packs);
+    // remembered across a reload, although this browser speaks English
+    await page.reload(); await page.waitForSelector('#names');
+    if ((await facts(page)).lang !== 'fa') fail('languages: the chosen language was not remembered after a reload');
+    await sw(page, 'en');
+    if ((await facts(page)).lang !== 'en' || (await facts(page)).kept !== 'en') fail('languages: switching back to English did not hold');
+    // a night without sauce reads without the word, in English too
+    await (await second(page, 'جریمه‌ی گردونه')).click(); await page.waitForFunction(() => DARES);
+    const dry = await page.evaluate(() => ({ step: document.querySelector('.field:has(#n-sauce) .f-l').textContent, hint: document.querySelector('.chips .sub').textContent, choice: [...document.querySelectorAll('.fmt .field')].map(e => e.textContent).join(' | ') }));
+    if (/sauce/i.test(dry.step) || /sauce/i.test(dry.hint)) fail('languages: on an English night of dares the first screen still names the sauce: ' + dry.step + ' / ' + dry.hint);
+    if (!/Hot sauce/.test(dry.choice) || !/no sauce/.test(dry.choice)) fail('languages: the forfeit choice itself should still name both options: ' + dry.choice.slice(0, 200));
+    // the show keeps its language: the board has no switch, and a reload in the middle comes back in English
+    await page.fill('#names', NAMES_EN.slice(0, 6).join('\n'));
+    await page.click('#start-draw'); await page.waitForSelector('.tribes-view'); await (await B(page, '.bar .btn', 'شروعِ مسابقه')).click(); await page.waitForSelector('.wall'); await skipBrief(page);
+    if (await page.$('.lang-pick')) fail('languages: the language is chosen on the first screen only; the board should not offer the switch');
+    await page.reload(); await page.waitForSelector('.wall');
+    const mid = await page.evaluate(() => ({ lang: LANG, dir: document.documentElement.dir, pack: S.pack, text: document.getElementById('app').innerText }));
+    if (mid.lang !== 'en' || mid.dir !== 'ltr' || mid.pack !== 'en-canada' || /[\u0600-\u06FF]/.test(mid.text)) fail('languages: a show reloaded in the middle should still be in English: ' + JSON.stringify({ lang: mid.lang, dir: mid.dir, pack: mid.pack }));
+    await page.context().close();
+    // a new device that opened in English and typed its names is still in English the next time, with nothing chosen on the switch
+    page = await newPage(browser, true, null, null, null, { lang: 'en' });
+    await page.fill('#names', NAMES_EN.slice(0, 6).join('\n')); await page.waitForTimeout(150);
+    await page.reload(); await page.waitForSelector('#names');
+    f = await facts(page);
+    if (f.lang !== 'en' || f.kept !== null || f.names !== NAMES_EN.slice(0, 6).join('\n')) fail('languages: a new English device forgot its language once names were typed: ' + JSON.stringify({ lang: f.lang, kept: f.kept, names: f.names.slice(0, 30) }));
+    // a show keeps the language it was started in: neither an address nor what the device remembers changes it in the middle
+    await page.click('#start-draw'); await page.waitForSelector('.tribes-view'); await (await B(page, '.bar .btn', 'شروعِ مسابقه')).click(); await page.waitForSelector('.wall'); await skipBrief(page);
+    await page.evaluate(() => { S.doors[0].done = true; S.doors[0].type = 'gold'; S.doors[0].by = 1; S.doors[0].note = starsWord(3); persist(); localStorage.setItem('shab24-lang', 'fa'); });
+    await page.waitForTimeout(150);
+    await page.goto(FILE + '?lang=fa'); await page.waitForSelector('.wall');
+    let st = await page.evaluate(() => ({ lang: LANG, dir: document.documentElement.dir, slang: S.lang, pack: S.pack, text: document.getElementById('app').innerText }));
+    if (st.lang !== 'en' || st.dir !== 'ltr' || st.slang !== 'en' || /[\u0600-\u06FF]/.test(st.text)) fail('languages: an English show was opened in another language in the middle: ' + JSON.stringify({ lang: st.lang, dir: st.dir, slang: st.slang }));
+    // the rehearsal is another save: with none saved, its first screen comes in the language the device remembers (Persian, now)
+    await page.goto(FILE); await page.waitForSelector('.wall');
+    await (await B(page, '.tools .tool', 'ابزار')).click(); await ready(page);
+    await Promise.all([page.waitForNavigation(), (await B(page, '.modal .btn', 'برو به تمرین')).click()]); await page.waitForSelector('#names');
+    f = await facts(page);
+    if (f.lang !== 'fa' || f.dir !== 'rtl' || !(await page.evaluate(() => DRAFT.rehearsal))) fail('languages: the empty rehearsal should open on a Persian first screen on a device that remembers Persian: ' + JSON.stringify({ lang: f.lang, dir: f.dir }));
+    // and back to the real show: the page comes back in the show's own language, where it was
+    await Promise.all([page.waitForNavigation(), (await B(page, '.fmt .btn', 'مسابقه‌ی اصلی')).click()]); await page.waitForSelector('.wall');
+    st = await page.evaluate(() => ({ lang: LANG, dir: document.documentElement.dir, done: S.doors.filter(d => d.done).length, reh: S.rehearsal }));
+    if (st.lang !== 'en' || st.dir !== 'ltr' || st.done !== 1 || st.reh) fail('languages: going back to the real show should bring it back in English, as it was: ' + JSON.stringify(st));
+    // when the show is cleared, the first screen comes back in the language the device remembers
+    await (await B(page, '.tools .tool', 'ابزار')).click(); await ready(page);
+    await (await B(page, '.modal .btn', 'بازیِ جدید از صفحه‌ی اول')).click(); await ready(page);
+    await Promise.all([page.waitForNavigation(), (await B(page, '.modal .btn', 'بله، از اول')).click()]); await page.waitForSelector('#names');
+    f = await facts(page);
+    if (f.lang !== 'fa' || f.dir !== 'rtl' || f.kept !== 'fa') fail('languages: after the English show was cleared the first screen should be Persian, as the device remembers: ' + JSON.stringify({ lang: f.lang, dir: f.dir, kept: f.kept }));
+    if (f.names !== NAMES_EN.slice(0, 6).join('\n')) fail('languages: the names should still be there after the show was cleared');
+    await page.context().close();
+    // a laptop that played before the game had languages stays in Persian, whatever its browser speaks
+    page = await newPage(browser, true, null, null, null, { lang: 'en' });
+    await page.evaluate(() => { localStorage.clear(); store(DKEY, { text: 'الف\nب\nپ\nت', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 40, minutes: 90, mix: 'short', rehearsal: false }); });
+    await page.waitForTimeout(150); await page.reload(); await page.waitForSelector('#names');
+    f = await facts(page);
+    if (f.lang !== 'fa' || f.dir !== 'rtl' || f.kept !== null || f.names !== 'الف\nب\nپ\nت') fail('languages: a laptop with a draft from an earlier version should open in Persian with its names: ' + JSON.stringify(f).slice(0, 160));
+    await page.context().close();
+    // an address can ask for a language, and leaves what the device remembers alone
+    page = await newPage(browser, true, null, FILE + '?lang=fa', null, { lang: 'en' });
+    f = await facts(page);
+    if (f.lang !== 'fa' || f.kept !== null) fail('languages: an address ending in ?lang=fa should open in Persian without storing the choice: ' + JSON.stringify({ lang: f.lang, kept: f.kept }));
+    await page.context().close();
+    // outside Canada an English screen starts from the plain English pack, and is not offered Canadian holidays by the calendar
+    page = await newPage(browser, true, null, null, null, { lang: 'en', zone: 'Europe/London' });
+    const away = await page.evaluate(() => ({ pack: packOf(), canada: IN_CANADA(), july: themeForDate(new Date(2027, 6, 1)), yalda: themeForDate(new Date(2027, 11, 20)), xmas: themeForDate(new Date(2027, 11, 24)) }));
+    if (away.pack !== 'en-family' || away.canada || away.july !== 'party' || away.yalda !== 'party' || away.xmas !== 'christmas') fail('languages: an English screen in London: ' + JSON.stringify(away));
+    await page.context().close();
+    page = await newPage(browser, true, null, null, null, { lang: 'en', zone: 'America/Vancouver' });
+    const here = await page.evaluate(() => ({ pack: packOf(), canada: IN_CANADA(), july: themeForDate(new Date(2027, 6, 1)), thanks: themeForDate(new Date(2027, 9, 10)), winter: themeForDate(new Date(2028, 0, 20)) }));
+    if (here.pack !== 'en-canada' || !here.canada || here.july !== 'canadaday' || here.thanks !== 'thanksgiving' || here.winter !== 'aurora') fail('languages: an English screen in Vancouver: ' + JSON.stringify(here));
+    await page.context().close();
+    // a Persian screen in Canada keeps its own occasions and is offered Canada's as well
+    page = await newPage(browser, true, null, null, null, { lang: 'fa', zone: 'America/Toronto' });
+    const both = await page.evaluate(() => ({ pack: packOf(), july: themeForDate(new Date(2027, 6, 1)), yalda: themeForDate(new Date(2027, 11, 20)), nowruz: themeForDate(new Date(2028, 2, 20)), name: THEMES.canadaday.name }));
+    if (both.pack !== 'fa-family' || both.july !== 'canadaday' || both.yalda !== 'yalda' || both.nowruz !== 'nowruz' || !/[\u0600-\u06FF]/.test(both.name)) fail('languages: a Persian screen in Toronto: ' + JSON.stringify(both));
+    await page.context().close();
+    console.log('languages checked: the switch, what is remembered, an older laptop, an address, digits, packs and suggestions by language and time zone');
+  }
   console.log('checks done');
 }
 
 const BASEBOX = {};
+/* A table with long names in it, for the layouts. */
+const LONG = { fa: ['نیما', 'سارا', 'مامان‌بزرگ', 'عبدالرضا', 'مینا', 'سهراب', 'فریبا‌سادات', 'بهرام', 'شیرین', 'آرش'], en: ['Emma', 'Liam', 'Grandma Rose', 'Christopher', 'Olivia', 'Jack', 'Marie-Catherine', 'Ethan', 'Chloe', 'Ben'] };
 if (MODE === 'all' || MODE === 'shots') {
-  for (const [w, hgt] of [[1280, 720], [1920, 1080], [5120, 1440]]) {
+  for (const lang of RUN) for (const [w, hgt] of [[1280, 720], [1920, 1080], [5120, 1440]]) {
+    LANG_NOW = lang;
+    const sfx = lang === 'fa' ? '' : '-' + lang;
     const page = await newPage(browser, false, { width: w, height: hgt });
-    if (w === 1920) await shot(page, 'setup-' + w);
-    await setup(page, ['نیما', 'سارا', 'مامان‌بزرگ', 'عبدالرضا', 'مینا', 'سهراب', 'فریبا‌سادات', 'بهرام', 'شیرین', 'آرش'], { theme: 'christmas' });
+    // the first screen: in the direction of its language, with the whole plan above the bar and nothing to scroll
+    await page.locator('.theme-b[data-theme-id="christmas"]').click();
+    await page.fill('#names', LONG[lang].join('\n'));
+    const first = await page.evaluate(() => { const r = e => e.getBoundingClientRect(), facts = r(document.querySelector('.facts')), bar = r(document.querySelector('.bar .row')), panels = [...document.querySelectorAll('.cols .panel')].map(r), sw = r(document.querySelector('.lang-pick')), title = r(document.querySelector('.hero h1 b'));
+      return { dir: document.documentElement.dir, lang: document.documentElement.lang, facts: Math.round(facts.bottom), bar: Math.round(bar.top), down: document.documentElement.scrollHeight > innerHeight + 1, side: document.documentElement.scrollWidth > innerWidth + 1, playersFirst: panels[0].left < panels[1].left, titleFirst: title.left < sw.left, cut: [...document.querySelectorAll('.fmt .btn, .theme-b, .lang-b, .bar .btn')].filter(b => b.scrollWidth > b.clientWidth + 1).length }; });
+    if (first.lang !== lang || first.dir !== (lang === 'fa' ? 'rtl' : 'ltr')) fail(`${lang} ${w}x${hgt}: the first screen is in «${first.lang}», ${first.dir}`);
+    if (first.playersFirst !== (lang !== 'fa') || first.titleFirst !== (lang !== 'fa')) fail(`${lang} ${w}x${hgt}: the first screen is not laid out in its reading direction: ${JSON.stringify(first)}`);
+    if (first.facts > first.bar || first.down || first.side || first.cut) fail(`${lang} ${w}x${hgt}: the first screen does not fit: ${JSON.stringify(first)}`);
+    if (w === 1920) await shot(page, 'setup-' + w + sfx);
+    await setup(page, LONG[lang], { theme: 'christmas' });
     await midShow(page);
-    await shot(page, 'board-' + w);
+    await shot(page, 'board-' + w + sfx);
     const box = await page.locator('.door:not(.done)').first().boundingBox();
-    BASEBOX[w] = box;
-    const fs_ = await page.evaluate(() => ({ note: parseFloat(getComputedStyle(document.querySelector('.d-note')).fontSize), name: parseFloat(getComputedStyle(document.querySelector('.d-name')).fontSize), board: document.querySelector('.board').getBoundingClientRect().width, overflow: document.documentElement.scrollWidth > innerWidth }));
-    console.log(`${w}x${hgt}: closed door ${Math.round(box.width)}x${Math.round(box.height)}, opened-door text ${fs_.name}px/${fs_.note}px, board ${Math.round(fs_.board)}px wide`);
-    if (box.width / box.height > 1.5) fail(`${w}x${hgt}: doors are stretched (${Math.round(box.width)}x${Math.round(box.height)})`);
-    if (fs_.note < 12.5) fail(`${w}x${hgt}: opened-door note text is ${fs_.note}px`);
-    if (fs_.overflow) fail(`${w}x${hgt}: the page scrolls sideways`);
+    BASEBOX[lang + w] = box;
+    const fs_ = await page.evaluate(() => ({ note: parseFloat(getComputedStyle(document.querySelector('.d-note')).fontSize), name: parseFloat(getComputedStyle(document.querySelector('.d-name')).fontSize), board: document.querySelector('.board').getBoundingClientRect().width, overflow: document.documentElement.scrollWidth > innerWidth, down: document.documentElement.scrollHeight > innerHeight + 1, scoreAfter: document.querySelector('.score').getBoundingClientRect().left > document.querySelector('.wall').getBoundingClientRect().left, cut: [...document.querySelectorAll('.tribe-h, .p-name, .tools button')].filter(e => e.scrollWidth > e.clientWidth + 1).length, persian: /[\u0600-\u06FF]/.test(document.getElementById('app').innerText) }));
+    console.log(`${lang} ${w}x${hgt}: closed door ${Math.round(box.width)}x${Math.round(box.height)}, opened-door text ${fs_.name}px/${fs_.note}px, board ${Math.round(fs_.board)}px wide`);
+    if (fs_.scoreAfter !== (lang !== 'fa')) fail(`${lang} ${w}x${hgt}: the scoreboard is on the wrong side of the wall for this language`);
+    if (fs_.down || fs_.cut) fail(`${lang} ${w}x${hgt}: the board does not fit: ${JSON.stringify(fs_)}`);
+    if (lang !== 'fa' && fs_.persian) fail(`${lang} ${w}x${hgt}: the board still has Persian on it`);
+    if (box.width / box.height > 1.5) fail(`${lang} ${w}x${hgt}: doors are stretched (${Math.round(box.width)}x${Math.round(box.height)})`);
+    if (fs_.note < 12.5) fail(`${lang} ${w}x${hgt}: opened-door note text is ${fs_.note}px`);
+    if (fs_.overflow) fail(`${lang} ${w}x${hgt}: the page scrolls sideways`);
     if (w !== 5120) {
-      await page.click('.tools >> text=خزانه'); await page.waitForTimeout(400); await shot(page, 'vault-' + w); await page.click('.xbtn');
+      await (await B(page, '.tools button', 'خزانه')).click(); await page.waitForTimeout(400); await shot(page, 'vault-' + w + sfx); await page.click('.xbtn');
     }
     if (w === 1920) {
       for (const size of await page.evaluate(() => WALLS.map(x => x[0]))) {
         const m = await page.evaluate(n => {
-          S.wall = n; S.doors = Array.from({ length: n }, (_, i) => ({ n: i + 1, done: i % 9 === 4, type: i % 9 === 4 ? 'estimate' : null, note: i % 9 === 4 ? 'دو ستاره' : '' })); render();
+          S.wall = n; S.doors = Array.from({ length: n }, (_, i) => ({ n: i + 1, done: i % 9 === 4, type: i % 9 === 4 ? 'estimate' : null, note: i % 9 === 4 ? starsWord(2) : '' })); render();
           const d = [...document.querySelectorAll('.door')], closed = d.find(x => !x.classList.contains('done')).getBoundingClientRect(), wall = document.querySelector('.wall').getBoundingClientRect();
           const num = d.find(x => !x.classList.contains('done')).querySelector('.d-num'), nb = num.getBoundingClientRect();
           const spill = d.some(x => { const r = x.getBoundingClientRect(); return r.right > wall.right + 1 || r.left < wall.left - 1 || r.bottom > wall.bottom + 1; });
@@ -759,41 +934,70 @@ if (MODE === 'all' || MODE === 'shots') {
         if (m.w / m.h > 1.1 || m.h / m.w > 1.9) fail(`wall of ${size}: door shape ${m.w}x${m.h}`);
         if (m.num > m.w * 0.62) fail(`wall of ${size}: the number (${m.num}px) crowds a ${m.w}px door`);
         if (m.cut) fail(`wall of ${size}: an opened door cuts off its text`);
-        if (size === 12 || size === 50) await shot(page, 'wall-' + size);
+        if (size === 12 || size === 50) await shot(page, 'wall-' + size + sfx);
       }
       await page.evaluate(() => { S.wall = 40; S.doors = Array.from({ length: 40 }, (_, i) => ({ n: i + 1, done: false, type: null, note: '' })); persist(); render(); });
       await page.evaluate(() => { S.plan[S.played] = 'who'; persist(); });
       await page.locator('.door:not(.done)').nth(3).click(); await page.waitForSelector('.card'); await page.waitForTimeout(350);
       await page.keyboard.press('Enter'); await page.waitForSelector('[data-phase="live"]'); await page.waitForTimeout(600);
-      await shot(page, 'live-' + w);
+      await shot(page, 'live-' + w + sfx);
       await page.click('.card .xbtn');
       await page.evaluate(() => { playCard('charades', 0); }); await page.waitForTimeout(350);
       await page.keyboard.press('Enter'); await page.waitForTimeout(350); await page.keyboard.press('Enter'); await page.waitForSelector('[data-phase="live"]'); await page.waitForTimeout(300);
-      await shot(page, 'operator-' + w);
+      await shot(page, 'operator-' + w + sfx);
       await page.click('.card .xbtn');
       await page.evaluate(() => { playCard('hotbox', 0); }); await page.waitForTimeout(900);
-      await shot(page, 'card-' + w);
+      await shot(page, 'card-' + w + sfx);
       await page.click('.card .xbtn');
       await page.evaluate(() => { playCard('taboo', 0); }); await page.waitForTimeout(350);
       await page.keyboard.press('Enter'); await page.waitForSelector('[data-phase="live"]'); await page.waitForTimeout(300);
-      await shot(page, 'taboo-' + w);
+      await shot(page, 'taboo-' + w + sfx);
       await page.click('.card .xbtn');
       await page.evaluate(() => { playCard('famil', 0); }); await page.waitForTimeout(350);
       await page.keyboard.press('Enter'); await page.waitForSelector('[data-phase="live"]'); await page.waitForTimeout(300);
-      await shot(page, 'famil-' + w);
+      await shot(page, 'famil-' + w + sfx);
       await page.click('.card .xbtn');
       await page.evaluate(() => { playCard('five', 0); }); await page.waitForTimeout(350);
       await page.keyboard.press('Enter'); await page.waitForTimeout(500);
-      await shot(page, 'ten-' + w);
+      await shot(page, 'ten-' + w + sfx);
       await page.click('.card .xbtn');
       await page.evaluate(() => { handoff(7, 2, 5); }); await page.waitForTimeout(900);
-      await shot(page, 'handoff-' + w);
+      await shot(page, 'handoff-' + w + sfx);
     }
     await page.context().close();
   }
+  LANG_NOW = 'fa';
+  // every game's name on an opened door, on the three biggest walls, in every theme (two games carry the occasion's name), at two sizes:
+  // nothing runs past the door, no name is cut short, no note is cut off. Names are longer in English than in Persian.
+  for (const lang of RUN) for (const [w, hgt] of [[1920, 1080], [1280, 720]]) {
+    LANG_NOW = lang;
+    const page = await newPage(browser, false, { width: w, height: hgt });
+    await setup(page, CAST[lang].slice(0, 10));
+    let seen = 0;
+    for (const size of [40, 45, 50]) for (const theme of await page.evaluate(() => Object.keys(THEMES))) {
+      const r = await page.evaluate(({ size, theme }) => {
+        S.theme = theme; applyTheme();
+        const types = Object.keys(TYPES);
+        S.wall = size; S.doors = Array.from({ length: size }, (_, i) => ({ n: i + 1, done: i < types.length, type: types[i % types.length], by: 1, note: starsWord(3) })); render();
+        const out = [];
+        document.querySelectorAll('.door.done').forEach(d => {
+          const box = d.querySelector('.recess'), n = d.querySelector('.d-name'), note = d.querySelector('.d-note'), half = parseFloat(getComputedStyle(n).lineHeight) * 0.6;
+          if (box.scrollHeight > box.clientHeight + 2) out.push(n.textContent + ' runs past its door');
+          else if (n.scrollHeight - n.clientHeight > half) out.push(n.textContent + ' is cut short');
+          else if (note.scrollWidth > note.clientWidth + 1) out.push('the note under ' + n.textContent + ' is cut off');
+        });
+        return { out, n: document.querySelectorAll('.door.done').length };
+      }, { size, theme });
+      seen += r.n;
+      for (const m of r.out) fail(`${lang} ${w}x${hgt}, wall of ${size}, ${theme}: on an opened door, ${m}`);
+    }
+    console.log(`${lang} ${w}x${hgt}: ${seen} opened doors read in full, on walls of 40, 45 and 50 in every theme`);
+    await page.context().close();
+  }
+  LANG_NOW = 'fa';
   // reduced motion: the wheel answers at once and the door does not swing
   {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce', timezoneId: ZONES.fa, locale: LOCALES.fa });
     const page = await ctx.newPage();
     page.on('pageerror', e => fail('pageerror (reduced): ' + e.message));
     await page.goto(FILE); await page.waitForSelector('#names');
@@ -810,39 +1014,43 @@ if (MODE === 'all' || MODE === 'shots') {
     if (Date.now() - t0 > 1500) fail('reduced motion: the wheel still waited ' + (Date.now() - t0) + 'ms');
     await ctx.close();
   }
-  // every theme at the three sizes: the dress changes, the layout does not
-  for (const id of ['newyear', 'nowruz', 'yalda', 'party']) for (const [w, hgt] of [[1280, 720], [1920, 1080], [5120, 1440]]) {
+  // every theme at the three sizes: the dress changes, the layout does not. In Persian all of them; in English the three Canadian ones.
+  for (const lang of RUN) for (const id of lang === 'fa' ? ['newyear', 'nowruz', 'yalda', 'canadaday', 'thanksgiving', 'aurora', 'party'] : ['canadaday', 'thanksgiving', 'aurora']) for (const [w, hgt] of [[1280, 720], [1920, 1080], [5120, 1440]]) {
+    LANG_NOW = lang;
+    const sfx = lang === 'fa' ? '' : '-' + lang;
     const page = await newPage(browser, false, { width: w, height: hgt });
-    if (w === 1920) { await page.locator(`.theme-b[data-theme-id="${id}"]`).click(); await page.waitForTimeout(300); await shot(page, 'theme-setup-' + id); }
-    await setup(page, ['نیما', 'سارا', 'مامان‌بزرگ', 'عبدالرضا', 'مینا', 'سهراب', 'فریبا‌سادات', 'بهرام', 'شیرین', 'آرش'], { theme: id });
+    if (w === 1920) { await page.locator(`.theme-b[data-theme-id="${id}"]`).click(); await page.waitForTimeout(300); await shot(page, 'theme-setup-' + id + sfx); }
+    await setup(page, LONG[lang], { theme: id });
     await midShow(page);
-    if (w === 1920) { await page.waitForTimeout(300); await shot(page, 'theme-' + id); }
+    if (w === 1920) { await page.waitForTimeout(300); await shot(page, 'theme-' + id + sfx); }
     const box = await page.locator('.door:not(.done)').first().boundingBox();
     const m = await page.evaluate(() => { const sc = document.querySelector('.score').getBoundingClientRect(), th = [...document.querySelectorAll('.tribe-h')]; return { overflow: document.documentElement.scrollWidth > window.innerWidth + 1, down: document.documentElement.scrollHeight > window.innerHeight + 1, score: sc.right <= window.innerWidth + 1 && sc.left >= -1, cut: th.filter(e => e.scrollWidth > e.clientWidth + 1).length, n: th.length }; });
-    const base = BASEBOX[w];
-    if (base && (Math.abs(box.width - base.width) > 1 || Math.abs(box.height - base.height) > 1)) fail(`${id} at ${w}x${hgt}: doors are ${Math.round(box.width)}x${Math.round(box.height)}, the base look has ${Math.round(base.width)}x${Math.round(base.height)}`);
+    const base = BASEBOX[lang + w];
+    if (base && (Math.abs(box.width - base.width) > 1 || Math.abs(box.height - base.height) > 1)) fail(`${lang} ${id} at ${w}x${hgt}: doors are ${Math.round(box.width)}x${Math.round(box.height)}, the base look has ${Math.round(base.width)}x${Math.round(base.height)}`);
     if (m.overflow || m.down || !m.score) fail(`${id} at ${w}x${hgt}: the page does not fit the screen: ${JSON.stringify(m)}`);
     if (!m.n || m.cut) fail(`${id} at ${w}x${hgt}: ${m.cut} of ${m.n} tribe names are cut off`);
     await page.context().close();
   }
+  LANG_NOW = 'fa';
   console.log('screens done');
 }
 
 /* ===== A scripted host: it runs a show through the host interface alone. It never reads the page and never uses the mouse.
    The operator's part (live rounds) is played separately, the way a person at the laptop would. ===== */
-function hostChoice(st, rng) {
+/* `w` holds the words of the buttons a host presses by name, in the language of the show (hostWords). */
+function hostChoice(st, rng, w) {
   const cs = st.controls || [], at = a => a[Math.floor(rng() * a.length)];
   const of = k => cs.filter(c => c.kind === k), buttons = of('button'), players = of('player');
   if (st.phase === 'setup') return null;
-  if (st.phase === 'tribes') return 'press شروعِ مسابقه';
+  if (st.phase === 'tribes') return 'press ' + w.start;
   if (st.phase === 'board') return 'door ' + at(st.doors);
-  if (st.phase === 'round-end' || st.phase === 'final' || st.phase === 'done') { const b = buttons.find(c => /^ادامه/.test(c.label)); return b ? 'press ' + b.n : null; }
+  if (st.phase === 'round-end' || st.phase === 'final' || st.phase === 'done') { const b = buttons.find(c => c.label.startsWith(w.cont)); return b ? 'press ' + b.n : null; }
   if (!cs.length) return null;
   if (of('box').length) return 'press ' + at(of('box')).n;
   if (of('option').length) return 'press ' + at(of('option')).n;
   if (st.number != null && rng() < 0.5) return 'set ' + Math.floor(rng() * 4);
   if (players.length && st.phase === 'window') {
-    const confirm = buttons.find(c => c.label === 'تأیید'), off = players.filter(c => !c.on), others = buttons.filter(c => c !== confirm);
+    const confirm = buttons.find(c => c.label === w.ok), off = players.filter(c => !c.on), others = buttons.filter(c => c !== confirm);
     if (confirm && (rng() < 0.6 || !off.length)) return 'press ' + confirm.n;
     if (!players.some(c => c.on) && others.length && rng() < 0.1) return 'press ' + at(others).n;
     return 'pick ' + at(off.length ? off : players).label;
@@ -852,13 +1060,14 @@ function hostChoice(st, rng) {
 }
 /* What the room must not hear: the words now showing in marked places, apart from the players' own names. */
 const hushWords = page => page.evaluate(() => {
-  const names = S ? S.players.map(p => p.name) : [], out = [];
-  document.querySelectorAll('#modals [data-hush]').forEach(e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.textContent.trim(); if (t.length >= 3 && !names.includes(t) && !/^(وقت تمام شد|سسِ شماره‌ی)$/.test(t)) out.push(t); } });
+  const names = S ? S.players.map(p => p.name) : [], out = [], say = s => TEXT[STRINGS.fa.indexOf(s)], plain = [say('وقت تمام شد'), say('سسِ شماره‌ی')];
+  document.querySelectorAll('#modals [data-hush]').forEach(e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.textContent.trim(); if (t.length >= 3 && !names.includes(t) && !plain.includes(t)) out.push(t); } });
   return out;
 });
+const hostWords = async page => ({ start: await W(page, 'شروعِ مسابقه'), cont: await W(page, 'ادامه'), ok: await W(page, 'تأیید'), two: await W(page, 'دو بار'), draw: await W(page, 'قرعه‌کشیِ قبیله‌ها'), lang: await page.evaluate(() => LANG), name: await page.evaluate(() => LANGS[LANG].name) });
 async function hostShow(page, io, seed, names, opts) {
   opts = opts || {};
-  const rng = mulberry(seed), log = [], sizes = [];
+  const rng = mulberry(seed), log = [], sizes = [], w = await hostWords(page);
   let refusedLive = 0, waits = 0;
   const see = async (st, text) => {
     sizes.push(text.length);
@@ -866,15 +1075,19 @@ async function hostShow(page, io, seed, names, opts) {
     if ((await page.$('#modals > :last-child [data-hush]')) && st.phase !== 'private' && !/hidden:/.test(text)) fail(`host seed ${seed}: a hidden word is on screen and the status does not say so`);
     if (st.phase === 'board') { const next = await page.evaluate(() => TYPES[S.plan[S.played]] ? TYPES[S.plan[S.played]].name : ''); if (next && text.includes(next)) fail(`host seed ${seed}: the status names the next card «${next}»`); }
   };
-  let r = await io.act('names ' + names.join('، ')); await see(r.status, r.text);
-  r = await io.act('press مامان‌بزرگ');
-  if (opts.passes === 2) r = await io.act('press دو بار');
-  r = await io.act('press قرعه‌کشیِ قبیله‌ها'); await see(r.status, r.text);
+  let r = await io.act('names ' + names.join(w.lang === 'fa' ? '، ' : ', ')); await see(r.status, r.text);
+  // before the first door the host is told which language the room reads, so that it speaks it
+  if (!r.text.includes(`language: ${w.name} (${w.lang})`)) fail(`host seed ${seed}: the first status does not name the language of the screen (${w.lang}): ${r.text.split('\n').slice(0, 4).join(' | ')}`);
+  if (w.lang !== 'fa' && /[\u0600-\u06FF]/.test(r.text.replace(/«فارسی»|فارسی/g, ''))) fail(`host seed ${seed}: the status of a show in ${w.lang} has Persian in it: ` + (r.text.match(/[^\n]*[\u0600-\u06FF][^\n]*/g) || []).filter(l => !/فارسی/.test(l)).slice(0, 2).join(' | '));
+  for (const elder of ELDERS) if (names.includes(elder)) r = await io.act('press ' + elder);
+  if (opts.passes === 2) r = await io.act('press ' + w.two);
+  r = await io.act('press ' + w.draw); await see(r.status, r.text);
   if (r.status.phase !== 'tribes') { fail(`host seed ${seed}: could not start from the first screen: ${r.text.split('\n').slice(0, 3).join(' | ')}`); return; }
   if (!/^occasion: .+ · greeting: «.+»$/m.test(r.text) || !r.status.occasion) fail(`host seed ${seed}: the status does not tell the host the occasion`);
+  if (!new RegExp('^language: .+ \\(' + w.lang + '\\)', 'm').test(r.text)) fail(`host seed ${seed}: the status before the first door does not name the language`);
   for (let i = 0; i < 2500; i++) {
     const st = r.status;
-    if (st.phase === 'done' && !(st.controls || []).some(c => /^ادامه/.test(c.label)) ) break;
+    if (st.phase === 'done' && !(st.controls || []).some(c => c.label.startsWith(w.cont))) break;
     if (st.live) {
       // the host may not press now; the operator plays the round
       // asked and pressed in one breath inside the page: at forty times the speed a clock can run out between two calls from here
@@ -886,11 +1099,12 @@ async function hostShow(page, io, seed, names, opts) {
       await page.waitForTimeout(did === 'wait' ? 40 : 12);
       r = await io.act('status'); await see(r.status, r.text); continue;
     }
-    const cmd = hostChoice(st, rng);
+    const cmd = hostChoice(st, rng, w);
     if (!cmd) { waits++; await page.waitForTimeout(30); r = await io.act('status'); if (waits > 900) { fail(`host seed ${seed}: nothing to do for too long in phase ${st.phase}; last: ${log.slice(-6).join(' | ')}`); break; } continue; }
     waits = 0; log.push(cmd);
     r = await io.act(cmd); await see(r.status, r.text);
     if (/^(unknown|error)/.test(r.text)) fail(`host seed ${seed}: «${cmd}» answered: ${r.text.split('\n')[0]}`);
+    if (w.lang !== 'fa' && /[\u0600-\u06FF]/.test(r.text) && !log.persian) { log.persian = 1; fail(`host seed ${seed}: a status of a show in ${w.lang} has Persian in it: ` + (r.text.match(/[^\n]*[\u0600-\u06FF][^\n]*/) || [''])[0].slice(0, 160)); }
   }
   const s = await state(page);
   if (!s || s.phase !== 'done' || !s.final || !s.final.winner) fail(`host seed ${seed}: the show did not finish (phase ${s && s.phase}); last: ${log.slice(-8).join(' | ')}`);
@@ -902,17 +1116,19 @@ async function hostShow(page, io, seed, names, opts) {
   const longest = sizes[sizes.length - 1], typical = sizes[Math.floor(sizes.length / 2)];
   if (longest > 2500) fail(`host seed ${seed}: a status of ${longest} characters`);
   if (typical > 1200) fail(`host seed ${seed}: the typical status is ${typical} characters`);
-  console.log(`host seed ${seed}: ${names.length} players, ${s ? s.passes : '?'} rounds, ${log.length} steps, ${sizes.length} statuses (typical ${typical}, longest ${longest} characters), ${refusedLive} live presses refused`);
+  console.log(`host seed ${seed} (${w.lang}): ${names.length} players, ${s ? s.passes : '?'} rounds, ${log.length} steps, ${sizes.length} statuses (typical ${typical}, longest ${longest} characters), ${refusedLive} live presses refused`);
 }
 
 if (MODE === 'all' || MODE === 'host') {
   // --- inside the page: whole shows through whichDoor alone ---
-  for (const [seed, n, passes] of [[1, 9, 2], [2, 5, 3]]) {
+  for (const [seed, n, passes, lang] of [[1, 9, 2, 'fa'], [2, 5, 3, 'fa'], [4, 9, 2, 'en']].filter(x => RUN.includes(x[3]))) {
+    LANG_NOW = lang;
     const page = await newPage(browser, true);
     const io = { act: cmd => page.evaluate(async c => { const text = await whichDoor.act(c); return { text, status: whichDoor.json() }; }, cmd) };
-    await hostShow(page, io, seed, NAMES.slice(0, n), { passes });
+    await hostShow(page, io, seed, CAST[lang].slice(0, n), { passes });
     await page.context().close();
   }
+  LANG_NOW = 'fa';
   // --- through the launcher: the same, over the laptop's own interface ---
   const srv = spawn(process.execPath, [SERVER, '8793'], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 900));
@@ -963,52 +1179,56 @@ if (MODE === 'all' || MODE === 'host') {
 }
 
 if (MODE === 'docs') {
-  // The pictures in the README, taken from a TV-sized layout and written 1600 pixels wide. Run: node test/run.mjs docs
-  const OUT = path.join(HERE, '..', 'docs', 'screenshots');
-  const pic = (page, name) => page.screenshot({ path: path.join(OUT, name + '.jpg'), type: 'jpeg', quality: 86 });
-  const TV = { width: 1920, height: 1080 }, cast = NAMES.slice(0, 10);
-  try {
-    let page = await newPage(browser, false, TV, null, 1600 / 1920);
-    await page.locator('.theme-b[data-theme-id="christmas"]').click();
-    await page.fill('#names', cast.join('\n'));
-    await page.locator('.chip.pick', { hasText: 'مامان‌بزرگ' }).click();
-    await page.evaluate(() => { const ta = document.getElementById('names'); ta.scrollTop = 0; ta.blur(); });
-    await page.waitForTimeout(500); await pic(page, 'first-screen');
-    await page.click('#start-draw'); await page.waitForSelector('.tribes-view');
-    await page.waitForTimeout(500); await pic(page, 'tribes');
-    await page.click('text=شروعِ مسابقه'); await page.waitForSelector('.wall'); await skipBrief(page);
-    await midShow(page); await page.waitForTimeout(500); await pic(page, 'board');
-    await page.evaluate(() => { playCard('hotbox', 0); }); await page.waitForTimeout(900); await pic(page, 'card');
-    await page.click('.card .xbtn');
-    await page.evaluate(() => { handoff(7, 2, 5); }); await page.waitForTimeout(900); await pic(page, 'gift-handoff');
-    await page.context().close();
-
-    page = await newPage(browser, false, { width: 5120, height: 1440 }, null, 2400 / 5120);
-    await setup(page, cast, { theme: 'christmas' }); await midShow(page); await page.waitForTimeout(500); await pic(page, 'board-ultrawide');
-    await page.context().close();
-    for (const id of ['newyear', 'nowruz', 'yalda', 'party']) {
-      page = await newPage(browser, false, TV, null, 960 / 1920);
-      await setup(page, cast, { theme: id }); await midShow(page); await page.waitForTimeout(700); await pic(page, 'theme-' + id);
-      await page.context().close();
-    }
-
-    // the pairing screen needs the launcher; the address it shows is replaced by one reserved for documentation
-    const srv = spawn(process.execPath, [SERVER, '8791'], { stdio: 'ignore' });
-    await new Promise(r => setTimeout(r, 900));
+  // The pictures in the READMEs, taken from a TV-sized layout and written 1600 pixels wide: the Persian set in docs/screenshots,
+  // the English set in docs/screenshots/en. Run: node test/run.mjs docs
+  const TV = { width: 1920, height: 1080 };
+  for (const lang of ['fa', 'en']) {
+    LANG_NOW = lang;
+    const OUT = path.join(HERE, '..', 'docs', 'screenshots', lang === 'fa' ? '' : lang);
+    fs.mkdirSync(OUT, { recursive: true });
+    const pic = (page, name) => page.screenshot({ path: path.join(OUT, name + '.jpg'), type: 'jpeg', quality: 86 });
+    const cast = CAST[lang].slice(0, 10);
     try {
-      const ctx = await browser.newContext({ viewport: TV, deviceScaleFactor: 1600 / 1920 });
-      const tv = await ctx.newPage();
-      await tv.route('**/api/info', r => r.fulfill({ json: { app: 'doors', lan: ['http://192.0.2.10:8000'] } }));
-      await tv.goto('http://localhost:8791/'); await tv.waitForSelector('#names');
-      await setup(tv, cast.slice(0, 9), { theme: 'christmas' });
-      await tv.waitForFunction(() => NET.ok);
-      await tv.evaluate(() => { playCard('drawspy', 0); });
-      await tv.click('text=گوشیِ نقش‌ها را آماده کن'); await tv.locator('.modal.card button', { hasText: 'هر کس با گوشیِ خودش' }).click(); await tv.locator('.modal.card button', { hasText: 'یک جاسوس' }).click(); await tv.waitForSelector('.wait .qr svg');
-      await tv.waitForTimeout(500); await pic(tv, 'phone-pairing');
-      await ctx.close();
-    } finally { srv.kill(); }
-    console.log('README pictures written to docs/screenshots');
-  } catch (e) { fail('docs: ' + e.message.split('\n')[0]); }
+      let page = await newPage(browser, false, TV, null, 1600 / 1920);
+      await page.locator('.theme-b[data-theme-id="christmas"]').click();
+      await page.fill('#names', cast.join('\n'));
+      for (const elder of ELDERS) if (cast.includes(elder)) await page.locator('.chip.pick', { hasText: elder }).click();
+      await page.evaluate(() => { const ta = document.getElementById('names'); ta.scrollTop = 0; ta.blur(); });
+      await page.waitForTimeout(500); await pic(page, 'first-screen');
+      await page.click('#start-draw'); await page.waitForSelector('.tribes-view');
+      await page.waitForTimeout(500); await pic(page, 'tribes');
+      await (await B(page, '.bar .btn', 'شروعِ مسابقه')).click(); await page.waitForSelector('.wall'); await skipBrief(page);
+      await midShow(page); await page.waitForTimeout(500); await pic(page, 'board');
+      await page.evaluate(() => { playCard('hotbox', 0); }); await page.waitForTimeout(900); await pic(page, 'card');
+      await page.click('.card .xbtn');
+      await page.evaluate(() => { handoff(7, 2, 5); }); await page.waitForTimeout(900); await pic(page, 'gift-handoff');
+      await page.context().close();
+
+      page = await newPage(browser, false, { width: 5120, height: 1440 }, null, 2400 / 5120);
+      await setup(page, cast, { theme: 'christmas' }); await midShow(page); await page.waitForTimeout(500); await pic(page, 'board-ultrawide');
+      await page.context().close();
+      for (const id of ['newyear', 'nowruz', 'yalda', 'canadaday', 'thanksgiving', 'aurora', 'party']) {
+        page = await newPage(browser, false, TV, null, 960 / 1920);
+        await setup(page, cast, { theme: id }); await midShow(page); await page.waitForTimeout(700); await pic(page, 'theme-' + id);
+        await page.context().close();
+      }
+
+      // the pairing screen needs the launcher; the address it shows is replaced by one reserved for documentation
+      const srv = spawn(process.execPath, [SERVER, '8791'], { stdio: 'ignore' });
+      await new Promise(r => setTimeout(r, 900));
+      try {
+        const tv = await newPage(browser, false, TV, 'http://localhost:8791/', 1600 / 1920, { before: p => p.route('**/api/info', r => r.fulfill({ json: { app: 'doors', lan: ['http://192.0.2.10:8000'] } })) });
+        await setup(tv, cast.slice(0, 9), { theme: 'christmas' });
+        await tv.waitForFunction(() => NET.ok);
+        await tv.evaluate(() => { playCard('drawspy', 0); });
+        await (await B(tv, '.modal.card .btn', 'گوشیِ نقش‌ها را آماده کن')).click(); await (await B(tv, '.modal.card button', 'هر کس با گوشیِ خودش')).click(); await (await B(tv, '.modal.card button', 'یک جاسوس')).click(); await tv.waitForSelector('.wait .qr svg');
+        await tv.waitForTimeout(500); await pic(tv, 'phone-pairing');
+        await tv.context().close();
+      } finally { srv.kill(); }
+      console.log(`README pictures (${lang}) written to ${path.relative(path.join(HERE, '..'), OUT)}`);
+    } catch (e) { fail(`docs (${lang}): ` + e.message.split('\n')[0]); }
+  }
+  LANG_NOW = 'fa';
 }
 
 if (MODE === 'all' || MODE === 'net') {
@@ -1299,6 +1519,74 @@ if (MODE === 'all' || MODE === 'net') {
     console.log(`everyone's phone: ten joined${lan ? ' by the network address' : ''}, one spy, the line on the TV after ${onTv} ms and on another phone after ${onPhone} ms from first touch, answer released by the laptop`);
   } catch (e) { fail(`net test (all phones), step ${at}: ` + e.message.split('\n')[0]); }
   srv.kill();
+
+  // --- languages on the phones: a phone speaks the language of the TV it joins, whatever its own browser speaks ---
+  for (const [tvLang, phoneLang] of [['en', 'fa'], ['fa', 'en']].filter(x => RUN.includes(x[0]))) {
+    srv = spawn(process.execPath, [SERVER, '8797'], { stdio: 'ignore' });
+    await new Promise(r => setTimeout(r, 900));
+    try {
+      at = 200; LANG_NOW = tvLang;
+      const LOCAL = 'http://localhost:8797', cast = CAST[tvLang].slice(0, 6);
+      const lan = await fetch(LOCAL + '/api/info').then(q => q.json()).then(j => j.lan[0]).catch(() => null), far = lan || LOCAL;
+      const tv = await newPage(browser, false, { width: 1920, height: 1080 }, LOCAL + '/');
+      await setup(tv, cast);
+      at = 201;
+      await tv.waitForFunction(() => NET.ok && tableSent.length > 2);
+      const table = await (await fetch(LOCAL + '/api/join')).json();
+      if (table.lang !== tvLang) fail(`net (${tvLang}): the launcher was not told the language of the screen: ${JSON.stringify(table).slice(0, 120)}`);
+      at = 202;
+      const hi = (await W(tv, 'سلام {0}!')), phones = {};
+      for (const n of cast) {
+        // each phone's browser speaks the other language: it opens in that, learns the TV's, and loads again in it
+        const ph = await newPage(browser, false, { width: 390, height: 844 }, far + '/#join', null, { lang: phoneLang });
+        let now = '';
+        for (let i = 0; i < 60 && now !== tvLang; i++) { now = await ph.evaluate(() => document.documentElement.lang).catch(() => ''); if (now !== tvLang) await ph.waitForTimeout(250); }
+        if (now !== tvLang) { fail(`net (${tvLang}): a phone whose browser speaks ${phoneLang} stayed in «${now}»`); break; }
+        await ph.locator('.seats button', { hasText: n }).first().click({ timeout: 8000 });
+        await ph.waitForSelector('text=' + hi.replace('{0}', n), { timeout: 8000 });
+        phones[n] = ph;
+      }
+      at = 203;
+      const look = async (ph, what) => { const t = await ph.evaluate(names => { let s = document.body.innerText; for (const n of names) s = s.split(n).join(''); return { lang: document.documentElement.lang, dir: document.documentElement.dir, kept: localStorage.getItem('shab24-lang'), text: s }; }, cast);
+        if (t.lang !== tvLang || t.dir !== (tvLang === 'fa' ? 'rtl' : 'ltr') || t.kept !== tvLang) fail(`net (${tvLang}): a phone ${what} is in «${t.lang}», ${t.dir}, remembering «${t.kept}»`);
+        if (tvLang !== 'fa' && /[\u0600-\u06FF]/.test(t.text)) fail(`net (${tvLang}): a phone ${what} still has Persian on it: ` + (t.text.match(/[^\n]*[\u0600-\u06FF][^\n]*/) || [''])[0].slice(0, 100));
+        if (tvLang === 'fa' && !/[\u0600-\u06FF]/.test(t.text)) fail(`net (fa): a phone ${what} has no Persian on it`); };
+      await look(phones[cast[0]], 'at rest');
+      if (tvLang !== 'fa') await shot(phones[cast[0]], 'seat-idle-' + tvLang);
+      // a round on everyone's phones: each role is read in the TV's language
+      at = 204;
+      await tv.evaluate(() => { playCard('drawspy', 0); });
+      await (await B(tv, '.modal.card .btn', 'گوشیِ نقش‌ها را آماده کن')).click();
+      at = 205;
+      await (await B(tv, '.modal.card button', 'هر کس با گوشیِ خودش')).click();
+      at = 206;
+      const one = await B(tv, '.modal.card button', 'یک جاسوس');
+      await one.click({ timeout: 4000 }).catch(() => {});       // asked only when the table is big enough for two
+      await tv.waitForSelector('text=' + await W(tv, 'نقش‌ها روی گوشی‌هاست'));
+      at = 207;
+      const show = await W(tv, 'نقشم را نشان بده'), hide = await W(tv, 'دیدم؛ پنهان کن');
+      let spies = 0;
+      for (const [k, n] of cast.entries()) {
+        const ph = phones[n];
+        await ph.waitForSelector('text=' + show, { timeout: 8000 });
+        await ph.click('text=' + show); await ph.waitForSelector('.role');
+        if (await ph.$('.role.spy')) spies++;
+        if (k < 2) await look(ph, 'showing a role');
+        if (k === 0 && tvLang !== 'fa') await shot(ph, 'seat-role-' + tvLang);
+        await ph.click('text=' + hide);
+      }
+      if (spies !== 1) fail(`net (${tvLang}): expected one spy among six phones, found ${spies}`);
+      at = 208;
+      await tv.waitForSelector('text=' + await W(tv, 'نقش‌ها آماده است'), { timeout: 8000 });
+      await look(phones[cast[1]], 'waiting for the round');
+      const tvText = await tv.evaluate(names => { let s = document.body.innerText; for (const n of names) s = s.split(n).join(''); return s; }, cast);
+      if (tvLang !== 'fa' && /[\u0600-\u06FF]/.test(tvText)) fail(`net (${tvLang}): the TV still has Persian on it while roles are dealt`);
+      for (const n of cast) await phones[n].context().close();
+      await tv.context().close();
+      console.log(`phones follow the TV: a ${tvLang} show joined by six phones whose browsers speak ${phoneLang}; every one switched, and read its role in ${tvLang}`);
+    } catch (e) { fail(`net test (languages, ${tvLang}), step ${at}: ` + e.message.split('\n')[0]); }
+    srv.kill(); LANG_NOW = 'fa';
+  }
 }
 
 await browser.close();

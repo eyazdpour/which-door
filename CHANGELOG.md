@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.0.0, 30 December 2026
+
+English, and an edition for tables in Canada. The game was written for one Persian-speaking family; friends who do not read Persian could not play it.
+
+- **The whole game in English.** Every screen, every game, the phones, the host's status: 1,371 sentences, left to right, with Latin digits and proper plurals. Persian is unchanged and is still the language the game is written in.
+- **A switch on the first screen**: **“English”** and **«فارسی»**. The language belongs to the device: a new laptop opens in the language its browser speaks and remembers what you choose; a laptop that played the Persian version keeps Persian. Phones follow the TV they join. A show keeps the language it started in until it is over. An address can ask for a language: `?lang=en`.
+- **English content.** Two packs: **“Family”**, in plain international English, and **“Canadian”**, which builds on it with the weather, the cottage, the rink and the politeness. The first screen offers the packs written in the language on screen.
+- **Three Canadian themes**: Canada Day, Thanksgiving, and a winter night under the northern lights, each with its own palette, doors, scenery, teams and occasion words. That makes eight. Every theme is available in every language.
+- **Suggestions that fit the table.** A laptop whose clock is set to a Canadian time zone starts from the Canadian pack and is offered the Canadian holidays by the calendar, in either language. Yalda and Nowruz are suggested on a Persian screen. Nothing is looked up and nothing leaves the laptop.
+- **A night without sauce reads right in English too.** The rules for rewording the sauce wheel into a dare wheel are part of each language file.
+- **A first screen with room for all of it.** The language switch, eight theme chips in a row, and the plan in a grid that fits a 720-line screen.
+- **Opened doors read in full.** On the three largest walls a game's name takes up to three short lines beside its number, so the longer English names fit.
+- **“Undo”** is what the English top bar calls the button that takes back a step. Persian uses one word for that and for leaving a window; the language tool can now tell two uses of one sentence apart.
+- **For translators**: `lang/README.md`. A language is one file and a content pack, and no code. The build finds every sentence in the source by itself, joins the ones the code assembles from pieces, and leaves a language out of the page until every sentence has a wording.
+- **For pack writers**: a pack says which language it is written in and, if it likes, which country it calls home.
+- **Guides**: the READMEs, the launch guides and the contributor guide follow, with pictures in both languages. The English guides now name the English labels, and a unit test looks up every label a guide names in the game's own sentences.
+- The host's playbook has a section on the language of the night, and a name for the host in English. The playbook in Persian is now its own issue (#25).
+- Fixed along the way: on the scoreboard, a long name no longer splits the note that someone is sitting out the sauce across two lines.
+- Tests: 65 unit tests (the language tool, the English file, numbers and plurals, which language a device opens in, a show's own language, packs by language and country, eight themes, the guides' labels). The integration suite now runs every part in both languages: every game three times, whole shows on all four packs and all eight themes, layouts in both directions, every game's name on the narrowest doors, phones that join a TV in the other language, and a scripted host in English.
+
 ## 1.7.0, 27 December 2026
 
 Content in files anyone can edit, and a night without hot sauce.

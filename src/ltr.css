@@ -1,0 +1,9 @@
+
+/* ===== Left to right =====
+   Latin text runs wider than Persian for the same words. Where a row was drawn for Persian widths, these few rules make room,
+   so that an English board has as many rows as a Persian one. Nothing here moves anything from one side to the other:
+   placement follows the direction of the page everywhere (start and end, never left and right). */
+[dir="ltr"] .brand{flex-direction:column;align-items:flex-start;gap:.05rem}
+[dir="ltr"] .brand b{font-size:2.15rem}
+[dir="ltr"] .brand span{font-size:.9rem;line-height:1.15}
+[dir="ltr"] .tool{padding-inline:.72rem}

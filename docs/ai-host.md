@@ -2,7 +2,9 @@
 
 The host is the voice of the show: it announces, explains and teases. A person can do it with the playbook in hand. An AI voice agent can do it too, and this page explains how.
 
-Everything the host needs is in [`kit/AGENTS.md`](../kit/AGENTS.md): the rules of every card, what to say and when to stay silent, how to work out who is speaking, and a character, «زنگوله». That file contains every surprise, so if you are going to play, do not read it.
+Everything the host needs is in [`kit/AGENTS.md`](../kit/AGENTS.md): the rules of every card, what to say and when to stay silent, how to work out who is speaking, and a character, called «زنگوله» in Persian and Jingle in English. That file contains every surprise, so if you are going to play, do not read it.
+
+The host speaks the language of the screen. The game plays in Persian and in English, and the host's status says which one tonight is.
 
 ## How the host follows the game
 
@@ -27,14 +29,14 @@ Three things are built in:
 - **Nothing secret is in the status.** A word that one player must not hear is left out, and so are cards that have not been opened and the private director's window. The host cannot give away what it was never told.
 - **This laptop only.** The interface refuses every other device on the network.
 
-Before the first door the status also carries the occasion and a greeting that fits it, for example `occasion: مسابقه‌ی نوروزی · greeting: «نوروزتان پیروز!»`, so the host opens the night in the right key whichever theme is on.
+Before the first door the status also carries the occasion and a greeting that fits it, for example `occasion: The Canada Day game show · greeting: «Happy Canada Day!»`, and the language of the screen, `language: English (en): the screen is in this language; speak it to the room`. The host opens the night in the right key, in the right language, whichever theme is on.
 
 On the first night the host had no interface. It looked at the page before every move, and the room waited each time. That was the main complaint of the evening, and it is why this exists.
 
 ## What the agent has to be able to do
 
 - **Read `AGENTS.md`** from the folder it is opened in, at the start of a conversation.
-- **Hear and speak**, in Persian.
+- **Hear and speak**, in the language you play in: Persian or English.
 - **One of:** take a tool server (the Model Context Protocol), run commands, or drive a browser.
 
 The first night's host was an OpenAI Codex agent with voice and its browser tool. Products change quickly, so check what yours can do today.
@@ -54,13 +56,13 @@ The first night's host was an OpenAI Codex agent with voice and its browser tool
 4. Start it with one line:
 
    ```
-   You are the host of tonight's game: follow AGENTS.md and speak only Persian. Begin by asking the game for its status.
+   You are the host of tonight's game: follow AGENTS.md and speak to the room only in the language the game's status names. Begin by asking the game for its status.
    ```
 
 5. Tell it who the operator is. The playbook asks for the name.
 6. Use a new conversation for every show, so the agent reads the playbook afresh.
 
-Do a short rehearsal first: «این اجرا» on the first screen has a «تمرین» setting that plays four plain rounds with placeholder words.
+Do a short rehearsal first: **“This run”** on the first screen has a **“Rehearsal”** setting that plays four plain rounds with placeholder words.
 
 ## For programs
 

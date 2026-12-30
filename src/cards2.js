@@ -1,5 +1,6 @@
 /* ===== Version 3: ten more formats. They walk through the same stages as the rest: talk, read, live, settle. ===== */
-const starsWord = n => (['هیچ', 'یک', 'دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'نُه', 'ده'][n] || fa(n)) + ' ستاره';
+/* A number of stars in words. None and one are whole phrases, so that a language can say them its own way ("no stars", "one star"). */
+const starsWord = n => n === 0 ? 'هیچ ستاره' : n === 1 ? 'یک ستاره' : (['دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'نُه', 'ده'][n - 2] || fa(n)) + ' ستاره';
 
 /* One attempt against the clock. The prompt is shown with the clock stopped, so it can be read out calmly first;
    the operator starts the clock with S. With survive:true the player wins by lasting until zero. */

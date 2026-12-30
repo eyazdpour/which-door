@@ -22,12 +22,13 @@ const over = (top, under) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 
 const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
-test('five themes, each with everything a theme must set', () => {
-  assert.deepEqual(ids, ['christmas', 'newyear', 'nowruz', 'yalda', 'party']);
+test('eight themes, each with everything a theme must set', () => {
+  assert.deepEqual(ids, ['christmas', 'newyear', 'nowruz', 'yalda', 'canadaday', 'thanksgiving', 'aurora', 'party']);
   for (const id of ids) {
     const t = plain(get(`THEMES['${id}']`));
     for (const k of ['name', 'icon', 'sub', 'greet']) assert.ok(typeof t[k] === 'string' && t[k].length > 1, `${id}.${k}`);
-    assert.ok(['snow', 'confetti', 'petals', 'embers'].includes(t.drift), `${id}.drift`);
+    assert.ok(['snow', 'confetti', 'petals', 'embers', 'leaves'].includes(t.drift), `${id}.drift`);
+    if (t.ink) for (const c of t.ink) assert.match(c, /^#[0-9a-f]{6}$/, `${id}: a colour of what drifts`);
     assert.equal(t.flyer.length, 4, `${id}.flyer`);
     assert.equal(t.tribes.length, 3, `${id}: three tribes`);
     assert.equal(new Set(t.tribes.map(x => x.name)).size, 3, `${id}: tribe names differ`);
@@ -75,12 +76,35 @@ test('text stays readable in every theme: 4.5 to 1 or better on the panels', () 
 });
 
 test('the date suggests the theme: Yalda, Christmas, the turn of the year, Nowruz, a celebration otherwise', () => {
-  const on = (m, d) => get(`themeForDate(new Date(2027, ${m - 1}, ${d}))`);
+  // a Persian screen, on a laptop whose clock is not set to Canada: the suggestions of the first five themes, as they always were
+  const on = (m, d) => get(`themeForDate(new Date(2027, ${m - 1}, ${d}), { lang: 'fa', canada: false })`);
   assert.equal(on(12, 18), 'party'); assert.equal(on(12, 19), 'yalda'); assert.equal(on(12, 21), 'yalda');
   assert.equal(on(12, 22), 'christmas'); assert.equal(on(12, 24), 'christmas'); assert.equal(on(12, 26), 'christmas');
   assert.equal(on(12, 27), 'newyear'); assert.equal(on(12, 31), 'newyear'); assert.equal(on(1, 1), 'newyear'); assert.equal(on(1, 2), 'newyear'); assert.equal(on(1, 3), 'party');
   assert.equal(on(3, 13), 'party'); assert.equal(on(3, 14), 'nowruz'); assert.equal(on(3, 21), 'nowruz'); assert.equal(on(4, 2), 'nowruz'); assert.equal(on(4, 3), 'party');
-  assert.equal(on(7, 15), 'party');
+  assert.equal(on(7, 15), 'party'); assert.equal(on(7, 1), 'party'); assert.equal(on(10, 11), 'party'); assert.equal(on(1, 20), 'party');
+});
+
+test('suggestions fit the table: Persian occasions on a Persian screen, Canadian holidays where the clock is set to Canada', () => {
+  const on = (y, m, d, lang, canada) => get(`themeForDate(new Date(${y}, ${m - 1}, ${d}), { lang: '${lang}', canada: ${canada} })`);
+  // an English screen is not offered Yalda or Nowruz by the calendar, and Christmas and the new year are offered everywhere
+  assert.equal(on(2027, 12, 20, 'en', false), 'party'); assert.equal(on(2027, 3, 21, 'en', false), 'party'); assert.equal(on(2027, 3, 21, 'en', true), 'party');
+  for (const [lang, canada] of [['en', false], ['en', true], ['fa', true]]) { assert.equal(on(2027, 12, 24, lang, canada), 'christmas'); assert.equal(on(2027, 12, 31, lang, canada), 'newyear'); assert.equal(on(2028, 1, 1, lang, canada), 'newyear'); }
+  // Canada Day: the days round the first of July, in either language, only in Canada
+  assert.equal(on(2027, 6, 27, 'en', true), 'party'); assert.equal(on(2027, 6, 28, 'en', true), 'canadaday'); assert.equal(on(2027, 7, 1, 'en', true), 'canadaday'); assert.equal(on(2027, 7, 2, 'fa', true), 'canadaday'); assert.equal(on(2027, 7, 3, 'en', true), 'party');
+  assert.equal(on(2027, 7, 1, 'en', false), 'party');
+  // Thanksgiving: the second Monday of October and the three days before it. In 2027 that Monday is the 11th; in 2028 the 9th; in 2029 the 8th.
+  assert.equal(on(2027, 10, 7, 'en', true), 'party'); assert.equal(on(2027, 10, 8, 'en', true), 'thanksgiving'); assert.equal(on(2027, 10, 11, 'en', true), 'thanksgiving'); assert.equal(on(2027, 10, 12, 'en', true), 'party');
+  assert.equal(on(2028, 10, 6, 'fa', true), 'thanksgiving'); assert.equal(on(2028, 10, 9, 'en', true), 'thanksgiving'); assert.equal(on(2028, 10, 10, 'en', true), 'party');
+  assert.equal(on(2029, 10, 8, 'en', true), 'thanksgiving'); assert.equal(on(2029, 10, 4, 'en', true), 'party'); assert.equal(on(2029, 10, 5, 'en', true), 'thanksgiving');
+  assert.equal(on(2027, 10, 11, 'en', false), 'party');
+  // deep winter under the northern lights, after the new year and before spring
+  assert.equal(on(2028, 1, 2, 'en', true), 'newyear'); assert.equal(on(2028, 1, 3, 'en', true), 'aurora'); assert.equal(on(2028, 2, 28, 'fa', true), 'aurora'); assert.equal(on(2028, 3, 1, 'en', true), 'party'); assert.equal(on(2028, 1, 20, 'en', false), 'party');
+  // a Persian screen in Canada keeps its own calendar too
+  assert.equal(on(2027, 12, 20, 'fa', true), 'yalda'); assert.equal(on(2028, 3, 20, 'fa', true), 'nowruz');
+  // the clock's zone decides what counts as Canada
+  for (const z of ['America/Toronto', 'America/Vancouver', 'America/Halifax', 'America/St_Johns', 'America/Edmonton', 'America/Winnipeg', 'America/Regina', 'America/Whitehorse', 'America/Iqaluit']) assert.equal(get(`IN_CANADA('${z}')`), true, z);
+  for (const z of ['America/New_York', 'America/Los_Angeles', 'Europe/London', 'Asia/Tehran', 'UTC', '']) assert.equal(get(`IN_CANADA('${z}')`), false, z);
 });
 
 test('a show keeps the theme it was given, and an older save keeps the first night\'s look', () => {

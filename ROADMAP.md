@@ -38,13 +38,24 @@ The drawing game asked a whole table to share one laptop and one mouse, and that
 - **Or pass one phone round.** For tables that prefer it, a single phone goes from hand to hand while the TV shows the drawing. In this mode the phone locks after the last role is dealt, and only the operator's laptop can release the answer, after the vote. ([#15](https://github.com/eyazdpour/which-door/issues/15))
 - **More to come on the same link**: votes, buzzers and private prompts.
 
-## 2.0 Content packs and languages
+## 2.0 Packs, languages and a Canadian edition (shipped in 1.7.0 and 2.0.0)
 
-The game began as one language and one culture, wired into the code. Two of the three parts are done; the third is the reason this is still called 2.0.
+The game began as one language and one culture, wired into the code. It was written for one Persian-speaking family, and friends in Canada who do not read Persian could not play it.
 
 - **Content packs (shipped in 1.7.0).** The words, prompts, tongue twisters, proverbs and names live in pack files in `packs/` that anyone can edit without programming. The build checks every pack and says in plain words what is missing. A second pack, «بهاری», builds on the reference pack to show that a new one takes no code. ([#16](https://github.com/eyazdpour/which-door/issues/16))
 - **Forfeit packs (shipped in 1.7.0).** Hot sauce is one kind of forfeit. For a house with no sauce in it, the wheel hands out dares from the pack instead, and the three games that are about the sauce itself step aside. ([#18](https://github.com/eyazdpour/which-door/issues/18))
-- **Languages (open).** The interface text is still Persian and still in the code. Moving several hundred sentences into language files, mirroring the layouts for left-to-right, and translating every screen and every game is the next large piece, and a language should appear only when it is complete. The launch guide has a Persian version; the host's playbook does not yet. ([#17](https://github.com/eyazdpour/which-door/issues/17))
+- **Languages (shipped in 2.0.0).** The code stays written in Persian; the build gathers its 1,371 sentences, and a language is a file that words each one. English is the second language: left to right, with its own digits and plurals. A language reaches the page only when it is whole. The switch is on the first screen, the choice belongs to the device, phones follow the TV, and a show keeps the language it started in. `lang/README.md` says how to add a third. ([#17](https://github.com/eyazdpour/which-door/issues/17))
+- **English content and a Canadian edition (shipped in 2.0.0).** A complete pack in plain international English, a Canadian pack that builds on it, and three Canadian themes: Canada Day, Thanksgiving, and a winter night under the northern lights. Every theme is available in every language. A laptop in a Canadian time zone starts from the Canadian pack and is offered the Canadian holidays by the calendar; nothing is looked up. ([#22](https://github.com/eyazdpour/which-door/issues/22))
+
+## 2.1 The room sets the tone
+
+- **Audience modes.** One setting on the first screen: children at the table, a family of all ages, or friends. It changes the forfeits, the clocks, which games come up, the content and the host's manner. Family is the default and is how the game has always behaved. ([#23](https://github.com/eyazdpour/which-door/issues/23))
+- **Start here, with an AI host.** One page that takes someone from the download to a host that talks: what to install, how to open the folder as a project, which permissions to expect, and the one prompt to paste or say. ([#24](https://github.com/eyazdpour/which-door/issues/24))
+
+## Later
+
+- **A Persian version of the host's playbook.** The launch guide has one; the playbook is still written in English with its lines in Persian. A person who hosts from the playbook and reads only Persian needs it. ([#25](https://github.com/eyazdpour/which-door/issues/25))
+- **A third language.** French is the obvious next one for a Canadian edition. It needs a native speaker: a language file, a content pack, and someone to read a whole night.
 
 ## Always open
 

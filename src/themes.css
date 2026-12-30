@@ -44,6 +44,47 @@
 [data-theme="yalda"] .lights i:nth-child(4n+3){--c:#ffb347}
 [data-theme="yalda"] .lights i:nth-child(4n){--c:#6fdc92}
 
+/* --- Canada Day: the flag's red and white over a lake at dusk, with the fireworks still to come --- */
+[data-theme="canadaday"]{--night:#081424;--sky:#1d4f7c;--pine:#1f6f58;--berry:#c8202f;--gold:#ffd27a;--brass:#c79a3e;--snow:#fbf7f2;--ice:#a8dcff;--mute:#a9bdd2;--line:rgba(255,210,122,.32);--panel:rgba(10,24,44,.9);--win1:#143a5e;--win2:#0b2038}
+[data-theme="canadaday"] body{background:radial-gradient(60% 45% at 84% -8%,rgba(255,138,92,.28),transparent 70%),radial-gradient(70% 50% at 8% 0%,rgba(216,32,47,.26),transparent 72%),radial-gradient(100% 70% at 50% -10%,var(--sky) 0%,transparent 62%),linear-gradient(180deg,#0d2440,var(--night));background-color:var(--night)}
+[data-theme="canadaday"] body::after{background:radial-gradient(55% 100% at 22% 100%,#17466f 0 62%,transparent 63%),radial-gradient(60% 100% at 80% 100%,#103456 0 58%,transparent 59%),radial-gradient(40% 100% at 50% 100%,#1d578a 0 52%,transparent 53%)}
+[data-theme="canadaday"] .door.red .leaf{--c1:#f25661;--c2:#c8202f;--c3:#7d0f1b}
+[data-theme="canadaday"] .door.green .leaf{--c1:#3f7fb5;--c2:#1c4f7c;--c3:#0c2a48}
+[data-theme="canadaday"] .door.red .d-wreath{--w1:#ffffff;--w2:#c9d3df;--w3:#eef2f7;--b:#ffd27a}
+[data-theme="canadaday"] .door.green .d-wreath{--w1:#ff9ca1;--w2:#b0121f;--w3:#e63946;--b:#ffffff}
+[data-theme="canadaday"] .lights{border-top-color:#8c2a33}
+[data-theme="canadaday"] .lights i{--c:#ffffff}
+[data-theme="canadaday"] .lights i:nth-child(4n+2){--c:#ff4d5a}
+[data-theme="canadaday"] .lights i:nth-child(4n+3){--c:#ffd27a}
+[data-theme="canadaday"] .lights i:nth-child(4n){--c:#ff4d5a}
+
+/* --- Thanksgiving: pumpkin and cranberry on walnut, wheat gold, and the leaves coming down --- */
+[data-theme="thanksgiving"]{--night:#170c08;--sky:#6a3214;--pine:#5f7a2e;--berry:#b3243c;--gold:#ffcf6a;--brass:#c98f3a;--snow:#fdf5e8;--ice:#ffd9a8;--mute:#d6bfa6;--line:rgba(255,207,106,.32);--panel:rgba(38,20,12,.9);--win1:#4a2412;--win2:#2c150a}
+[data-theme="thanksgiving"] body{background:radial-gradient(60% 45% at 82% -8%,rgba(245,154,60,.3),transparent 70%),radial-gradient(70% 50% at 10% 0%,rgba(179,36,60,.24),transparent 72%),radial-gradient(100% 70% at 50% -10%,var(--sky) 0%,transparent 62%),linear-gradient(180deg,#2a150c,var(--night));background-color:var(--night)}
+[data-theme="thanksgiving"] body::after{background:radial-gradient(55% 100% at 22% 100%,#b5561c 0 62%,transparent 63%),radial-gradient(60% 100% at 80% 100%,#8a3a0c 0 58%,transparent 59%),radial-gradient(40% 100% at 50% 100%,#d98a2b 0 52%,transparent 53%)}
+[data-theme="thanksgiving"] .door.red .leaf{--c1:#f59a3c;--c2:#d9661a;--c3:#8a3a0c}
+[data-theme="thanksgiving"] .door.green .leaf{--c1:#8aa04a;--c2:#566b25;--c3:#2f3d12}
+[data-theme="thanksgiving"] .door.red .d-wreath{--w1:#fff0c2;--w2:#b98a3a;--w3:#f2c14e;--b:#b3243c}
+[data-theme="thanksgiving"] .door.green .d-wreath{--w1:#ffc48a;--w2:#b3501a;--w3:#e8791e;--b:#fff0c2}
+[data-theme="thanksgiving"] .lights{border-top-color:#7a4a1e}
+[data-theme="thanksgiving"] .lights i{--c:#ffcf6a}
+[data-theme="thanksgiving"] .lights i:nth-child(4n+2){--c:#ff8a3c}
+[data-theme="thanksgiving"] .lights i:nth-child(4n+3){--c:#fff0c2}
+[data-theme="thanksgiving"] .lights i:nth-child(4n){--c:#e0455e}
+
+/* --- Northern lights: a winter night at a cabin, green and violet ribbons over the snow --- */
+[data-theme="aurora"]{--night:#030d14;--sky:#0c3b3a;--pine:#0f6b57;--berry:#b83a8c;--gold:#ffdb8a;--brass:#b9a36a;--snow:#f2fbf8;--ice:#8ff5d0;--mute:#a4c2c0;--line:rgba(143,245,208,.3);--panel:rgba(5,22,30,.9);--win1:#0c3640;--win2:#07222c}
+[data-theme="aurora"] body{background:radial-gradient(60% 45% at 82% -8%,rgba(169,139,255,.3),transparent 70%),radial-gradient(70% 50% at 10% 0%,rgba(93,255,176,.22),transparent 72%),radial-gradient(100% 70% at 50% -10%,var(--sky) 0%,transparent 62%),linear-gradient(180deg,#06202a,var(--night));background-color:var(--night)}
+[data-theme="aurora"] .door.red .leaf{--c1:#8f7bea;--c2:#5a43b8;--c3:#2e2070}
+[data-theme="aurora"] .door.green .leaf{--c1:#2fc7a0;--c2:#0f8068;--c3:#06483c}
+[data-theme="aurora"] .door.red .d-wreath{--w1:#ffffff;--w2:#b9d4e6;--w3:#e8f6ff;--b:#8ff5d0}
+[data-theme="aurora"] .door.green .d-wreath{--w1:#e3fff0;--w2:#3fa77f;--w3:#8ff5d0;--b:#ffdb8a}
+[data-theme="aurora"] .lights{border-top-color:#2f6f6a}
+[data-theme="aurora"] .lights i{--c:#8ff5d0}
+[data-theme="aurora"] .lights i:nth-child(4n+2){--c:#c3b0ff}
+[data-theme="aurora"] .lights i:nth-child(4n+3){--c:#ffffff}
+[data-theme="aurora"] .lights i:nth-child(4n){--c:#ffdb8a}
+
 /* --- A celebration: coral and teal on violet, bunting on every door --- */
 [data-theme="party"]{--night:#120d2c;--sky:#3d2c96;--pine:#11868a;--berry:#d0235a;--gold:#ffd76a;--brass:#c79a3e;--snow:#faf6ff;--ice:#7fdcff;--mute:#b9b3da;--line:rgba(255,215,106,.32);--panel:rgba(24,17,60,.9);--win1:#2c2070;--win2:#171040}
 [data-theme="party"] body{background:radial-gradient(60% 45% at 82% -8%,rgba(57,207,214,.24),transparent 70%),radial-gradient(70% 50% at 10% 0%,rgba(255,127,156,.26),transparent 72%),radial-gradient(100% 70% at 50% -10%,var(--sky) 0%,transparent 62%),linear-gradient(180deg,#1c1446,var(--night));background-color:var(--night)}
@@ -63,11 +104,12 @@
 [data-theme="newyear"] .door::before,[data-theme="newyear"] .door:not(.done)::after,[data-theme="newyear"] body::after,
 [data-theme="nowruz"] .door::before,
 [data-theme="yalda"] .door::before,[data-theme="yalda"] .door:not(.done)::after,[data-theme="yalda"] body::after,
-[data-theme="party"] .door:not(.done)::after,[data-theme="party"] body::after{display:none}
+[data-theme="party"] .door:not(.done)::after,[data-theme="party"] body::after,
+[data-theme="canadaday"] .door::before,[data-theme="canadaday"] .door:not(.done)::after,
+[data-theme="thanksgiving"] .door::before,[data-theme="thanksgiving"] .door:not(.done)::after{display:none}
 
-/* The theme picker sits in the title area of the first screen, beside the scenery, so it costs the settings no height.
+/* The theme picker sits in the title area of the first screen (its place is set in setup.css).
    For a celebration the subtitle itself is the box to type in. */
-.hero-pick{position:absolute;inset-inline-end:9.4rem;bottom:-.45rem;display:flex;gap:.4rem}
 .theme-b{display:flex;align-items:center;gap:.4rem;padding:.3rem .8rem;border-radius:999px;border:.1rem solid var(--line);background:rgba(255,255,255,.05);color:var(--snow);font:inherit;font-size:.98rem;white-space:nowrap;cursor:pointer}
 .theme-b span{font-size:1.2rem;line-height:1}
 .theme-b.on{background:var(--gold);color:#1b1408;border-color:var(--gold);font-weight:700}
@@ -76,7 +118,6 @@
 #occasion{font-family:var(--display);font-size:clamp(1.4rem,2.4vw,2.3rem);color:var(--snow);background:transparent;border:0;border-bottom:.14rem dashed var(--line);border-radius:0;padding:0 .3rem;width:clamp(12rem,22vw,21rem)}
 #occasion::placeholder{color:var(--mute);font-family:var(--body);font-size:.6em}
 #occasion:focus{outline:none;border-bottom-color:var(--gold)}
-@media (max-width:1279px),(max-aspect-ratio:13/10){.hero-pick{position:static;margin-top:.5rem;flex-wrap:wrap}}
 
 /* Everyone's phone: the list of seats on the TV, and the list of names on a phone */
 .seats{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
@@ -88,9 +129,4 @@
 .page.seat .cv,.page.dealer .cv{width:100%}
 #seat-turn.mine{box-shadow:0 0 0 .22rem var(--gold)}
 
-/* The first screen holds ten settings since 1.7: its rows sit a little closer, so the whole list still fits a TV without scrolling */
-.page.setup .field{padding:.3rem 0}
-.page.setup .panel{gap:.3rem;padding:.85rem 1.2rem}
-.page.setup .btn.sm{min-height:2.05rem;padding:.2rem .9rem}
-.page.setup .hero{margin-bottom:.8rem}
 .dare{font-size:1.6rem;line-height:1.7;text-align:center;max-width:30rem;margin-inline:auto}

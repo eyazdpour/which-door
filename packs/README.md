@@ -2,19 +2,46 @@
 
 Every word the games draw from lives in this folder, one pack per file. You can change a night's content, or write a whole new one, without touching the code.
 
-- [`fa-family.json`](fa-family.json) is the reference pack: the content the game was first played with. It holds every list.
-- [`fa-bahar.json`](fa-bahar.json) is a second pack for Nowruz and spring. It **builds on** the reference pack and replaces five of its lists.
+| Pack | Language | What it is |
+|---|---|---|
+| [`fa-family.json`](fa-family.json) | Persian | The reference pack: the content the game was first played with. It holds every list. |
+| [`fa-bahar.json`](fa-bahar.json) | Persian | For Nowruz and spring. It **builds on** the reference pack and replaces five of its lists. |
+| [`en-family.json`](en-family.json) | English | Plain international English: words a table anywhere can play with. It holds every list. |
+| [`en-canada.json`](en-canada.json) | English | For a table in Canada. It builds on the English pack and replaces most of its lists. |
 
-The first screen offers every pack in this folder under «محتوا». A show keeps the pack it was started with.
+A pack is written in one language, and the first screen offers the packs written in the language on screen, under «محتوا» ("Content" in English). A show keeps the pack it was started with.
+
+If you plan to play, note that the packs hold the answers.
 
 ## Make your own
 
-1. Copy `fa-bahar.json` to a new file, for example `fa-mehmooni.json`.
+1. Copy a small pack to a new file: `fa-bahar.json` for a Persian pack (for example `fa-mehmooni.json`), `en-canada.json` for an English one.
 2. Inside, set `"id"` to the same name as the file (without `.json`), and `"name"` to what the first screen should show.
-3. Keep `"base": "fa-family"` and put in `"lists"` only the lists you want to replace. A pack without a base stands alone and has to hold every list.
+3. Keep `"base"` and put in `"lists"` only the lists you want to replace. A pack without a base stands alone and has to hold every list. A pack and its base have to be in the same language.
 4. Run `node packs/check.mjs`. It tells you, in plain words, what is missing or malformed. When it says the packs are complete, run `node build.mjs`.
 
 The build runs the same check and refuses to write a page from a pack that fails it.
+
+## The top of a pack
+
+```json
+{
+  "id": "en-canada",
+  "name": "Canadian",
+  "about": "For a table in Canada, on top of the Family pack.",
+  "lang": "en",
+  "home": "CA",
+  "base": "en-family",
+  "lists": { … }
+}
+```
+
+- `id`: the file's name without `.json`.
+- `name`: what the first screen shows. A word or two.
+- `about`: one line for people reading the folder.
+- `lang`: the language the pack is written in. Persian when left out.
+- `home`: optional, the country the pack is written for. A laptop whose clock is set to that country starts from this pack; everywhere else the screen starts from the language's first pack that names no country. The game knows a country by its time zones and looks nothing up. `CA` is the only one so far; the checker says how to add another.
+- `base`: optional, the pack this one builds on.
 
 ## The lists
 
@@ -58,4 +85,6 @@ No entry may appear twice in a list.
 - Tease choices and luck, never a person. Nothing about looks, age, weight, accent, money, health, religion or politics.
 - No song lyrics, poems or other copyrighted text. Titles, traditional proverbs and tongue twisters are fine, and so is anything you wrote yourself.
 
-A pack carries words, not rules or interface text. A pack in another language still plays under a Persian interface for now; see the roadmap.
+A pack carries words, not rules or interface text. The interface has its own files, in [`lang/`](../lang/); a new language needs both.
+
+A pack for one country teases the weather and the habits, never a group of people. It leaves out politicians, uses a plain word where a brand would be the lazy choice, and does not use anyone's culture as a prop.

@@ -30,7 +30,7 @@ let dealer = null;         // { token } of the one paired phone
 let deal = null;           // the round in play; see the route POST /api/deal
 
 // Everyone's phone: one seat for each player's name. All of it lives in memory only and is gone when this program stops.
-let table = { names: [], info: {}, theme: '' };   // seating order, each player's public line and the night's theme, as the laptop last sent them
+let table = { names: [], info: {}, theme: '', lang: '' };   // seating order, each player's public line, the night's theme and the screen's language, as the laptop last sent them
 const seats = new Map();               // name -> token of the one device sitting there
 const seatOf = token => { if (token) for (const [n, t] of seats) if (t === token) return n; return null; };
 // A client waits for the next change instead of asking again and again.
@@ -233,7 +233,7 @@ const server = http.createServer(async (req, res) => {
       const b = req.method === 'POST' ? await readJson(req) : {};
       if (route === 'POST /api/table') {
         // who is playing tonight, in seating order, with each player's public line; a seat whose name has gone is freed
-        table = { names: Array.isArray(b.names) ? [...new Set(b.names.slice(0, 20).map(x => String(x).slice(0, 30)).filter(Boolean))] : [], info: {}, theme: String(b.theme || '').slice(0, 20) };
+        table = { names: Array.isArray(b.names) ? [...new Set(b.names.slice(0, 20).map(x => String(x).slice(0, 30)).filter(Boolean))] : [], info: {}, theme: String(b.theme || '').slice(0, 20), lang: /^[a-z]{2}(-[A-Za-z]{2,8})?$/.test(b.lang || '') ? b.lang : '' };
         for (const n of table.names) if (b.info && b.info[n]) table.info[n] = String(b.info[n]).slice(0, 80);
         for (const n of [...seats.keys()]) if (!table.names.includes(n)) seats.delete(n);
         bump();
@@ -281,7 +281,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // a guest's own phone: take a seat by name, then follow the round from that seat
-    if (route === 'GET /api/join') return send(res, 200, { names: table.names.map(n => ({ name: n, taken: seats.has(n) })), theme: table.theme });
+    if (route === 'GET /api/join') return send(res, 200, { names: table.names.map(n => ({ name: n, taken: seats.has(n) })), theme: table.theme, lang: table.lang });
     if (route === 'POST /api/join') {
       const name = String((await readJson(req)).name || '');
       if (!table.names.includes(name)) return send(res, 404, { error: 404 });
@@ -298,7 +298,7 @@ const server = http.createServer(async (req, res) => {
       if (since != null) await changed(since, 20000);
       const name = seatOf(token);        // the seat may have been freed while this call waited
       if (!name) return send(res, 401, { error: 401 });
-      return send(res, 200, { rev, name, info: table.info[name] || '', theme: table.theme, deal: seatDeal(name, num(url, 'have')) });
+      return send(res, 200, { rev, name, info: table.info[name] || '', theme: table.theme, lang: table.lang, deal: seatDeal(name, num(url, 'have')) });
     }
     if (route === 'POST /api/seen') {
       const b = await readJson(req), name = seatOf(b.token);
@@ -339,7 +339,7 @@ const server = http.createServer(async (req, res) => {
       if (!dealer || url.searchParams.get('token') !== dealer.token) return send(res, 401, { error: 401 });
       const since = num(url, 'rev');
       if (since != null) await changed(since, 20000);
-      return send(res, 200, { deal: publicDeal(num(url, 'have')), rev });
+      return send(res, 200, { deal: publicDeal(num(url, 'have')), rev, lang: table.lang });
     }
     if (route === 'POST /api/progress') {
       const b = await readJson(req);

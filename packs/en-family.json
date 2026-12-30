@@ -1,0 +1,1366 @@
+{
+ "id": "en-family",
+ "name": "Family",
+ "about": "The plain English pack: words a table anywhere can play with.",
+ "lang": "en",
+ "lists": {
+  "whoFamous": [
+   "Albert Einstein",
+   "William Shakespeare",
+   "Cleopatra",
+   "Leonardo da Vinci",
+   "Mozart",
+   "Beethoven",
+   "Charlie Chaplin",
+   "Marilyn Monroe",
+   "Elvis Presley",
+   "Louis Armstrong",
+   "Madonna",
+   "Taylor Swift",
+   "Beyoncé",
+   "Adele",
+   "Ed Sheeran",
+   "Lionel Messi",
+   "Cristiano Ronaldo",
+   "Serena Williams",
+   "Usain Bolt",
+   "Michael Jordan",
+   "Muhammad Ali",
+   "Oprah Winfrey",
+   "Marie Curie",
+   "Isaac Newton",
+   "Neil Armstrong",
+   "Queen Elizabeth II",
+   "Napoleon",
+   "Julius Caesar",
+   "Vincent van Gogh",
+   "Pablo Picasso",
+   "Frida Kahlo",
+   "Walt Disney",
+   "Jackie Chan",
+   "Bruce Lee",
+   "Tom Hanks",
+   "Meryl Streep",
+   "Shakira",
+   "Bob Marley",
+   "Freddie Mercury",
+   "David Attenborough",
+   "Jane Goodall",
+   "Pelé",
+   "Roger Federer",
+   "Simone Biles",
+   "Agatha Christie",
+   "Stephen Hawking",
+   "Charles Darwin",
+   "Amelia Earhart",
+   "Florence Nightingale",
+   "Galileo"
+  ],
+  "whoChars": [
+   "Santa Claus",
+   "Sherlock Holmes",
+   "Harry Potter",
+   "Cinderella",
+   "Snow White",
+   "Pinocchio",
+   "Batman",
+   "Spider-Man",
+   "Superman",
+   "Wonder Woman",
+   "Tarzan",
+   "Zorro",
+   "Robin Hood",
+   "Peter Pan",
+   "Winnie-the-Pooh",
+   "Paddington Bear",
+   "Dracula",
+   "Frankenstein's monster",
+   "Mary Poppins",
+   "James Bond",
+   "Indiana Jones",
+   "Darth Vader",
+   "Yoda",
+   "Shrek",
+   "Elsa",
+   "Mario",
+   "Pikachu",
+   "SpongeBob SquarePants",
+   "Homer Simpson",
+   "Mickey Mouse",
+   "Bugs Bunny",
+   "Scooby-Doo",
+   "Alice in Wonderland",
+   "Dorothy from Oz",
+   "Captain Hook",
+   "Aladdin",
+   "Ali Baba",
+   "Sinbad the Sailor",
+   "the Grinch",
+   "Rudolph the Red-Nosed Reindeer",
+   "Frosty the Snowman",
+   "the Tooth Fairy",
+   "King Kong",
+   "Gandalf",
+   "Rapunzel",
+   "Little Red Riding Hood",
+   "the Big Bad Wolf",
+   "Goldilocks",
+   "Puss in Boots",
+   "Popeye",
+   "Snoopy",
+   "Garfield",
+   "Mr. Bean",
+   "Simba"
+  ],
+  "whoThings": [
+   "the Eiffel Tower",
+   "the pyramids",
+   "the Statue of Liberty",
+   "the Great Wall of China",
+   "the Taj Mahal",
+   "the Moon",
+   "a rainbow",
+   "a volcano",
+   "a snowman",
+   "a Christmas tree",
+   "a pizza",
+   "a hamburger",
+   "spaghetti",
+   "sushi",
+   "a taco",
+   "popcorn",
+   "a bar of chocolate",
+   "an ice cream cone",
+   "a birthday cake",
+   "a teapot",
+   "a toaster",
+   "a fridge",
+   "a vacuum cleaner",
+   "a washing machine",
+   "a bicycle",
+   "a skateboard",
+   "a hot-air balloon",
+   "a submarine",
+   "a rocket",
+   "an umbrella",
+   "a pair of glasses",
+   "a guitar",
+   "a piano",
+   "a kite",
+   "a lighthouse",
+   "a tent",
+   "a campfire",
+   "a pillow",
+   "a mirror",
+   "an alarm clock",
+   "a watermelon",
+   "a pineapple",
+   "a sandcastle",
+   "a treasure chest"
+  ],
+  "spyPlaces": [
+   "an airport",
+   "a hospital",
+   "a wedding",
+   "a street market",
+   "a cinema",
+   "a school",
+   "a restaurant",
+   "a beach",
+   "an airplane",
+   "a train",
+   "a hair salon",
+   "a bakery",
+   "a football stadium",
+   "a zoo",
+   "a university",
+   "a supermarket",
+   "a dentist's office",
+   "a library",
+   "a gym",
+   "a museum",
+   "a farm",
+   "a hotel",
+   "a cruise ship",
+   "a fire station",
+   "a bank",
+   "a pharmacy",
+   "a coffee shop",
+   "a shopping mall",
+   "a car wash",
+   "a gas station",
+   "a subway station",
+   "a circus",
+   "a theatre",
+   "a swimming pool",
+   "a ski resort",
+   "a campsite",
+   "a castle",
+   "a pirate ship",
+   "a space station",
+   "an amusement park",
+   "a bowling alley",
+   "a post office",
+   "a bus",
+   "a concert",
+   "an art gallery",
+   "a playground"
+  ],
+  "drawWords": {
+   "Animals": [
+    "cat",
+    "elephant",
+    "giraffe",
+    "camel",
+    "fish",
+    "turtle",
+    "rooster",
+    "duck",
+    "snake",
+    "butterfly",
+    "rabbit",
+    "horse",
+    "cow",
+    "snail",
+    "spider",
+    "owl",
+    "penguin",
+    "deer",
+    "crocodile",
+    "octopus"
+   ],
+   "Food": [
+    "watermelon",
+    "pineapple",
+    "pizza",
+    "ice cream",
+    "birthday cake",
+    "hamburger",
+    "hot dog",
+    "corn on the cob",
+    "apple pie",
+    "popcorn",
+    "doughnut",
+    "lollipop",
+    "banana",
+    "fried egg",
+    "carrot",
+    "cheese"
+   ],
+   "Things": [
+    "umbrella",
+    "bicycle",
+    "guitar",
+    "glasses",
+    "key",
+    "clock",
+    "ladder",
+    "kite",
+    "rocket",
+    "scissors",
+    "toothbrush",
+    "teapot",
+    "candle",
+    "balloon",
+    "hammer",
+    "telephone",
+    "lamp",
+    "backpack"
+   ],
+   "Outdoors": [
+    "mountain",
+    "island",
+    "campfire",
+    "bridge",
+    "waterfall",
+    "rainbow",
+    "lake",
+    "forest",
+    "castle",
+    "windmill",
+    "lighthouse",
+    "tent",
+    "volcano",
+    "beach",
+    "snowman",
+    "tree house"
+   ]
+  },
+  "charades": [
+   "brushing your teeth",
+   "driving in traffic",
+   "cooking",
+   "playing football",
+   "swimming",
+   "taking a selfie",
+   "skiing",
+   "fishing",
+   "lifting weights",
+   "sewing",
+   "putting on make-up",
+   "ironing",
+   "eating pizza",
+   "sneezing",
+   "yawning",
+   "talking on the phone",
+   "flying a kite",
+   "riding a bike",
+   "riding a horse",
+   "walking a dog",
+   "mowing the lawn",
+   "washing the dishes",
+   "hanging up laundry",
+   "painting a wall",
+   "changing a light bulb",
+   "playing the guitar",
+   "playing the drums",
+   "conducting an orchestra",
+   "taking a shower",
+   "tying your shoelaces",
+   "opening an umbrella in the wind",
+   "blowing out candles",
+   "wrapping a gift",
+   "climbing a ladder",
+   "rowing a boat",
+   "juggling",
+   "walking a tightrope",
+   "playing tennis",
+   "bowling",
+   "doing yoga",
+   "rocking a baby to sleep",
+   "reading a map",
+   "eating spaghetti",
+   "chopping an onion",
+   "catching a fly",
+   "building a snowman",
+   "assembling furniture",
+   "looking for your glasses"
+  ],
+  "five": [
+   "three red fruits",
+   "three things you keep in a fridge",
+   "three countries in Europe",
+   "three animals with stripes or spots",
+   "three things you wear on your feet",
+   "three pizza toppings",
+   "three sports played with a ball",
+   "three things at a birthday party",
+   "three musical instruments",
+   "three things that fly",
+   "three colours in a rainbow",
+   "three things in a bathroom",
+   "three kinds of weather",
+   "three things you take to the beach",
+   "three jobs with a uniform",
+   "three board games",
+   "three ice cream flavours",
+   "three kinds of tree",
+   "three things that are round",
+   "three chores nobody likes",
+   "three songs everyone knows",
+   "three things that are yellow",
+   "three things that come in pairs",
+   "three excuses for being late",
+   "three things in a pencil case",
+   "three things you see in the sky",
+   "three things grandparents always say",
+   "three things people lose at an airport"
+  ],
+  "dares": [
+   "Like a news anchor, report on tonight's party.",
+   "Do an impression of someone in this room until the others guess who it is.",
+   "Sing a well-known song as if it were opera.",
+   "Dance for twenty seconds with no music.",
+   "Give the weather forecast for this living room.",
+   "Sell us the nearest object as if this were a TV commercial.",
+   "Like a sports commentator, describe the person next to you taking a sip of their drink.",
+   "Tell a funny story from when you were little.",
+   "Give a thank-you speech for the award you have just won.",
+   "With your eyes closed, say what everyone in this room is wearing.",
+   "Describe what you had for breakfast as a dramatic movie trailer.",
+   "Count to ten in as many different voices as you can."
+  ],
+  "likely": [
+   "…fall asleep in the middle of a movie?",
+   "…lose their keys or their phone?",
+   "…be the last to leave a party?",
+   "…chat with a stranger in a line for half an hour?",
+   "…raid the fridge at midnight?",
+   "…open their gift right now if nobody was looking?",
+   "…get lost with the map open?",
+   "…cry at a commercial?",
+   "…start singing in the car?",
+   "…forget where they parked?",
+   "…laugh at their own joke before finishing it?",
+   "…become famous by accident?",
+   "…survive a week without their phone?",
+   "…turn up to the wrong party?"
+  ],
+  "duels": [
+   {
+    "t": "Rock, Paper, Scissors",
+    "d": "Best three out of five."
+   },
+   {
+    "t": "Don't Laugh!",
+    "d": "Eye to eye. The first to laugh loses. Everyone else may pull faces."
+   },
+   {
+    "t": "Rhyme Time",
+    "d": "Take turns saying a word that rhymes with the last one. Ten seconds of silence loses."
+   },
+   {
+    "t": "Thumb War",
+    "d": "One, two, three, four… best two out of three."
+   },
+   {
+    "t": "Staring Contest",
+    "d": "The first to blink loses."
+   },
+   {
+    "t": "Name Five",
+    "d": "The room picks a category. Take turns naming one thing in it; the first to stall for five seconds loses."
+   },
+   {
+    "t": "Flamingo",
+    "d": "Stand on one leg with your arms crossed. The first foot down loses."
+   }
+  ],
+  "proverbs": [
+   {
+    "e": "🐦 ✋ 2️⃣ 🐦 🌳",
+    "a": "A bird in the hand is worth two in the bush"
+   },
+   {
+    "e": "🍎 📅 🚫 👨‍⚕️",
+    "a": "An apple a day keeps the doctor away"
+   },
+   {
+    "e": "🌅 🐦 🐛",
+    "a": "The early bird catches the worm"
+   },
+   {
+    "e": "🚫 🥚 🥚 🥚 1️⃣ 🧺",
+    "a": "Don't put all your eggs in one basket"
+   },
+   {
+    "e": "⏰ ➡️ 💰",
+    "a": "Time is money"
+   },
+   {
+    "e": "🌧️ 🐱 🐶",
+    "a": "It's raining cats and dogs"
+   },
+   {
+    "e": "🚫 👀 📕",
+    "a": "Don't judge a book by its cover"
+   },
+   {
+    "e": "🚫 😭 🥛",
+    "a": "Don't cry over spilt milk"
+   },
+   {
+    "e": "🐘 🚪 🛋️",
+    "a": "The elephant in the room"
+   },
+   {
+    "e": "🍰 👌",
+    "a": "A piece of cake"
+   },
+   {
+    "e": "👨‍🍳 👨‍🍳 👨‍🍳 🍲 👎",
+    "a": "Too many cooks spoil the broth"
+   },
+   {
+    "e": "🐺 👕 🐑",
+    "a": "A wolf in sheep's clothing"
+   },
+   {
+    "e": "1️⃣ 🔵 🌙",
+    "a": "Once in a blue moon"
+   },
+   {
+    "e": "🏠 ❤️",
+    "a": "Home is where the heart is"
+   },
+   {
+    "e": "🐱 👜 🏃",
+    "a": "Let the cat out of the bag"
+   },
+   {
+    "e": "🙈 ➡️ 🧠 🚫",
+    "a": "Out of sight, out of mind"
+   },
+   {
+    "e": "🍳 🚫 🥚 💥",
+    "a": "You can't make an omelette without breaking eggs"
+   },
+   {
+    "e": "✋ ✋ ✋ ➡️ 💡 🔨",
+    "a": "Many hands make light work"
+   },
+   {
+    "e": "🐢 🏁 🐇",
+    "a": "Slow and steady wins the race"
+   },
+   {
+    "e": "💰 🚫 🌳",
+    "a": "Money doesn't grow on trees"
+   },
+   {
+    "e": "🖊️ 💪 ⚔️",
+    "a": "The pen is mightier than the sword"
+   },
+   {
+    "e": "🐕 😴 🤫",
+    "a": "Let sleeping dogs lie"
+   },
+   {
+    "e": "🍳 ➡️ 🔥",
+    "a": "Out of the frying pan, into the fire"
+   },
+   {
+    "e": "🐴 💧 🚫 🥤",
+    "a": "You can lead a horse to water, but you can't make it drink"
+   }
+  ],
+  "estimate": [
+   "How many light bulbs are on in this room right now?",
+   "How many pairs of shoes are at the front door?",
+   "How many glasses and mugs are on the table?",
+   "How many rings are we all wearing, added together?",
+   "How many steps is it from here to the front door? In the steps of whoever's turn it is.",
+   "How many of their own hand spans tall is the player whose turn it is?",
+   "How many brothers and sisters do we all have, added together?",
+   "How many spoons are in the kitchen drawer?",
+   "How many cushions are in this room?",
+   "How many keys are on the host's key ring?"
+  ],
+  "shelf": [
+   "🎁",
+   "🎈",
+   "⛄",
+   "🔔",
+   "🕯️",
+   "⭐",
+   "🧦",
+   "🍪",
+   "☕",
+   "🧣",
+   "🎂",
+   "❄️",
+   "🥁",
+   "🍊",
+   "🕰️",
+   "🎩",
+   "🧸",
+   "🔑",
+   "📚",
+   "🌵"
+  ],
+  "pictures": [
+   "🐘",
+   "🚲",
+   "🍉",
+   "☂️",
+   "🎸",
+   "🦒",
+   "🚂",
+   "🐢",
+   "🍕",
+   "🏠",
+   "🚀",
+   "🐓",
+   "⛄",
+   "🎄",
+   "🐫",
+   "🦋",
+   "🍍",
+   "🚁",
+   "🐧",
+   "🦌",
+   "👓",
+   "⛵",
+   "🎈",
+   "🍌"
+  ],
+  "clueWords": [
+   "teapot",
+   "watermelon",
+   "airport",
+   "dentist",
+   "traffic",
+   "wedding",
+   "fridge",
+   "umbrella",
+   "balloon",
+   "carpet",
+   "taxi",
+   "library",
+   "snowman",
+   "toothpaste",
+   "elevator",
+   "barbecue",
+   "bicycle",
+   "fishing",
+   "pizza",
+   "pillow",
+   "alarm clock",
+   "mirror",
+   "passport",
+   "campfire",
+   "lighthouse",
+   "pancake",
+   "suitcase",
+   "homework",
+   "sunglasses",
+   "birthday"
+  ],
+  "orders": [
+   "birth month, from January to December",
+   "first letter of your first name, in alphabetical order",
+   "shoe size, from smallest to largest",
+   "the time you woke up this morning, from earliest to latest",
+   "number of brothers and sisters, from fewest to most",
+   "how far away you were born, from nearest to farthest"
+  ],
+  "twisters": [
+   "She sells seashells by the seashore",
+   "Red lorry, yellow lorry",
+   "Unique New York",
+   "Toy boat",
+   "Fresh fried fish",
+   "Six sticky skeletons",
+   "Truly rural",
+   "Irish wristwatch",
+   "A proper copper coffee pot",
+   "Greek grapes",
+   "Three free throws",
+   "Eleven benevolent elephants",
+   "Selfish shellfish",
+   "Good blood, bad blood",
+   "Peter Piper picked a peck of pickled peppers",
+   "A big black bug bit a big black bear",
+   "Which witch switched the Swiss wristwatches?",
+   "Flash message"
+  ],
+  "lips": [
+   "Would you like some tea?",
+   "Where is the remote?",
+   "I'm hungry",
+   "Have you seen my charger?",
+   "It's raining",
+   "Where's my gift?",
+   "I'm late!",
+   "The last slice is mine",
+   "Close the door, it's cold",
+   "A glass of water, please",
+   "I'm sleepy",
+   "When do we eat?",
+   "Happy birthday!",
+   "Who took my seat?",
+   "Nice sweater",
+   "I love this song",
+   "Turn the music down",
+   "Whose turn is it?",
+   "I can't find my keys",
+   "Pass the salt",
+   "Is there any cake left?",
+   "My phone is dead",
+   "Let's take a photo",
+   "What time is it?",
+   "That's my favourite",
+   "One more round",
+   "It wasn't me",
+   "I forgot my wallet",
+   "Look behind you",
+   "See you tomorrow"
+  ],
+  "taboo": [
+   {
+    "w": "teapot",
+    "x": [
+     "tea",
+     "water",
+     "boil"
+    ]
+   },
+   {
+    "w": "watermelon",
+    "x": [
+     "summer",
+     "red",
+     "fruit"
+    ]
+   },
+   {
+    "w": "Santa Claus",
+    "x": [
+     "Christmas",
+     "gifts",
+     "beard"
+    ]
+   },
+   {
+    "w": "pizza",
+    "x": [
+     "cheese",
+     "slice",
+     "Italy"
+    ]
+   },
+   {
+    "w": "wedding",
+    "x": [
+     "bride",
+     "ring",
+     "dress"
+    ]
+   },
+   {
+    "w": "snowman",
+    "x": [
+     "carrot",
+     "winter",
+     "cold"
+    ]
+   },
+   {
+    "w": "dentist",
+    "x": [
+     "teeth",
+     "drill",
+     "chair"
+    ]
+   },
+   {
+    "w": "airport",
+    "x": [
+     "plane",
+     "luggage",
+     "flight"
+    ]
+   },
+   {
+    "w": "birthday",
+    "x": [
+     "cake",
+     "candles",
+     "age"
+    ]
+   },
+   {
+    "w": "umbrella",
+    "x": [
+     "rain",
+     "wet",
+     "open"
+    ]
+   },
+   {
+    "w": "elevator",
+    "x": [
+     "floor",
+     "button",
+     "up"
+    ]
+   },
+   {
+    "w": "pillow",
+    "x": [
+     "sleep",
+     "bed",
+     "head"
+    ]
+   },
+   {
+    "w": "mosquito",
+    "x": [
+     "bite",
+     "itch",
+     "summer"
+    ]
+   },
+   {
+    "w": "library",
+    "x": [
+     "books",
+     "quiet",
+     "borrow"
+    ]
+   },
+   {
+    "w": "taxi",
+    "x": [
+     "driver",
+     "yellow",
+     "ride"
+    ]
+   },
+   {
+    "w": "mirror",
+    "x": [
+     "reflection",
+     "glass",
+     "look"
+    ]
+   },
+   {
+    "w": "alarm clock",
+    "x": [
+     "morning",
+     "wake",
+     "ring"
+    ]
+   },
+   {
+    "w": "toothbrush",
+    "x": [
+     "teeth",
+     "paste",
+     "bathroom"
+    ]
+   },
+   {
+    "w": "fridge",
+    "x": [
+     "cold",
+     "food",
+     "kitchen"
+    ]
+   },
+   {
+    "w": "football",
+    "x": [
+     "goal",
+     "kick",
+     "team"
+    ]
+   },
+   {
+    "w": "rainbow",
+    "x": [
+     "colours",
+     "rain",
+     "sky"
+    ]
+   },
+   {
+    "w": "sunglasses",
+    "x": [
+     "sun",
+     "eyes",
+     "dark"
+    ]
+   },
+   {
+    "w": "passport",
+    "x": [
+     "travel",
+     "country",
+     "photo"
+    ]
+   },
+   {
+    "w": "campfire",
+    "x": [
+     "wood",
+     "tent",
+     "marshmallow"
+    ]
+   },
+   {
+    "w": "homework",
+    "x": [
+     "school",
+     "teacher",
+     "study"
+    ]
+   },
+   {
+    "w": "traffic jam",
+    "x": [
+     "cars",
+     "slow",
+     "road"
+    ]
+   },
+   {
+    "w": "ice cream",
+    "x": [
+     "cold",
+     "cone",
+     "flavour"
+    ]
+   },
+   {
+    "w": "selfie",
+    "x": [
+     "photo",
+     "phone",
+     "face"
+    ]
+   },
+   {
+    "w": "grandmother",
+    "x": [
+     "old",
+     "mother",
+     "family"
+    ]
+   },
+   {
+    "w": "password",
+    "x": [
+     "secret",
+     "log in",
+     "forget"
+    ]
+   }
+  ],
+  "meld": [
+   "a fruit",
+   "a colour",
+   "a capital city",
+   "a kind of pasta",
+   "an animal",
+   "a country",
+   "a sport",
+   "something in a kitchen",
+   "a dessert",
+   "a season",
+   "a drink",
+   "a flower",
+   "a number from one to ten",
+   "something in everyone's bag",
+   "a vegetable",
+   "a superhero",
+   "a pizza topping",
+   "a day of the week",
+   "something you wear in winter",
+   "a breakfast food"
+  ],
+  "truthTopics": [
+   "travel",
+   "childhood",
+   "school",
+   "food",
+   "fears",
+   "a hidden talent",
+   "first job",
+   "kitchen disasters",
+   "sports",
+   "animals"
+  ],
+  "letters": [
+   "B",
+   "C",
+   "D",
+   "F",
+   "G",
+   "H",
+   "L",
+   "M",
+   "P",
+   "R",
+   "S",
+   "T",
+   "W",
+   "A",
+   "N",
+   "K"
+  ],
+  "familCats": [
+   "name",
+   "city or country",
+   "fruit or vegetable",
+   "food",
+   "animal",
+   "object",
+   "colour",
+   "job",
+   "something in a house",
+   "something you wear"
+  ],
+  "hoops": [
+   "multiples of 3",
+   "multiples of 4",
+   "multiples of 5 and any number with a 5 in it",
+   "multiples of 3 and any number with a 3 in it"
+  ],
+  "yesno": [
+   "Are you hungry?",
+   "Is it night right now?",
+   "Do you like spicy food?",
+   "Are you sure?",
+   "Really?",
+   "Is it cold outside?",
+   "Do you want a gift?",
+   "Do you think you'll win?",
+   "Would you like some tea?",
+   "Do you like pizza?",
+   "Did you sleep well last night?",
+   "Do you like rain?",
+   "Did you just say “no”?",
+   "Is your name really that?",
+   "Is this your first game tonight?",
+   "Can you whistle?",
+   "Is two plus two four?",
+   "Are you sitting down?"
+  ],
+  "flies": [
+   {
+    "w": "sparrow",
+    "f": true
+   },
+   {
+    "w": "airplane",
+    "f": true
+   },
+   {
+    "w": "mosquito",
+    "f": true
+   },
+   {
+    "w": "kite",
+    "f": true
+   },
+   {
+    "w": "bee",
+    "f": true
+   },
+   {
+    "w": "helicopter",
+    "f": true
+   },
+   {
+    "w": "butterfly",
+    "f": true
+   },
+   {
+    "w": "eagle",
+    "f": true
+   },
+   {
+    "w": "owl",
+    "f": true
+   },
+   {
+    "w": "bat",
+    "f": true
+   },
+   {
+    "w": "dragonfly",
+    "f": true
+   },
+   {
+    "w": "hot-air balloon",
+    "f": true
+   },
+   {
+    "w": "drone",
+    "f": true
+   },
+   {
+    "w": "seagull",
+    "f": true
+   },
+   {
+    "w": "ladybug",
+    "f": true
+   },
+   {
+    "w": "rocket",
+    "f": true
+   },
+   {
+    "w": "hummingbird",
+    "f": true
+   },
+   {
+    "w": "pigeon",
+    "f": true
+   },
+   {
+    "w": "parrot",
+    "f": true
+   },
+   {
+    "w": "duck",
+    "f": true
+   },
+   {
+    "w": "saucepan",
+    "f": false
+   },
+   {
+    "w": "table",
+    "f": false
+   },
+   {
+    "w": "sofa",
+    "f": false
+   },
+   {
+    "w": "elephant",
+    "f": false
+   },
+   {
+    "w": "penguin",
+    "f": false
+   },
+   {
+    "w": "ostrich",
+    "f": false
+   },
+   {
+    "w": "turtle",
+    "f": false
+   },
+   {
+    "w": "snowman",
+    "f": false
+   },
+   {
+    "w": "fridge",
+    "f": false
+   },
+   {
+    "w": "whale",
+    "f": false
+   },
+   {
+    "w": "bicycle",
+    "f": false
+   },
+   {
+    "w": "mountain",
+    "f": false
+   },
+   {
+    "w": "tractor",
+    "f": false
+   },
+   {
+    "w": "cow",
+    "f": false
+   },
+   {
+    "w": "goldfish",
+    "f": false
+   },
+   {
+    "w": "teapot",
+    "f": false
+   },
+   {
+    "w": "cactus",
+    "f": false
+   },
+   {
+    "w": "giraffe",
+    "f": false
+   },
+   {
+    "w": "shoe",
+    "f": false
+   },
+   {
+    "w": "snail",
+    "f": false
+   },
+   {
+    "w": "piano",
+    "f": false
+   },
+   {
+    "w": "crocodile",
+    "f": false
+   },
+   {
+    "w": "lamp post",
+    "f": false
+   },
+   {
+    "w": "pineapple",
+    "f": false
+   }
+  ],
+  "whispers": [
+   "My aunt went to the seaside last night with three orange cats.",
+   "The neighbour bought a purple knitted hat for his parrot.",
+   "Who ate yesterday's leftover spaghetti in the middle of the night?",
+   "Uncle Bob went to the wedding in his fuzzy slippers.",
+   "Seven fried potatoes were hiding under the couch.",
+   "The dentist's goldfish is learning to play the bagpipes.",
+   "Grandma beat everybody at arm wrestling after dinner.",
+   "Two penguins opened a coffee shop beside the frozen lake.",
+   "The bus driver fell asleep and dreamed of chocolate soup.",
+   "Nine sleepy geese missed the last ferry to the island.",
+   "The mayor wore odd socks to the pancake breakfast.",
+   "A raccoon in a raincoat stole the neighbour's barbecue tongs.",
+   "Three tired bears took the train to the seaside.",
+   "Dad rowed the boat backwards all the way across the lake.",
+   "The snowman asked politely for a warmer scarf.",
+   "Sixteen squirrels are planning a surprise party in the attic.",
+   "Somebody put pickles in the wedding cake.",
+   "My sister taught her hamster to sneeze on command.",
+   "The plumber sang opera in the bathtub until sunrise.",
+   "Four clumsy waiters juggled eleven slippery plums.",
+   "The librarian whispered the football scores to a sleeping dog.",
+   "A giraffe in the elevator pressed every single button.",
+   "Our teacher keeps a tiny dragon in her lunch box.",
+   "The baker's moustache fell into the birthday custard."
+  ],
+  "tunes": [
+   "Happy Birthday",
+   "Jingle Bells",
+   "Twinkle, Twinkle, Little Star",
+   "Old MacDonald Had a Farm",
+   "Row, Row, Row Your Boat",
+   "The Wheels on the Bus",
+   "We Wish You a Merry Christmas",
+   "Auld Lang Syne",
+   "Baby Shark",
+   "If You're Happy and You Know It",
+   "the Pink Panther theme",
+   "the Mission: Impossible theme",
+   "the Star Wars theme",
+   "the James Bond theme",
+   "the wedding march",
+   "Ode to Joy",
+   "The Final Countdown",
+   "We Will Rock You",
+   "Eye of the Tiger",
+   "Let It Go",
+   "My Heart Will Go On",
+   "Dancing Queen",
+   "Y.M.C.A.",
+   "Macarena",
+   "Hallelujah",
+   "Bohemian Rhapsody",
+   "Yellow Submarine",
+   "Let It Be",
+   "Imagine",
+   "Stand by Me",
+   "What a Wonderful World",
+   "Somewhere Over the Rainbow",
+   "Do-Re-Mi",
+   "London Bridge Is Falling Down",
+   "Mary Had a Little Lamb",
+   "Frère Jacques",
+   "Sweet Caroline",
+   "Don't Stop Believin'",
+   "Happy",
+   "Shake It Off"
+  ],
+  "proverbHalves": [
+   "A penny saved",
+   "Better late",
+   "When in Rome",
+   "The early bird",
+   "Actions speak",
+   "Two wrongs",
+   "A picture is worth",
+   "Don't count your chickens",
+   "Birds of a feather",
+   "Where there's smoke",
+   "You can't judge a book",
+   "Too many cooks",
+   "The grass is always greener",
+   "An apple a day",
+   "Don't bite the hand",
+   "Practice makes",
+   "Rome wasn't built",
+   "Better safe",
+   "Curiosity killed",
+   "Every cloud has",
+   "All that glitters",
+   "Out of sight",
+   "Easy come",
+   "A watched pot",
+   "Absence makes the heart",
+   "Beggars can't be",
+   "Don't put all your eggs",
+   "Honesty is",
+   "If it ain't broke",
+   "Laughter is",
+   "Look before",
+   "No pain",
+   "The pen is mightier",
+   "When the cat's away",
+   "You can lead a horse to water",
+   "A stitch in time",
+   "Many hands",
+   "Great minds",
+   "Good things come",
+   "Home is where",
+   "It takes two",
+   "Keep your friends close",
+   "Let sleeping dogs",
+   "Slow and steady",
+   "The squeaky wheel",
+   "There's no place",
+   "Time flies",
+   "What goes around"
+  ],
+  "songwords": [
+   "love",
+   "night",
+   "heart",
+   "rain",
+   "moon",
+   "home",
+   "dream",
+   "road",
+   "fire",
+   "sun",
+   "river",
+   "baby",
+   "dance",
+   "summer",
+   "snow",
+   "star",
+   "blue",
+   "time",
+   "sky",
+   "girl",
+   "boy",
+   "world",
+   "light",
+   "day",
+   "eyes",
+   "sweet",
+   "happy",
+   "tonight",
+   "forever",
+   "Christmas",
+   "morning",
+   "rock",
+   "believe",
+   "angel",
+   "beautiful",
+   "money",
+   "hello",
+   "goodbye",
+   "crazy",
+   "feel"
+  ],
+  "forfeits": [
+   "Until your next turn, talk like a pirate.",
+   "Stand still like a statue for ten seconds while the others try to make you laugh.",
+   "In a news anchor's voice, tell us what was for dinner tonight.",
+   "Waddle once round the room like a penguin.",
+   "For thirty seconds, praise the person on your right out loud.",
+   "Stand up and sit down ten times, counting out loud.",
+   "Sing a nursery rhyme like an opera singer.",
+   "For your next two turns, speak only with gestures.",
+   "Like an overexcited TV host, introduce the person across from you to the room.",
+   "Dance for twenty seconds with no music.",
+   "Tell a terrible joke and laugh at it louder than anyone.",
+   "Talk and walk like a robot for one minute.",
+   "Take one harmless order each from three people in the room and carry out all three in a row.",
+   "With your most serious face, sing the room a lullaby, all the way to the end."
+  ]
+ }
+}

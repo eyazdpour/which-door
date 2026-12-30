@@ -8,7 +8,7 @@ const HOST = (() => {
   let seq = 0, last = '', snap = { seq: 0, phase: 'starting', controls: [] }, linkedAt = 0, timer = 0, relaying = false;
   const waiters = [];
   const tidy = s => String(s == null ? '' : s).replace(/[\u2066-\u2069\u200e\u200f]/g, '').replace(/\s+/g, ' ').trim();
-  const latin = s => String(s).replace(/[۰-۹]/g, d => FA.indexOf(d)).replace(/٫/g, '.').replace(/\u2212/g, '-');
+  const latin = s => String(s).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0).replace(/٫/g, '.').replace(/\u2212/g, '-');
   const shown = el => !!el && el.getClientRects().length > 0;
   const top = () => modalRoot().lastElementChild;
   const textOf = (root, sel) => { const e = root.querySelector(sel); return e ? tidy(e.textContent) : ''; };
@@ -101,6 +101,8 @@ const HOST = (() => {
     ln('phase', d.phase + (stage ? ' · ' + stage : ''));
     if (d.note) ln('note', d.note);
     if (d.occasion) ln('occasion', d.occasion + ' · greeting: «' + THEME().greet + '»');
+    // the room's language, said where the occasion is said: speak it, whatever language these status lines are in
+    if (d.occasion) ln('language', LANGS[LANG].name + ' (' + LANG + '): the screen is in this language; speak it to the room');
     if (d.turn) ln('turn', d.turn.name + ' (' + d.turn.tribe + ')');
     if (d.round) ln('progress', 'round ' + d.round[0] + ' of ' + d.round[1] + ' · ' + d.choice[0] + ' of ' + d.choice[1] + ' choices made' + (d.pace ? ' · ' + latin(d.pace) : ''));
     if (d.flag) ln('flag', '«' + d.flag + '»');
