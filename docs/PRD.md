@@ -229,12 +229,15 @@ Requirements
 - **H1 Start here, with an AI host.** One page takes someone from the download to a host that talks: what to install, how to add the folder to Codex as a project, which permission prompts to expect and what each one allows, the one prompt to paste or say, and how to turn the voice on. Checked against Codex's current documentation, and honest about which steps were verified on a real machine.
 - **H2 The prompt is a file** in the kit, to copy. It works with any agent that can run a command in the folder; Codex is the worked example.
 - **H3 The playbook covers both languages**: the host speaks the language on screen, and has a name and sample lines in each.
+- **H4 The playbook is read whole.** Agents load `AGENTS.md` by themselves only up to a limit (Codex: 32 KiB for all instruction files together). The playbook holds what a host must know and stays well under it; the notes on every card are a second file the host reads on request.
+- **H5 The game says whether it is ready.** One command checks the launcher, the page, the language and the room, and one prints the tool server's set-up with the laptop's own paths.
 
 What good looks like
 
 - [U] The pack checker holds audience lists to the same rules. In children mode the running order never contains a game that steps aside, the stakes and the forfeit cannot be changed, and clocks are longer; in friends mode clocks are shorter.
 - [I] Whole shows in children mode and in friends mode, in both languages: no sauce step and none of the stepped-aside games in a children's night; the setting survives reload and undo; the host's status names the audience and the language.
-- [I] Every command the start-here guide and the prompt tell the host to run works against the real launcher.
+- [U] Every command a guide or the prompt names is run against the launcher. The playbook is under 24,000 bytes, names no game, and the notes have every game under both its titles. The set-up command prints a tool server that really starts.
+- [U] No list for any room in any pack contains a word that would mean it had crossed the limits in A4.
 - [R] A night with real children, a night with friends, and a first-timer following the start-here guide with Codex and a microphone.
 
 ### Getting it to people [#19, #20]
@@ -300,6 +303,12 @@ Change any of these and the work follows.
 16. **The Persian playbook is its own issue (#25).** Issue #17 is closed by the interface languages, which is what its "done when" asks for.
 17. **English says "Undo" where Persian says «برگرد».** Persian uses one word for undoing a step and for leaving a window; English does not, so the language tool learned to tell two uses of one sentence apart.
 18. **The first screen was rearranged for eight themes and a language switch**, and a row was left for the audience setting. The doors of the three largest walls show a game's name on up to three short lines, because English names are longer.
+19. **The room is called "Who's here", and its three settings are Kids, Family and Friends.** The two reference packs were renamed "Classic" and «اصلی» so that the word family means one thing on the screen.
+20. **Saying no to a dare costs a child one star, not three.** A penalty that teaches a six-year-old to do things they do not want to do is the wrong penalty.
+21. **A children's night has no second twist.** Nobody is taken out of the race before the final, so the final is filled from the whole table and the room, not a jury, sends the extra finalist.
+22. **Clocks that are the game itself do not follow the room**: ten seconds for three answers, and the minute everyone counts in their head.
+23. **The playbook is two files.** The first is short enough for any agent to load whole; the second is the reference. The alternative was to ask every host to raise a setting in their agent, which the people this is for would not do.
+24. **The tool server is the recommended way in for Codex**, because the app starts it itself, outside the sandbox that keeps commands off the network. Commands still work, and the guide says which permission they need.
 
 ## 9. Outside this work
 
@@ -316,5 +325,5 @@ Change any of these and the work follows.
 | 1.5 Themes, and more games | #11 #12 #21 | Shipped in 1.5.0: five themes and six new games (forty-seven in all). #21 stays open by design. How each theme looks on a real TV waits for a real night. |
 | 1.6 Everyone's phone | #13 #14 #15 | Shipped in 1.6.0. Tested with ten simulated phones on this machine's network address; real phones on real Wi-Fi, on iPhone and Android, wait for a real night. |
 | 2.0 Packs, languages and a Canadian edition | #16 #17 #18 #22 | Packs and forfeits shipped in 1.7.0. Languages (L1 to L8) and the Canadian edition (C1 to C5) shipped in 2.0.0: English is whole (1,371 sentences), with two English packs and three Canadian themes. The native read-through and the new themes on a real TV wait for real people. The Persian playbook moved to #25. |
-| 2.1 The room sets the tone | #23 #24 | Next. |
-| Getting it to people | #19 #20 | Both workflows are in the repository and are started by hand. Neither has run yet: publishing a release is the owner's call, and the hosted copy needs a public repository. |
+| 2.1 The room sets the tone | #23 #24 | Shipped in 2.1.0. Audience modes (A1 to A7) in both languages with lists for each room in every pack; the start-here guide, the prompt, the two host commands and the split playbook (H1 to H5). A night with real children, a night with friends, and the guide followed on a real machine with Codex and a microphone wait for real people; the guide says which of its steps are unverified. |
+| Getting it to people | #19 #20 | Both workflows are in the repository and are started by hand. The release workflow has been run as a draft, and a draft waits for the owner to publish it: publishing a release is the owner's call. The hosted copy needs a public repository; that workflow has not run yet. |

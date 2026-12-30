@@ -2,7 +2,7 @@
 
 This file is for agents working on the code of this repository.
 
-The game's voice host has its own playbook in `kit/AGENTS.md`. That file is a script for running a game night. It is not instructions for changing this repository, so do not adopt its persona or its rules while you work here.
+The game's voice host has its own playbook in `kit/AGENTS.md`, with its notes in `kit/HOST-NOTES.md`. Those files are a script for running a game night. They are not instructions for changing this repository, so do not adopt their persona or their rules while you work here. The other way round: if you were started inside `kit/` to host a game night, this file is not for you, and `kit/AGENTS.md` is.
 
 - **Build**: `node build.mjs` writes `kit/index.html`. Rebuild and commit it with every change to `src/`; the build check fails otherwise.
 - **Run**: `node kit/server.mjs`, then open `http://localhost:8000/`.

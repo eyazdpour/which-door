@@ -47,10 +47,12 @@ The game began as one language and one culture, wired into the code. It was writ
 - **Languages (shipped in 2.0.0).** The code stays written in Persian; the build gathers its 1,371 sentences, and a language is a file that words each one. English is the second language: left to right, with its own digits and plurals. A language reaches the page only when it is whole. The switch is on the first screen, the choice belongs to the device, phones follow the TV, and a show keeps the language it started in. `lang/README.md` says how to add a third. ([#17](https://github.com/eyazdpour/which-door/issues/17))
 - **English content and a Canadian edition (shipped in 2.0.0).** A complete pack in plain international English, a Canadian pack that builds on it, and three Canadian themes: Canada Day, Thanksgiving, and a winter night under the northern lights. Every theme is available in every language. A laptop in a Canadian time zone starts from the Canadian pack and is offered the Canadian holidays by the calendar; nothing is looked up. ([#22](https://github.com/eyazdpour/which-door/issues/22))
 
-## 2.1 The room sets the tone
+## 2.1 The room sets the tone (shipped in 2.1.0)
 
-- **Audience modes.** One setting on the first screen: children at the table, a family of all ages, or friends. It changes the forfeits, the clocks, which games come up, the content and the host's manner. Family is the default and is how the game has always behaved. ([#23](https://github.com/eyazdpour/which-door/issues/23))
-- **Start here, with an AI host.** One page that takes someone from the download to a host that talks: what to install, how to open the folder as a project, which permissions to expect, and the one prompt to paste or say. ([#24](https://github.com/eyazdpour/which-door/issues/24))
+- **Who's here.** One setting on the first screen: children at the table, a family of all ages, or friends. It changes the forfeits, the clocks, which games come up, the content and the host's manner. Family is where a night starts and is how the game has always behaved. The limits are the same in every room, and a test reads every list for them. ([#23](https://github.com/eyazdpour/which-door/issues/23))
+- **Start here, with an AI host.** `kit/START-HERE.md` takes someone from the download to a host that talks: what to install, how to open the folder as a project, which permissions to expect, and the words to say. The host's playbook was cut to a size an agent reads whole, with its notes on every card in a file beside it. ([#24](https://github.com/eyazdpour/which-door/issues/24))
+
+What a machine cannot check about these two is on the list for real rooms: a night with real children, a night with friends, and someone who has never seen the project following the start-here page with a microphone.
 
 ## Later
 

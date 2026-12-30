@@ -1,6 +1,6 @@
 {
   "name": "which-door",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A game-show night for your TV, in English or Persian: numbered doors, teams, gifts, hot sauce and an optional AI voice host. Runs locally from one HTML file.",
   "private": true,
   "license": "MIT",

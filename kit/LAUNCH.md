@@ -13,7 +13,10 @@ The labels on this page are the ones an English screen shows. The Persian guide 
 | `start.cmd` | Double-click to run the launcher on Windows. |
 | `start.sh` | Runs the launcher on macOS and Linux. |
 | `host.mjs` | The AI host's way into the game: status as text, actions as short commands. |
+| `START-HERE.md` | From this folder to an AI host that talks, step by step. Spoiler-free. In Persian: `START-HERE.fa.md`. |
+| `HOST-PROMPT.md` | The words that start the host. Spoiler-free. |
 | `AGENTS.md` | The host's playbook, for a person or an AI voice host. Contains spoilers. |
+| `HOST-NOTES.md` | The host's notes on every card. Contains spoilers. |
 | `LAUNCH.md` | This page. |
 | `LAUNCH.fa.md` | This page in Persian. |
 | `NOTICES.txt` | Licences of the fonts and the QR code library built into the game. |
@@ -80,15 +83,17 @@ A phone that locks or switches apps hides whatever was on its screen.
 
 ## Connect an AI host (optional)
 
-An AI voice host follows the game through `host.mjs`: it reads a few lines of text for every step and answers with short commands. It does not look at the page, so the room does not wait for it. It speaks the language of the screen.
+An AI voice host follows the game through `host.mjs`: it reads a few lines of text for every step and answers with short commands. It does not look at the page, so the room does not wait for it. It speaks the language of the screen, and takes its manner from **“Who's here”**.
+
+**[`START-HERE.md`](START-HERE.md) is the full walk-through**, with the permissions to expect and the words to start the host with. In short:
 
 1. Start the game as above and leave the page open on this laptop.
 2. Open **this folder** as the agent's project or working folder, so that it reads `AGENTS.md`.
 3. Give the agent one of these, whichever it can use:
-   - **A tool server.** Add one with the command `node` and the arguments `host.mjs mcp` (give the full path to `host.mjs` if the agent asks for one). The agent then has three tools: `game_status`, `game_do` and `game_wait`.
+   - **A tool server.** `node host.mjs setup` prints its command and arguments with this laptop's own paths. The agent then has three tools: `game_status`, `game_do` and `game_wait`.
    - **Commands.** If the agent can run commands in this folder, it needs nothing else: the playbook tells it to use `node host.mjs status`.
    - **A browser only.** The playbook tells it to call `whichDoor.status()` in the page.
-4. Check it before the guests arrive: in a terminal in this folder, `node host.mjs status` should print a few lines that start with `Which Door? status`.
+4. Check it before the guests arrive: in a terminal in this folder, `node host.mjs check` should end with a line that starts with `Ready.`
 
 The host interface answers this laptop only. A phone on the Wi-Fi cannot use it. While a host is connected, the host's cue lines are not drawn on the TV.
 
@@ -107,12 +112,13 @@ To start again from zero: **“Tools”**, then **“New game from the first scr
 
 - **The occasion**: eight chips under the title: **“Christmas”**, **“New Year”**, **“Nowruz”**, **“Yalda”**, **“Canada Day”**, **“Thanksgiving”**, **“Northern Lights”** and **“Party”**. With nothing chosen the page goes by the date and marks its suggestion with ✦. **“Party”** lets you type a title of your own where the subtitle is, for a birthday or an anniversary. The choice is remembered for next time, and can be changed in the middle of a show under **“Tools”**.
   - Yalda and Nowruz are suggested by the date on a Persian screen. Canada Day, Thanksgiving and the northern lights are suggested, in either language, on a laptop whose clock is set to a Canadian time zone. Every theme can be chosen by hand anywhere.
+- **“Who's here”**: **“Kids”**, **“Family”** or **“Friends”**. It sets the tone of the night: the forfeits, the clocks, the words the games use, which games come up, and the host's manner. **“Family”** is the game as it has always played. With **“Kids”** there is no hot sauce at all, the wheel gives small silly dares, clocks are longer, and the stakes and the forfeit are fixed: both are shown, dimmed, and cannot be changed. With **“Friends”** the dares and the questions are cheekier, clocks are shorter, and the stakes start at the top, where you can lower them. Choose it before the stakes, because choosing a room sets them. A show keeps its room to the end.
 - **“Players”**: one name per line, in seating order. Tap a name's chip for anyone who does not eat hot sauce.
 - **“Doors each player picks”**: two or three. Everyone always gets the same number.
 - **“Wall”**: on **“Auto”** it sizes itself to the table, from 12 to 50 doors, so that every choice has a door and about a quarter stay shut. **“Less”** and **“More”** set it by hand; the page tells you if your wall is too small.
 - **“Pace”**: **“Compact”** keeps the evening close to your time; **“Full”** lets the longer rounds run in full.
 - **“Stakes”**: how much protection the night gives. **“Mild”** is the gentlest and suits a mixed-age family; **“Standard”** is the default; **“Ruthless”** takes the safety nets away. The page says in a sentence what the chosen level means. Hot sauce is voluntary at every level, and stars can go below zero at every level.
-- **“Content”**: which pack of words the games use. An English screen offers **“Family”**, in plain international English, and **“Canadian”**, which adds the weather, the cottage, the rink and the politeness; a laptop in Canada starts from the Canadian one. A Persian screen offers its own two. A show keeps the pack it started with.
+- **“Content”**: which pack of words the games use. An English screen offers **“Classic”**, in plain international English, and **“Canadian”**, which adds the weather, the cottage, the rink and the politeness; a laptop in Canada starts from the Canadian one. A Persian screen offers its own two. A show keeps the pack it started with.
 - **“Wheel forfeit”**: **“Hot sauce”**, or **“Dares; no sauce”** when there is no hot sauce in the house. The wheel then gives dares, mild to wild, and the three games that are about the sauce itself are left out. Everything else is the same, including the right to say no.
 - **“Minutes we have”**: how long you have. The page shows its own estimate for the table and the pace you chose. The estimate allows for explaining and laughing, and each real night makes the next one more accurate on this laptop.
 

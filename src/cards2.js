@@ -56,7 +56,7 @@ async function payTeam(sh, pl, mates, n) {
 Object.assign(TYPES, {
   yesno: { name: 'آره و نه ممنوع', icon: '🙊', tone: 'play',
     async run({ sh, pl }) {
-      const sec = 45;
+      const sec = pace(45);
       await sh.show({ title: 'آره و نه ممنوع', say: pl.name + '، ' + fa(sec) + ' ثانیه زیرِ رگبارِ سؤال! فقط حواست باشد: «آره» و «نه» ممنوع است. سر تکان دادن هم قبول نیست.', body: rules(['همه می‌توانند تندتند سؤال بپرسند؛ مجری هم.', 'باید جواب بدهی، ولی بدونِ «آره»، «نه»، «بله» و «نخیر».', 'دوام بیاوری: چهار ستاره.', 'از دهانت پرید: دو ستاره برای کسی که مچت را گرفت.']), actions: [{ k: 'go', label: 'آماده است', kind: 'primary' }] });
       const hints = h('div', { class: 'stars-row hints' }, shuffle(DATA.yesno).slice(0, 6).map(q => h('span', { class: 'chip' }, q)));
       const ok = await attempt(sh, { title: 'آره و نه ممنوع', sec, survive: true, flag: 'مجری و جمع سؤال می‌پرسند · داوری با اپراتور', body: [h('p', { class: 'cat' }, 'سؤال‌بارانش کنید!'), hints], startLabel: 'شروع؛ ساعت را بزن', failLabel: 'گفت!', endOk: 'دوام آورد!', endFail: 'لحظه‌ی آخر گفت' });
@@ -65,7 +65,7 @@ Object.assign(TYPES, {
 
   poker: { name: 'نخند!', icon: '😐', tone: 'play',
     async run({ sh, pl }) {
-      const sec = 30;
+      const sec = pace(30);
       await sh.show({ title: 'نخند!', say: pl.name + '، ' + fa(sec) + ' ثانیه صورتِ سنگی. بقیه هر کاری بلدند بکنند تا بخندی… فقط بدونِ دست زدن!', body: rules(['لبخند هم حساب است.', 'قلقلک و دست زدن ممنوع؛ شکلک، جوک و ادا آزاد.', 'نخندی: سه ستاره.', 'بخندی: دو ستاره برای کسی که خنداندت.']), actions: [{ k: 'go', label: 'آماده است', kind: 'primary' }] });
       const ok = await attempt(sh, { title: 'نخند!', sec, survive: true, flag: 'همه آزادند · داوری با اپراتور', body: h('div', { class: 'emojis' }, '😐'), startLabel: 'شروع؛ ساعت را بزن', failLabel: 'خندید!', endOk: 'نخندید!', endFail: 'لحظه‌ی آخر خندید' });
       return survived(sh, pl, ok, 3, 'چه کسی خنداندش؟');
@@ -73,16 +73,16 @@ Object.assign(TYPES, {
 
   twister: { name: 'تندگو', icon: '🌀', tone: 'play',
     async run({ sh, pl }) {
-      const q = drawFrom('twisters');
-      await sh.show({ title: 'تندگو', say: pl.name + '، یک جمله می‌آید. سه بار پشتِ سرِ هم، تند و بدونِ غلط بگو.', body: rules(['اول یک بار آرام برایت می‌خوانیم.', 'بعد پانزده ثانیه وقت داری سه بار پشتِ هم بگویی.', 'گفتی: سه ستاره. نشد: فقط خنده!']), actions: [{ k: 'go', label: 'جمله را نشان بده', kind: 'primary' }] });
-      const ok = await attempt(sh, { title: 'تندگو', sec: 15, body: h('p', { class: 'bigword sm' }, q), okLabel: 'سه بار گفت!', failLabel: 'زبانش گرفت', endOk: 'سه بار را به‌موقع گفته بود' });
+      const q = drawFrom('twisters'), sec = pace(15);
+      await sh.show({ title: 'تندگو', say: pl.name + '، یک جمله می‌آید. سه بار پشتِ سرِ هم، تند و بدونِ غلط بگو.', body: rules(['اول یک بار آرام برایت می‌خوانیم.', sec === 15 ? 'بعد پانزده ثانیه وقت داری سه بار پشتِ هم بگویی.' : 'بعد ' + fa(sec) + ' ثانیه وقت داری سه بار پشتِ هم بگویی.', 'گفتی: سه ستاره. نشد: فقط خنده!']), actions: [{ k: 'go', label: 'جمله را نشان بده', kind: 'primary' }] });
+      const ok = await attempt(sh, { title: 'تندگو', sec, body: h('p', { class: 'bigword sm' }, q), okLabel: 'سه بار گفت!', failLabel: 'زبانش گرفت', endOk: 'سه بار را به‌موقع گفته بود' });
       if (ok) { addStars(pl.id, 3); SFX.win(); return 'سه ستاره'; }
       SFX.bad(); return 'زبانش گرفت';
     } },
 
   lips: { name: 'لب‌خوانی', icon: '👄', tone: 'play',
     async run({ sh, pl }) {
-      const mates = members(pl.tribe).filter(p => p.id !== pl.id).map(p => p.id), sec = 50;
+      const mates = members(pl.tribe).filter(p => p.id !== pl.id).map(p => p.id), sec = pace(50);
       await sh.show({ title: 'لب‌خوانی', say: pl.name + ' پشت به تلویزیون می‌نشیند. هم‌قبیله‌ای‌ها جمله را فقط لب می‌زنند: بدونِ صدا!', body: [big('لب‌زن‌ها: ' + (mates.length ? mates.map(i => P(i).name).join('، ') : 'همه‌ی جمع')), rules(['صدا و اشاره ممنوع؛ فقط لب.', fa(sec) + ' ثانیه. هر جمله‌ی درست یک ستاره، تا چهار ستاره.', 'اگر سه تا یا بیشتر شد، هر لب‌زن هم یک ستاره می‌گیرد.'])], actions: [{ k: 'go', label: 'پشتش به ماست؛ برو!', kind: 'primary' }] });
       const n = await tallyRound(sh, { title: 'لب‌خوانی', sec, hush: true, draw: () => h('div', { class: 'bigword sm' }, drawFrom('lips')) });
       return payTeam(sh, pl, mates, n);
@@ -90,7 +90,7 @@ Object.assign(TYPES, {
 
   taboo: { name: 'کلمه‌ی ممنوعه', icon: '🚫', tone: 'play',
     async run({ sh, pl }) {
-      const mates = members(pl.tribe).filter(p => p.id !== pl.id).map(p => p.id), sec = 60;
+      const mates = members(pl.tribe).filter(p => p.id !== pl.id).map(p => p.id), sec = pace(60);
       await sh.show({ title: 'کلمه‌ی ممنوعه', say: 'این بار هم‌قبیله‌ای‌های ' + pl.name + ' پشت به تلویزیون می‌نشینند و او کلمه را توضیح می‌دهد… بدونِ سه کلمه‌ای که قرمز شده.', body: [big('حدس‌زن‌ها: ' + (mates.length ? mates.map(i => P(i).name).join('، ') : 'همه‌ی جمع')), rules(['خودِ کلمه و سه کلمه‌ی قرمز ممنوع است؛ ادا درآوردن هم.', 'بقیه مراقب‌اند: کلمه‌ی ممنوعه شنیدید، بگویید «بوق!» تا آن کلمه رد شود.', fa(sec) + ' ثانیه. هر کلمه یک ستاره، تا چهار ستاره.'])], actions: [{ k: 'go', label: 'پشت‌شان به ماست؛ برو!', kind: 'primary' }] });
       const n = await tallyRound(sh, { title: 'کلمه‌ی ممنوعه', sec, hush: true, draw: () => { const c = drawFrom('taboo'); return [h('div', { class: 'bigword sm' }, c.w), h('div', { class: 'stars-row ban' }, c.x.map(x => h('span', { class: 'chip bad' }, x)))]; } });
       return payTeam(sh, pl, mates, n);
@@ -125,7 +125,7 @@ Object.assign(TYPES, {
 
   famil: { name: 'اسم‌فامیلِ برق‌آسا', icon: '✏️', tone: 'play',
     async run({ sh, pl }) {
-      const sec = 30, letter = drawFrom('letters'), cats = shuffle(DATA.familCats).slice(0, 5);
+      const sec = pace(30), letter = drawFrom('letters'), cats = shuffle(DATA.familCats).slice(0, 5);
       await sh.show({ title: 'اسم‌فامیلِ برق‌آسا', say: pl.name + '، یک حرف و پنج ستون. برای هر ستون یک کلمه که با آن حرف شروع شود.', body: rules([fa(sec) + ' ثانیه وقت داری؛ به هر ترتیبی که خواستی بگو.', 'پنج تا از پنج تا: چهار ستاره. سه یا چهار تا: دو ستاره.', 'جمع داور است: کلمه‌ی من‌درآوردی قبول نیست!']), actions: [{ k: 'go', label: 'حرف را نشان بده', kind: 'primary' }] });
       const n = await tallyRound(sh, { title: 'با حرفِ «' + letter + '»', sec, max: 5, keep: true, okLabel: 'قبول!', draw: () => [h('div', { class: 'bigword' }, letter), h('div', { class: 'stars-row cats' }, cats.map(c => h('span', { class: 'chip gold big' }, c)))] });
       const s = n >= 5 ? 4 : n >= 3 ? 2 : 0;

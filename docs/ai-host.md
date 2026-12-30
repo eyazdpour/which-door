@@ -1,10 +1,14 @@
 # Running the night with an AI host
 
-The host is the voice of the show: it announces, explains and teases. A person can do it with the playbook in hand. An AI voice agent can do it too, and this page explains how.
+The host is the voice of the show: it announces, explains and teases. A person can do it with the playbook in hand. An AI voice agent can do it too.
 
-Everything the host needs is in [`kit/AGENTS.md`](../kit/AGENTS.md): the rules of every card, what to say and when to stay silent, how to work out who is speaking, and a character, called «زنگوله» in Persian and Jingle in English. That file contains every surprise, so if you are going to play, do not read it.
+**To set one up, follow [`kit/START-HERE.md`](../kit/START-HERE.md)**: it goes step by step from the downloaded folder to a host that talks, with the words to start it in [`kit/HOST-PROMPT.md`](../kit/HOST-PROMPT.md). This page is the background: how the host follows the game, and what to expect.
 
-The host speaks the language of the screen. The game plays in Persian and in English, and the host's status says which one tonight is.
+Everything the host needs is in two files. [`kit/AGENTS.md`](../kit/AGENTS.md) is the playbook: what to say and when to stay silent, how to work out who is speaking, how to behave in each kind of room, and a character, called «زنگوله» in Persian and Jingle in English. [`kit/HOST-NOTES.md`](../kit/HOST-NOTES.md) is the reference behind it: a note on every card, the twists, the final. Both contain every surprise, so if you are going to play, do not read them.
+
+The playbook is kept short on purpose, about 15 KB. Agents read an `AGENTS.md` by themselves but only up to a limit (Codex stops at 32 KiB for all instruction files together), and a playbook that is cut off in the middle is worse than a short one. A unit test holds it under 24,000 bytes.
+
+The host speaks the language of the screen, and takes its manner from the room. The game plays in Persian and in English, for children, a family or friends, and the host's status says which tonight is.
 
 ## How the host follows the game
 
@@ -29,7 +33,7 @@ Three things are built in:
 - **Nothing secret is in the status.** A word that one player must not hear is left out, and so are cards that have not been opened and the private director's window. The host cannot give away what it was never told.
 - **This laptop only.** The interface refuses every other device on the network.
 
-Before the first door the status also carries the occasion and a greeting that fits it, for example `occasion: The Canada Day game show · greeting: «Happy Canada Day!»`, and the language of the screen, `language: English (en): the screen is in this language; speak it to the room`. The host opens the night in the right key, in the right language, whichever theme is on.
+Before the first door the status also carries three lines about the night: the occasion and a greeting that fits it, `occasion: The Canada Day game show · greeting: «Happy Canada Day!»`; the language of the screen, `language: English (en): the screen is in this language; speak it to the room`; and who is at the table, `room: kids: children are at the table. Gentle, simple and patient; …`. The host opens the night in the right key, in the right language and in the right manner.
 
 On the first night the host had no interface. It looked at the page before every move, and the room waited each time. That was the main complaint of the evening, and it is why this exists.
 
@@ -39,13 +43,15 @@ On the first night the host had no interface. It looked at the page before every
 - **Hear and speak**, in the language you play in: Persian or English.
 - **One of:** take a tool server (the Model Context Protocol), run commands, or drive a browser.
 
-The first night's host was an OpenAI Codex agent with voice and its browser tool. Products change quickly, so check what yours can do today.
+The first night's host was an OpenAI Codex agent with voice and its browser tool, before the tool interface existed. Products change quickly, so check what yours can do today; the start-here guide says which of its steps were checked against which documentation, and when.
 
-## Set-up
+## Set-up, in short
 
-1. Start the game so that it is open at `http://localhost:8000/` (see [`kit/LAUNCH.md`](../kit/LAUNCH.md)).
+[`kit/START-HERE.md`](../kit/START-HERE.md) has these steps in full, with the permissions to expect.
+
+1. Start the game so that it is open at `http://localhost:8000/` (see [`kit/LAUNCH.md`](../kit/LAUNCH.md)). `node host.mjs check` in the `kit` folder says whether it is ready for a host.
 2. Open the **`kit` folder** as the agent's project or working folder. Not the repository root: the playbook has to be the `AGENTS.md` the agent finds.
-3. Connect the interface, in whichever way the agent supports:
+3. Connect the interface, in whichever way the agent supports. `node host.mjs setup` prints the tool server's command with this laptop's own paths.
 
    | The agent can | Give it |
    | --- | --- |
@@ -53,12 +59,7 @@ The first night's host was an OpenAI Codex agent with voice and its browser tool
    | run commands | nothing more. It calls `node host.mjs status`, `node host.mjs do "door 12"` and `node host.mjs wait 20`. |
    | only drive a browser | the page. It calls `whichDoor.status()`, `whichDoor.act('door 12')` and `whichDoor.wait(20)` there. |
 
-4. Start it with one line:
-
-   ```
-   You are the host of tonight's game: follow AGENTS.md and speak to the room only in the language the game's status names. Begin by asking the game for its status.
-   ```
-
+4. Start it with the words in [`kit/HOST-PROMPT.md`](../kit/HOST-PROMPT.md).
 5. Tell it who the operator is. The playbook asks for the name.
 6. Use a new conversation for every show, so the agent reads the playbook afresh.
 

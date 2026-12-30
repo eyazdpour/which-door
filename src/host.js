@@ -103,6 +103,8 @@ const HOST = (() => {
     if (d.occasion) ln('occasion', d.occasion + ' · greeting: «' + THEME().greet + '»');
     // the room's language, said where the occasion is said: speak it, whatever language these status lines are in
     if (d.occasion) ln('language', LANGS[LANG].name + ' (' + LANG + '): the screen is in this language; speak it to the room');
+    // who is at the table: it sets how the host talks (the playbook has a register for each)
+    if (d.occasion) ln('room', audienceOf() + ': ' + { kids: 'children are at the table. Gentle, simple and patient; hype everyone, tease no one. The wheel gives small dares.', family: 'a family of all ages. Clean and warm; elders are royalty, children get hype.', friends: 'friends. Quicker and cheekier; tease choices and luck harder, never a person.' }[audienceOf()]);
     if (d.turn) ln('turn', d.turn.name + ' (' + d.turn.tribe + ')');
     if (d.round) ln('progress', 'round ' + d.round[0] + ' of ' + d.round[1] + ' · ' + d.choice[0] + ' of ' + d.choice[1] + ' choices made' + (d.pace ? ' · ' + latin(d.pace) : ''));
     if (d.flag) ln('flag', '«' + d.flag + '»');

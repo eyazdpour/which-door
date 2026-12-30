@@ -93,7 +93,7 @@ Then:
 2. Add it to a pool in `POOL` (first, middle or last round) and give it a length in minutes in `MIN`.
 3. Give it a worked example in `GUIDE`: one or two sentences a host can read out. If the whole room plays, add `stake: 'double'` so the player who opened the door has something extra to win or lose.
 4. Word its sentences in English: `node lang/strings.mjs --tidy en` adds them to `lang/en.json`, empty, in the game's order. Fill them in. A language with a sentence missing is left out of the page, and the unit tests fail until it is whole.
-5. Describe it for the host in `kit/AGENTS.md`, section 10.
+5. Describe it for the host in `kit/HOST-NOTES.md`, section 4, under its Persian and English titles. The playbook itself, `kit/AGENTS.md`, stays short: agents read it by themselves only up to a size limit, and a unit test holds it under 24,000 bytes.
 6. Run `node build.mjs`, `node test/unit.mjs` and `node test/run.mjs types`, which plays every game three times in every language.
 
 ## Adding a theme
@@ -108,6 +108,15 @@ A theme changes how the night looks and what a few things are called. It never c
 
 `node test/unit.mjs` then checks that the theme is complete and that its text keeps a contrast of at least 4.5 to 1 on panels and windows. `node test/run.mjs shots` checks the layout at three screen sizes in both directions, reads the name of every game on the narrowest opened doors, and writes pictures to `test/shots/`; look at them. Text has to be readable from a sofa.
 
+## What the room changes, in the code
+
+`audienceOf()` in `src/core.js` says who is at the table: `kids`, `family` or `friends`. Four things follow from it, and a new game should respect each:
+
+- **Clocks.** Set a clock with `pace(30)`, not `30`, and print the result in the rules. The exceptions are clocks that are the game itself, such as ten seconds for three answers.
+- **Games that step aside.** `KIDS_OUT` lists the games a children's table skips: anything built on taking someone's prize, voting someone out, bluffing a secret role, or knowing old sayings. If your game is one of those, add it there.
+- **Forfeits.** Send a player to the wheel with `sauceFor(...)` and never by hand: it knows whether tonight is sauce or dares, what saying no costs in this room, and who is sitting out.
+- **Words.** Draw from the lists with `drawFrom(...)`. The room's own lists are laid over the pack's before a show starts.
+
 ## Adding a language
 
 A language is one file in `lang/` and at least one content pack in `packs/`, and no code. [`lang/README.md`](lang/README.md) has the steps. A language appears on the first screen only when every sentence has a wording.
@@ -118,8 +127,8 @@ The guides name buttons, and a guide that names a button the screen does not sho
 
 ## Content
 
-- Family-friendly. A grandmother and a twelve-year-old are in the room.
-- Tease choices and luck, never a person. Nothing about looks, age, weight, accent, money, health, religion or politics.
+- A pack's own lists are family-friendly: a grandmother and a twelve-year-old are in the room. A pack may carry other lists for a children's table and for friends; `packs/README.md` says how.
+- In every room: tease choices and luck, never a person. Nothing about looks, bodies, age, weight, accent, money, health, religion or politics, nothing sexual, and no forfeit that involves drinking.
 - No song lyrics, poems or other copyrighted text. Titles, traditional proverbs and tongue twisters are fine, and so is anything you wrote yourself.
 - No real private people. Famous names for guessing games are fine; politicians are not.
 - Content for one country or culture teases the weather and the habits, never a group of people, and does not use anyone's culture as a prop.

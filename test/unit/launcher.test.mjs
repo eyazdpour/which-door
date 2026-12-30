@@ -309,3 +309,68 @@ test('host.mjs as a tool server: handshake, tool list and a call', async () => {
   assert.equal(got[5].error.code, -32601);
   assert.equal(Object.keys(got).length, 5, 'a notification gets no answer');
 });
+
+test('host.mjs check: one line per thing, and the first thing missing says what to do', async () => {
+  // no launcher on that port
+  const gone = await new Promise(resolve => { const p = spawn(process.execPath, [path.join(KIT, 'host.mjs'), '--port', '1', 'check'], { stdio: ['ignore', 'pipe', 'pipe'] }); let out = ''; p.stdout.on('data', d => { out += d; }); p.on('close', code => resolve({ code, out })); });
+  assert.equal(gone.code, 2);
+  assert.match(gone.out, /launcher: {2}not running\. Start it first/);
+  // the launcher is up and the page has said where the night is
+  await page.push(40, 'Which Door? status #40\nphase: setup\noccasion: The winter night game show · greeting: «Welcome in from the cold!»\nlanguage: English (en): the screen is in this language; speak it to the room\nroom: kids: children are at the table. Gentle, simple and patient.');
+  const ok = await runHost(['check']);
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(ok.out, new RegExp('launcher: {2}running at http://127\\.0\\.0\\.1:' + PORT));
+  assert.match(ok.out, /game page: open · setup/);
+  assert.match(ok.out, /language: {2}English \(en\)/);
+  assert.match(ok.out, /room: {6}kids/);
+  assert.match(ok.out.trim().split('\n').pop(), /^Ready\./);
+});
+
+test('host.mjs setup prints this laptop\'s own paths, and the command it prints really is the tool server', async () => {
+  const r = await runHost(['setup']);
+  assert.equal(r.code, 0);
+  const me = path.join(KIT, 'host.mjs');
+  assert.ok(r.out.includes(process.execPath), 'the full path of Node: a desktop app does not always find it by name');
+  assert.ok(r.out.includes(`codex mcp add which-door -- "${process.execPath}" "${me}" mcp`), r.out);
+  assert.match(r.out, /\[mcp_servers\.which-door\]\n\s+command = '.+'\n\s+args = \['.+host\.mjs', 'mcp'\]/);
+  for (const w of ['game_status', 'game_do', 'game_wait', 'STDIO', 'START-HERE.md', 'node host.mjs check']) assert.ok(r.out.includes(w), w);
+  // run exactly what it printed: the command, then its two arguments
+  const cmd = /command:\s+(.+)\n\s+arguments:\s+(.+)\n\s+(\S+)\n/.exec(r.out);
+  assert.ok(cmd, 'the command and its two arguments, one to a line');
+  await page.push(41, 'Which Door? status #41\nphase: board');
+  const hello = [{ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } } }, { jsonrpc: '2.0', id: 2, method: 'tools/list' }].map(o => JSON.stringify(o)).join('\n') + '\n';
+  const got = await new Promise(resolve => { const p = spawn(cmd[1].trim(), [cmd[2].trim(), cmd[3].trim()], { stdio: ['pipe', 'pipe', 'pipe'], env: Object.assign({}, process.env, { WHICH_DOOR_PORT: String(PORT) }) }); let out = ''; p.stdout.on('data', d => { out += d; }); p.on('close', () => resolve(out)); p.stdin.write(hello); setTimeout(() => p.stdin.end(), 400); });
+  const msgs = got.trim().split('\n').map(l => JSON.parse(l));
+  assert.equal(msgs[0].result.serverInfo.name, 'which-door-host');
+  assert.match(msgs[0].result.instructions, /language the status names/);
+  // each tool says what it does, so a client can decide when to ask before a call: two only read, none destroys anything, none leaves this laptop
+  const tools = Object.fromEntries(msgs[1].result.tools.map(t => [t.name, t.annotations]));
+  assert.equal(tools.game_status.readOnlyHint, true); assert.equal(tools.game_wait.readOnlyHint, true);
+  assert.equal(tools.game_do.readOnlyHint, false); assert.equal(tools.game_do.destructiveHint, false);
+  for (const a of Object.values(tools)) assert.equal(a.openWorldHint, false);
+});
+
+test('every command a guide tells someone to run works against the launcher', async () => {
+  const fs = await import('node:fs');
+  const ROOT = path.join(KIT, '..');
+  const guides = ['kit/START-HERE.md', 'kit/START-HERE.fa.md', 'kit/HOST-PROMPT.md', 'kit/AGENTS.md', 'kit/HOST-NOTES.md', 'kit/LAUNCH.md', 'kit/LAUNCH.fa.md', 'docs/ai-host.md', 'README.md', 'README.fa.md'];
+  const found = new Map();
+  for (const g of guides) for (const m of fs.readFileSync(path.join(ROOT, g), 'utf8').matchAll(/node host\.mjs ((?:do "[^"\n]+"|wait \d+|[a-z]+))/g)) { if (!found.has(m[1])) found.set(m[1], g); }
+  for (const want of ['status', 'check', 'setup', 'mcp', 'do "door 12"', 'wait 20']) assert.ok(found.has(want), 'the guides should show: node host.mjs ' + want);
+  await page.push(50, 'Which Door? status #50\nphase: board\nturn: Ava (Maples)');
+  for (const [cmd, where] of found) {
+    const args = cmd.startsWith('do ') ? ['do', cmd.slice(4, -1)] : cmd.split(' ');
+    if (args[0] === 'mcp') continue;                           // a server, not a command that ends: the two tests above run it
+    if (args[0] === 'wait') args[1] = '1';                     // the same command, without making the test wait twenty seconds
+    // a command for the game is answered by the page: stand in for it
+    const pageSide = args[0] === 'do' ? (async () => { const c = await page.next(); assert.equal(c.cmd, args[1], where); await page.done(c.id, 'done: ' + c.cmd + '\nWhich Door? status #51\nphase: card · talk', 51); })() : null;
+    const r = await runHost(args);
+    if (pageSide) await pageSide;
+    assert.equal(r.code, 0, `${where}: node host.mjs ${cmd} ended with ${r.code}: ${r.out.slice(0, 200)}`);
+    assert.ok(r.out.trim().length > 10, `${where}: node host.mjs ${cmd} printed nothing`);
+    assert.ok(!/unknown|not a command/i.test(r.out), `${where}: node host.mjs ${cmd}: ${r.out.slice(0, 120)}`);
+  }
+  // and the help names every one of them
+  const help = (await runHost(['help'])).out;
+  for (const v of ['status', 'do', 'wait', 'mcp', 'check', 'setup']) assert.ok(new RegExp('node host\\.mjs ' + v + '\\b').test(help), 'help should list ' + v);
+});

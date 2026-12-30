@@ -4,9 +4,9 @@ Every word the games draw from lives in this folder, one pack per file. You can 
 
 | Pack | Language | What it is |
 |---|---|---|
-| [`fa-family.json`](fa-family.json) | Persian | The reference pack: the content the game was first played with. It holds every list. |
+| [`fa-family.json`](fa-family.json) | Persian | The reference pack, shown as «اصلی»: the content the game was first played with. It holds every list. |
 | [`fa-bahar.json`](fa-bahar.json) | Persian | For Nowruz and spring. It **builds on** the reference pack and replaces five of its lists. |
-| [`en-family.json`](en-family.json) | English | Plain international English: words a table anywhere can play with. It holds every list. |
+| [`en-family.json`](en-family.json) | English | Shown as "Classic". Plain international English: words a table anywhere can play with. It holds every list. |
 | [`en-canada.json`](en-canada.json) | English | For a table in Canada. It builds on the English pack and replaces most of its lists. |
 
 A pack is written in one language, and the first screen offers the packs written in the language on screen, under «محتوا» ("Content" in English). A show keeps the pack it was started with.
@@ -79,11 +79,40 @@ The build runs the same check and refuses to write a page from a pack that fails
 
 No entry may appear twice in a list.
 
+**Entries about the hot sauce.** A list may have a few: a word to act out, a sentence to lip-read. On a night without hot sauce the game leaves those entries out, the way it leaves out the games that are about the sauce. So keep each list a little longer than its minimum if it has any; a test counts what is left. The wheel's own `forfeits` are never filtered, and should not mention the sauce at all.
+
+## Lists for one kind of room
+
+The first screen asks who is at the table: children, a family, or friends. A pack can carry lists that take the place of its own in two of those rooms. A family night plays with the pack's own lists.
+
+```json
+"audiences": {
+  "kids": {
+    "forfeits": ["Wiggle like a jellyfish for ten seconds.", "…"],
+    "five": ["three animals", "…"]
+  },
+  "friends": {
+    "likely": ["…reply-all by mistake?", "…"]
+  }
+}
+```
+
+- The rooms are `kids` and `friends`. Put in each only the lists you want to replace; every other list is the pack's own.
+- A list for a room is checked exactly like any other: the same kind, the same fewest entries, nothing twice.
+- A pack that builds on another inherits its lists for each room. A list written for the room always outranks a list written for everyone, whichever of the two packs holds it: on a children's night the Canadian pack uses its own children's lists, then the Classic pack's children's lists, and only then its own family lists.
+- The lists that matter most are the ones people are asked to act on: `forfeits` (the wheel's dares), `dares`, `likely`, `five`, `yesno` and `truthTopics`. Every pack that stands alone has to carry those six for both rooms; the tests say so if one is missing.
+
+**For children:** short, concrete, and doable by a six-year-old in a living room. Nothing that singles a child out, nothing scary, and no mention of hot sauce: there is none on a children's night. People to guess are jobs and storybook characters, not celebrities.
+
+**For friends:** cheekier, never crude. A dare can be longer and more embarrassing for the person doing it, as long as the joke is on what they do and not on who they are.
+
 ## What belongs in a pack
 
-- Family-friendly. A grandmother and a twelve-year-old are in the room.
-- Tease choices and luck, never a person. Nothing about looks, age, weight, accent, money, health, religion or politics.
+- A pack's own lists are family-friendly. A grandmother and a twelve-year-old are in the room.
+- In every list, for every room: tease choices and luck, never a person. Nothing about looks, bodies, age, weight, accent, money, health, religion or politics. Nothing sexual, and no forfeit that involves drinking. The game cannot know who is at the table, so these do not relax among friends.
 - No song lyrics, poems or other copyrighted text. Titles, traditional proverbs and tongue twisters are fine, and so is anything you wrote yourself.
+
+The unit tests read every list for every room and fail on words that would mean a list has drifted past those limits. They are a guard, not a judge: read your own list aloud before you send it.
 
 A pack carries words, not rules or interface text. The interface has its own files, in [`lang/`](../lang/); a new language needs both.
 

@@ -190,6 +190,25 @@ test('on a night of dares the sauce is reworded in English too, and a word that 
   assert.equal(fa(`unsauce('این سس را به او بدهید')`), 'این جرئت را به او بدهید');
 });
 
+test('a heading or a cue for the host that reaches the screen without add() is reworded on a night of dares as well', () => {
+  // the card's top line, its title and the line kept for the AI host are set as plain text; they once named the sauce on a children's night
+  for (const [lang, line, want] of [['en', 'Last question · penalty: the sauce wheel', 'Last question · penalty: the dare wheel'], ['fa', 'سؤالِ آخر · مجازات: گردونه‌ی سس', 'سؤالِ آخر · مجازات: گردونه‌ی جرئت']]) {
+    const get = loadEngine(undefined, '', lang).get;
+    assert.equal(get(`worded(${JSON.stringify(line)})`), line, 'a night with sauce keeps its words');
+    get('DARES = true');
+    assert.equal(get(`worded(${JSON.stringify(line)})`), want);
+    assert.equal(get(`worded(${JSON.stringify(get('RAW') + line)})`), get('RAW') + line, 'a text marked as raw is left alone');
+    assert.equal(get('worded(12)'), '12', 'anything else comes back as text');
+  }
+  // and the places that write such text use it: nothing sets a heading or the host's cue from a raw sentence
+  const core = fs.readFileSync(new URL('../../src/core.js', import.meta.url), 'utf8');
+  for (const needle of ['kick.textContent = worded(', 'ttl.textContent = worded(', 'flag.textContent = worded(']) assert.ok(core.includes(needle), needle);
+  for (const f of ['core.js', 'cards.js', 'cards2.js', 'cards3.js', 'screens.js', 'phones.js', 'fx.js']) {
+    const src = fs.readFileSync(new URL('../../src/' + f, import.meta.url), 'utf8');
+    for (const m of src.matchAll(/dataset\.say = ([^;]+);/g)) assert.ok(/worded\(/.test(m[1]), `${f}: the host's cue is stored raw: ${m[0]}`);
+  }
+});
+
 test('a show keeps the language it was started in, whatever the device remembers or the address asks for', () => {
   const open = env => loadEngine(undefined, '', null, env);
   const show = lang => JSON.stringify(Object.assign({ v: 3, players: [{ id: 1, name: 'x' }] }, lang ? { lang } : {}));

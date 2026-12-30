@@ -31,8 +31,29 @@ const SAUCE_WORDS = (LANGS[LANG].dares || []).map(([from, to]) => {
   const body = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[\u064B-\u0652]/g, '$&?').replace(/\u200c/g, '[\u200c ]?');
   return [new RegExp((/^[A-Za-z]/.test(from) ? '(^|[^A-Za-z])' : '()') + '(' + body + ')' + (/[A-Za-z]$/.test(from) ? '(?![A-Za-z])' : ''), 'gi'), to];
 });
+/* Text that is put on the screen, or handed to the host, without going through add(): reworded the same way on a night without sauce. */
+const worded = t => (DARES ? unsauce(String(t)) : String(t));
 const unsauce = t => t.charAt(0) === RAW ? t : SAUCE_WORDS.reduce((x, r) => x.replace(r[0], (m, pre, hit) => pre + (/^[A-Z]/.test(hit) ? r[1].charAt(0).toUpperCase() + r[1].slice(1) : r[1])), t);
-const forfeitOf = () => ((S ? S.forfeit : DRAFT.forfeit) === 'dares' ? 'dares' : 'sauce');
+/* ===== The room: who is at the table tonight =====
+   It sets the tone of the night: the forfeits, the clocks, which games come up, the words they are played with and the host's manner.
+   «family» is how the game has always behaved. With children at the table there is no hot sauce at all, the stakes are the gentlest,
+   clocks are longer and the harsher games step aside. Among friends clocks are shorter and the content is cheekier.
+   The limits are the same in every room: forfeits are voluntary, and nothing teases a person rather than a choice. */
+const AUDIENCES = ['kids', 'family', 'friends'];
+const audienceOf = () => { const a = S ? S.audience : DRAFT.audience; return AUDIENCES.includes(a) ? a : 'family'; };
+/* Games a children's table skips: the ones built on taking someone's prize, voting someone out, bluffing a secret role or finishing
+   an old saying. («exile» is the optional card that bars a player from the final.) */
+const KIDS_OUT = ['split', 'council', 'thief', 'move', 'transfer', 'spy', 'drawspy', 'proverb', 'emoji', 'exile'];
+/* The games that do not come up tonight: the ones about the sauce itself on a night without it, and the ones a children's table skips. */
+const asideFor = (forfeit, audience) => (forfeit === 'dares' || audience === 'kids' ? NEEDS_SAUCE : []).concat(audience === 'kids' ? KIDS_OUT : []);
+const aside = () => asideFor(forfeitOf(), audienceOf());
+/* Clocks follow the room, to the nearest five seconds. A clock that is the point of its game (ten seconds for three answers, the minute
+   everyone counts in their head) is never passed through here. */
+const CLOCK = { kids: 1.5, family: 1, friends: 0.8 };
+const pace = sec => { const f = CLOCK[audienceOf()] || 1; return f === 1 ? sec : Math.max(5, Math.round(sec * f / 5) * 5); };
+/* What backing out of a forfeit costs, in stars. A child who would rather not do a dare pays one. */
+const backOut = () => (audienceOf() === 'kids' ? 1 : 3);
+const forfeitOf = () => (audienceOf() === 'kids' || (S ? S.forfeit : DRAFT.forfeit) === 'dares' ? 'dares' : 'sauce');
 const dareAt = level => { const f = DATA.forfeits, n = S ? S.sauceMax : f.length; return f[Math.round((Math.max(1, Math.min(n, level)) - 1) / Math.max(1, n - 1) * (f.length - 1))]; };
 /* ===== Content packs: the lists of the pack in use are the lists the games draw from ===== */
 /* A pack is written in one language, and the first screen offers the packs of the language on screen. The pack a new night starts from is
@@ -45,10 +66,23 @@ const HOMES = { CA: CANADA_ZONES };
 const AT_HOME = (code, zone) => !!HOMES[code] && HOMES[code].includes(zone == null ? ZONE : zone);
 const packsHere = () => Object.keys(PACKS).filter(id => PACKS[id].lang === LANG);
 const firstPack = zone => { const mine = packsHere(), home = mine.find(id => PACKS[id].home && AT_HOME(PACKS[id].home, zone)); return home || mine.find(id => !PACKS[id].home) || mine[0] || Object.keys(PACKS)[0]; };
-let PACK_ON = firstPack();
-Object.assign(DATA, PACKS[PACK_ON].lists);
+let PACK_ON = firstPack() + '/family/sauce';
+Object.assign(DATA, PACKS[firstPack()].lists);
 const packOf = () => { const id = S ? S.pack : DRAFT.pack; return PACKS[id] && PACKS[id].lang === LANG ? id : firstPack(); };
-function applyPack() { const id = packOf(); if (id !== PACK_ON) { Object.assign(DATA, PACKS[id].lists); PACK_ON = id; } }
+/* The lists the games draw from tonight: the pack's own, with the lists it carries for this room laid over them.
+   On a night without sauce, an entry that names the sauce steps aside with it: a word to act out or a sentence to lip-read about the sauce
+   belongs to a house that has some. The wheel's own dares (forfeits) are the night's forfeit and are never filtered. */
+const namesSauce = x => { const t = typeof x === 'string' ? x : JSON.stringify(x); return unsauce(t) !== t; };
+const sauceFree = lists => {
+  // a list that loses nothing stays the pack's own list, the very same one
+  const keep = v => { if (!Array.isArray(v)) return v; const left = v.filter(x => !namesSauce(x)); return left.length === v.length ? v : left; };
+  const groups = v => { const o = {}; let changed = false; for (const g in v) { o[g] = keep(v[g]); if (o[g] !== v[g]) changed = true; } return changed ? o : v; };
+  const out = {};
+  for (const k in lists) { const v = lists[k]; out[k] = k === 'forfeits' ? v : Array.isArray(v) ? keep(v) : v && typeof v === 'object' ? groups(v) : v; }
+  return out;
+};
+const listsFor = (id, audience, forfeit) => { const lists = Object.assign({}, PACKS[id].lists, (PACKS[id].aud || {})[audience] || {}); return forfeit === 'dares' ? sauceFree(lists) : lists; };
+function applyPack() { const id = packOf(), on = id + '/' + audienceOf() + '/' + forfeitOf(); if (on !== PACK_ON) { Object.assign(DATA, listsFor(id, audienceOf(), forfeitOf())); PACK_ON = on; } }
 /* h('div', {class:'x', onclick:fn}, ...children). Text always goes in as text nodes, never as markup. */
 function h(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -90,7 +124,7 @@ const gridOf = n => { const w = WALLS.find(x => x[0] === n); return w ? [w[1], w
 const wallFor = picks => (WALLS.find(w => w[0] >= Math.max(picks + 3, Math.ceil(picks * 1.25))) || WALLS[WALLS.length - 1])[0];
 /* wall: 0 means "size it for me"; any other number is the host's own choice. */
 const wallOf = (d, players) => d.wall || wallFor(Math.max(4, players) * d.passes);
-let DRAFT = { v: 3, text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 0, minutes: 90, mix: 'short', stakes: 'fair', theme: '', occasion: '', pack: '', forfeit: 'sauce', rehearsal: false };
+let DRAFT = { v: 3, text: '', exempt: {}, sauces: 11, gifts: 17, passes: 3, wall: 0, minutes: 90, mix: 'short', stakes: 'fair', theme: '', occasion: '', pack: '', forfeit: 'sauce', audience: 'family', rehearsal: false };
 /* How much protection the night gives. «ملایم» keeps every protection of the first night; each step up takes some away.
    Forfeits stay voluntary at every level, and nobody's stars are ever stopped at zero. */
 const STAKES = {
@@ -100,6 +134,9 @@ const STAKES = {
 };
 /* A show saved before this setting existed keeps the rules it started with. */
 const stake = () => STAKES[(S && S.stakes) || 'gentle'] || STAKES.gentle;
+/* The stakes a room starts from. With children it is the gentlest and stays there; friends start at the top and may come down. */
+const STAKES_FOR = { kids: 'gentle', family: 'fair', friends: 'bold' };
+const stakesOf = d => (d.audience === 'kids' ? 'gentle' : STAKES[d.stakes] ? d.stakes : 'fair');
 const UNDO = [];
 let TX = null;           // an open card: nothing is saved or undoable piecemeal until it commits
 let LAST = null;         // the last saved state, as JSON
@@ -155,7 +192,7 @@ function ensureCoverage() {
   const quick = ['five', 'gold', 'who', 'memory', 'fate', 'luck', 'estimate', 'dare', 'fragments', 'twister', 'poker', 'meld', 'famil'];
   while (S.plan.length - S.played < picksLeft()) {
     const recent = S.plan.slice(-4);
-    S.plan.push(S.rehearsal ? REHEARSAL[S.plan.length % REHEARSAL.length] : pick(quick.filter(t => !recent.includes(t))));
+    S.plan.push(S.rehearsal ? REHEARSAL[S.plan.length % REHEARSAL.length] : pick(quick.filter(t => !recent.includes(t) && !aside().includes(t))));
   }
 }
 /* What a card costs on a real night. MIN is the play itself; a room also needs time to settle, explain and laugh.
@@ -164,11 +201,13 @@ const ROOM = { factor: 1.1, perCard: 0.6, brief: 4, standings: 1.5, twists: 5, f
 const PACEKEY = 'shab24-pace';
 const paceOf = () => { const v = fetchStore(PACEKEY); return typeof v === 'number' && v >= 0.8 && v <= 1.6 ? v : 1; };
 const playMinutes = (plan, short) => plan.reduce((a, t) => a + ((short && MIN_SHORT[t]) || MIN[t] || 2), 0);
-const planMinutes = (plan, short, pace) => (playMinutes(plan, short) * ROOM.factor + ROOM.perCard * plan.length) * (pace == null ? paceOf() : pace);
+/* A children's table needs longer to settle and explain, and its clocks are longer; friends move a little faster. */
+const ROOM_PACE = { kids: 1.15, family: 1, friends: 0.95 };
+const planMinutes = (plan, short, pace) => (playMinutes(plan, short) * ROOM.factor + ROOM.perCard * plan.length) * (pace == null ? paceOf() : pace) * (ROOM_PACE[audienceOf()] || 1);
 /* The play alone. The compact pace trims the running order against this, exactly as on the first night. */
 const playEst = (plan, passes, short) => Math.round(3 + playMinutes(plan, short) + (passes > 1 ? 2 : 0) + 4 + 15);
 /* The whole evening, honestly: the briefing, every card with the room around it, a look at the standings after each round, the twists and the final. */
-const planEst = (plan, passes, short, pace) => Math.round(ROOM.brief + planMinutes(plan, short, pace) + ROOM.standings * passes + ROOM.twists + ROOM.final);
+const planEst = (plan, passes, short, pace) => Math.round(ROOM.brief + planMinutes(plan, short, pace) + ROOM.standings * passes + ROOM.twists - (audienceOf() === 'kids' ? 3 : 0) + ROOM.final);
 /* After a real night, this laptop's correction moves halfway towards what the night showed. Short or absurd runs teach nothing. */
 function learnPace(actualMin, plan, passes, short) {
   const base = planEst(plan, passes, short, 1);
@@ -187,15 +226,15 @@ function buildPlan(count, passes, target, short, rand, avoid) {
   const allowed = t => !avoid.includes(t);
   const ri = n => Math.floor(rand() * n);
   const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ri(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const seen = new Set(), parts = [];
+  const seen = new Set(), parts = [], quick = QUICK.filter(allowed);
   for (let i = 0; i < passes; i++) {
     const kind = i === 0 ? 'first' : (i === passes - 1 && passes >= 3 ? 'last' : 'middle');
-    const centre = kind === 'first' ? [['charades', 0.7]] : kind === 'middle' ? [['drawspy', 0.3], ['forehead', 0.75]] : [];
+    const centre = (kind === 'first' ? [['charades', 0.7]] : kind === 'middle' ? [['drawspy', 0.3], ['forehead', 0.75]] : []).filter(c => allowed(c[0]));
     const tail = i === passes - 1 ? ['fate'] : [];
     const need = Math.max(0, count - centre.length - tail.length);
     const anchors = ANCHOR[kind].filter(allowed).slice(0, need), rest = mix(POOL[kind].filter(t => allowed(t) && !anchors.includes(t)));
     const reg = anchors.concat(rest.filter(t => !seen.has(t)), rest.filter(t => seen.has(t))).slice(0, need);
-    while (reg.length < need) reg.push(QUICK[ri(QUICK.length)]);
+    while (reg.length < need) reg.push(quick[ri(quick.length)]);
     reg.forEach(t => seen.add(t));
     parts.push({ kind, centre, tail, reg });
   }
@@ -204,7 +243,7 @@ function buildPlan(count, passes, target, short, rand, avoid) {
     let best = null;
     parts.forEach(p => p.reg.forEach((t, k) => { const m = MIN[t] || 2; if (m > 1.8 && !ANCHOR[p.kind].includes(t) && (!best || m > best.m)) best = { p, k, m }; }));
     if (!best) break;
-    const opts = QUICK.filter(t => !best.p.reg.includes(t));
+    const opts = quick.filter(t => !best.p.reg.includes(t));
     best.p.reg[best.k] = opts.length ? opts[ri(opts.length)] : 'gold';
   }
   let plan = [];
@@ -248,6 +287,7 @@ function parseNames(text) {
   return out;
 }
 function newGame(names, d) {
+  const room = AUDIENCES.includes(d.audience) ? d.audience : 'family';
   const wall = wallOf(d, names.length);
   const T = names.length >= 9 ? 3 : 2;
   const players = names.map((name, i) => ({ id: i + 1, name, stars: 0, sauces: 0, maxSauce: 0, shield: 0, exempt: !!d.exempt[name], tribe: 0, out: false, picks: 0, noDirect: false }));
@@ -258,11 +298,11 @@ function newGame(names, d) {
     gifts: Array.from({ length: d.gifts }, (_, i) => ({ n: i + 1, owner: null })),
     wall, doors: Array.from({ length: wall }, (_, i) => ({ n: i + 1, done: false, type: null, note: '' })),
     passes: d.passes, pass: 0, queue: [], minutes: d.minutes, played: 0,
-    plan: d.rehearsal ? rehearsalPlan(total) : buildPlan(names.length, d.passes, d.minutes, d.mix !== 'full', null, d.forfeit === 'dares' ? NEEDS_SAUCE : []).plan,
+    plan: d.rehearsal ? rehearsalPlan(total) : buildPlan(names.length, d.passes, d.minutes, d.mix !== 'full', null, asideFor(d.forfeit, room)).plan,
     ev: { swap: !!d.rehearsal, cut: !!d.rehearsal }, used: {}, final: null, t0: null, nextId: names.length + 1, victim: 0,
-    seen: {}, log: [], briefed: !!d.rehearsal, briefStep: 0, stakes: STAKES[d.stakes] ? d.stakes : 'fair',
+    seen: {}, log: [], briefed: !!d.rehearsal, briefStep: 0, stakes: stakesOf(d), audience: room, noCut: room === 'kids',
     theme: THEMES[d.theme] ? d.theme : themeForDate(new Date()), occasion: String(d.occasion || '').slice(0, 28),
-    pack: PACKS[d.pack] && PACKS[d.pack].lang === LANG ? d.pack : firstPack(), forfeit: d.forfeit === 'dares' ? 'dares' : 'sauce'
+    pack: PACKS[d.pack] && PACKS[d.pack].lang === LANG ? d.pack : firstPack(), forfeit: room === 'kids' || d.forfeit === 'dares' ? 'dares' : 'sauce'
   };
 }
 /* Draw an item no one has seen yet tonight. A rehearsal only ever shows placeholder material. */
@@ -343,7 +383,7 @@ function dialog(o) {
   return new Promise(res => {
     const acts = h('div', { class: 'acts' });
     const m = openModal([head(o.kicker, o.title), sayLine(o.say), o.body && h('div', { class: 'mbody' }, o.body), acts], { wide: o.wide, cls: o.cls });
-    if (o.say) m.dataset.say = o.say;
+    if (o.say) m.dataset.say = worded(o.say);
     if (o.private) m.dataset.private = '1';
     (o.actions || OK).forEach(a => acts.append(btn(a.label, () => { closeModal(m); res(a.k); }, a.kind)));
   });
@@ -465,9 +505,9 @@ function cardShell(n, meta, label, type, owner) {
     onCancel: null,
     show(o) {
       return new Promise(res => {
-        kick.textContent = o.kicker || base;
-        ttl.textContent = o.title || meta.name;
-        setKids(say); say.hidden = !o.say; wrap.dataset.say = o.say || '';
+        kick.textContent = worded(o.kicker || base);
+        ttl.textContent = worded(o.title || meta.name);
+        setKids(say); say.hidden = !o.say; wrap.dataset.say = o.say ? worded(o.say) : '';
         if (o.say) add(say, [h('b', {}, 'مجری: '), o.say]);
         setKids(body); add(body, [o.body]);
         if (first && guide && !o.plain) intro();
@@ -475,7 +515,7 @@ function cardShell(n, meta, label, type, owner) {
         setKids(acts, ...(o.actions || OK).map(a => kbtn(a.label, () => res(a.k), a.kind, a.key)));
         // live: the clock is running or the order matters. The operator owns the controls and the host stays quiet.
         wrap.firstElementChild.dataset.phase = o.live ? 'live' : 'talk';
-        flag.hidden = !o.live; flag.textContent = o.flag || 'کنترل با اپراتور · مجری ساکت'; document.body.classList.toggle('is-live', !!o.live);
+        flag.hidden = !o.live; flag.textContent = worded(o.flag || 'کنترل با اپراتور · مجری ساکت'); document.body.classList.toggle('is-live', !!o.live);
         if (!o.live) { acts.classList.add('guard'); setTimeout(() => acts.classList.remove('guard'), 280); }
       });
     },
@@ -542,7 +582,7 @@ async function sauceFor(pid, o) {
   const soft = o.voluntary || champ;
   const acts = [{ k: 'ate', label: DARES ? 'انجام داد!' : 'خورد!', kind: 'hot' }];
   if (!soft && p.shield > 0 && stake().shields) acts.push({ k: 'shield', label: 'سپرش را خرج کرد', kind: 'primary' });
-  acts.push(soft ? { k: 'no', label: 'پشیمان شد', kind: 'ghost' } : { k: 'skip', label: 'جا زد (سه ستاره جریمه)', kind: 'ghost' });
+  acts.push(soft ? { k: 'no', label: 'پشیمان شد', kind: 'ghost' } : { k: 'skip', label: backOut() === 1 ? 'جا زد (یک ستاره جریمه)' : 'جا زد (سه ستاره جریمه)', kind: 'ghost' });
   const r = await dialog({
     kicker: o.voluntary ? 'معامله' : champ ? 'داوطلب' : 'مجازات', title: p.name, cls: 'saucem',
     body: [h('div', { class: 'sauce-big' }, h('small', {}, 'سسِ شماره‌ی'), h('b', {}, fa(level)), h('em', {}, heatName(level, S.sauceMax))),
@@ -554,7 +594,7 @@ async function sauceFor(pid, o) {
     const q = P(id);
     if (r === 'ate') { q.sauces++; q.maxSauce = Math.max(q.maxSauce || 0, level); if (champ) q.stars++; }
     else if (r === 'shield') q.shield--;
-    else if (r === 'skip') q.stars -= 3;
+    else if (r === 'skip') q.stars -= backOut();
   });
   if (r === 'ate') SFX.bad();
   return { eaten: r === 'ate', by: id, level, r };

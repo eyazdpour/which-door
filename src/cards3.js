@@ -88,7 +88,7 @@ Object.assign(TYPES, {
 
   hum: { name: 'زمزمه', icon: '🎶', tone: 'play',
     async run({ sh, pl }) {
-      const mates = members(pl.tribe).filter(p => p.id !== pl.id).map(p => p.id), sec = 60;
+      const mates = members(pl.tribe).filter(p => p.id !== pl.id).map(p => p.id), sec = pace(60);
       await sh.show({ title: 'زمزمه', say: pl.name + ' پشت به تلویزیون می‌نشیند. هم‌قبیله‌ای‌ها آهنگ را فقط زمزمه می‌کنند: بدونِ حتی یک کلمه!',
         body: [big('زمزمه‌کن‌ها: ' + (mates.length ? mates.map(i => P(i).name).join('، ') : 'همه‌ی جمع')), rules(['فقط «هوم‌هوم» و «لالالا»؛ شعر، اسمِ خواننده و اشاره ممنوع.', fa(sec) + ' ثانیه. هر آهنگِ درست یک ستاره، تا چهار ستاره.', 'اگر سه تا یا بیشتر شد، هر زمزمه‌کن هم یک ستاره می‌گیرد.'])],
         actions: [{ k: 'go', label: 'پشتش به ماست؛ برو!', kind: 'primary' }] });
@@ -98,7 +98,7 @@ Object.assign(TYPES, {
 
   proverb: { name: 'تهِ ضرب‌المثل', icon: '📜', tone: 'play',
     async run({ sh, pl }) {
-      const sec = 45;
+      const sec = pace(45);
       await sh.show({ title: 'تهِ ضرب‌المثل', say: pl.name + '، نیمه‌ی اولِ یک ضرب‌المثل روی صفحه می‌آید. تو باید تمامش کنی.',
         body: rules([fa(sec) + ' ثانیه. هر ضرب‌المثلِ درست یک ستاره، تا چهار ستاره.', 'بلد نبودی بگو «رد»؛ رد کردن جریمه ندارد.', 'داور جمع است: اگر معنی همان بود، قبول است.', 'هیچ‌کدام نشد: گردونه‌ی سس.']),
         actions: [{ k: 'go', label: 'آماده است؛ برو!', kind: 'primary' }] });
@@ -108,7 +108,7 @@ Object.assign(TYPES, {
 
   songword: { name: 'کلمه در آهنگ', icon: '🎤', tone: 'play',
     async run({ sh, pl }) {
-      const sec = 50;
+      const sec = pace(50);
       await sh.show({ title: 'کلمه در آهنگ', say: pl.name + '، یک کلمه روی صفحه می‌آید. یک تکه از هر آهنگی بخوان که آن کلمه تویش باشد.',
         body: rules([fa(sec) + ' ثانیه. هر کلمه‌ای که با آهنگ جواب دادی یک ستاره، تا چهار ستاره.', 'هر آهنگی به هر زبانی قبول است؛ فقط از خودت نساز!', 'گیر کردی بگو «رد»؛ رد کردن جریمه ندارد.', 'هیچ‌کدام نشد: گردونه‌ی سس.']),
         actions: [{ k: 'go', label: 'آماده است؛ برو!', kind: 'primary' }] });

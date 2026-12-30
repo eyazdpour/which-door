@@ -1,6 +1,6 @@
 {
  "id": "en-family",
- "name": "Family",
+ "name": "Classic",
  "about": "The plain English pack: words a table anywhere can play with.",
  "lang": "en",
  "lists": {
@@ -1362,5 +1362,703 @@
    "Take one harmless order each from three people in the room and carry out all three in a row.",
    "With your most serious face, sing the room a lullaby, all the way to the end."
   ]
+ },
+ "audiences": {
+  "kids": {
+   "forfeits": [
+    "Wiggle like a jellyfish for ten seconds.",
+    "Say your name in your tiniest mouse voice.",
+    "Hop on one foot five times.",
+    "Make your best animal sound; the others guess the animal.",
+    "Give the person next to you a high five and say one nice thing about them.",
+    "Walk once round the room like a penguin.",
+    "Stand like a statue for ten seconds while the others try to make you giggle.",
+    "Sing “Happy Birthday” to your shoe.",
+    "Count to ten in a robot voice.",
+    "Dance for ten seconds with no music.",
+    "Be a sleepy bear waking up after winter.",
+    "Tell everyone a joke. If you don't know one, make one up.",
+    "Until your next turn, end every sentence with “quack”.",
+    "Be a rock star for twenty seconds, air guitar and all."
+   ],
+   "dares": [
+    "Walk across the room like a crab.",
+    "Be a cat chasing a dot of light.",
+    "Tell us today's weather in the voice of a very sleepy giant.",
+    "Strike three superhero poses in a row.",
+    "Sing the alphabet as fast as you can.",
+    "Walk for ten seconds as if the floor were lava.",
+    "Sell us your sock as if it were the best toy in the world.",
+    "Count down from ten like a rocket launch, then blast off.",
+    "Show us how a dinosaur brushes its teeth.",
+    "Be a waiter and take everyone's order for a pretend dessert."
+   ],
+   "likely": [
+    "…eat dessert before dinner?",
+    "…make friends with a dragon?",
+    "…build the biggest pillow fort?",
+    "…get the giggles at bedtime?",
+    "…find the hidden treasure first?",
+    "…talk to animals as if they could answer?",
+    "…read under the covers after lights out?",
+    "…jump in every puddle on the way home?",
+    "…remember everybody's birthday?",
+    "…become an astronaut?",
+    "…share their last cookie?",
+    "…invent a new ice cream flavour?"
+   ],
+   "five": [
+    "three animals",
+    "three colours",
+    "three fruits",
+    "three things with wheels",
+    "three things at a playground",
+    "three animals that live in the sea",
+    "three things you eat for breakfast",
+    "three things that are red",
+    "three farm animals",
+    "three things in a school bag",
+    "three ice cream flavours",
+    "three things that can fly",
+    "three games you play outside",
+    "three things you wear in winter",
+    "three things that are cold",
+    "three shapes",
+    "three things in a kitchen",
+    "three pets",
+    "three things you do before bed",
+    "three sports",
+    "three things at a birthday party",
+    "three things that are round",
+    "three vegetables",
+    "three things you see in the sky"
+   ],
+   "yesno": [
+    "Do you like ice cream?",
+    "Is the sky green?",
+    "Are you a robot?",
+    "Do you have a nose?",
+    "Is it bedtime?",
+    "Can a fish ride a bicycle?",
+    "Do you like broccoli?",
+    "Are you taller than a giraffe?",
+    "Is today your birthday?",
+    "Do cats bark?",
+    "Are you sure?",
+    "Really?",
+    "Did you just say “no”?",
+    "Do you want a gift?",
+    "Is your name Banana?",
+    "Can you touch your nose?"
+   ],
+   "truthTopics": [
+    "my favourite food",
+    "school",
+    "pets and animals",
+    "my room",
+    "a trip I took",
+    "something I am good at",
+    "games I like",
+    "things that scare me"
+   ],
+   "duels": [
+    {
+     "t": "Rock, Paper, Scissors",
+     "d": "Best three out of five."
+    },
+    {
+     "t": "Staring Contest",
+     "d": "The first to blink loses."
+    },
+    {
+     "t": "Flamingo",
+     "d": "Stand on one leg with your arms crossed. The first foot down loses."
+    },
+    {
+     "t": "Don't Laugh!",
+     "d": "Eye to eye. The first to laugh loses. Everyone else may pull faces."
+    },
+    {
+     "t": "Thumb War",
+     "d": "One, two, three, four… best two out of three."
+    },
+    {
+     "t": "Statues",
+     "d": "Freeze! The first to move loses."
+    },
+    {
+     "t": "Animal Parade",
+     "d": "Take turns naming an animal. The first to stall for five seconds, or to say one twice, loses."
+    }
+   ],
+   "whoFamous": [
+    "a firefighter",
+    "a teacher",
+    "a doctor",
+    "a pirate",
+    "an astronaut",
+    "a chef",
+    "a police officer",
+    "a farmer",
+    "a clown",
+    "a magician",
+    "a princess",
+    "a king",
+    "a queen",
+    "a knight",
+    "a superhero",
+    "a pilot",
+    "a bus driver",
+    "a dentist",
+    "a baker",
+    "a painter",
+    "a singer",
+    "a football player",
+    "a ballerina",
+    "a vet",
+    "a mail carrier",
+    "a librarian",
+    "a lifeguard",
+    "a zookeeper",
+    "a detective",
+    "a builder"
+   ],
+   "whoChars": [
+    "Santa Claus",
+    "the Tooth Fairy",
+    "the Easter Bunny",
+    "Cinderella",
+    "Snow White",
+    "Pinocchio",
+    "Peter Pan",
+    "Little Red Riding Hood",
+    "the Big Bad Wolf",
+    "Goldilocks",
+    "one of the Three Little Pigs",
+    "Rapunzel",
+    "Sleeping Beauty",
+    "the Gingerbread Man",
+    "Humpty Dumpty",
+    "Aladdin",
+    "Robin Hood",
+    "Winnie-the-Pooh",
+    "Frosty the Snowman",
+    "Rudolph the Red-Nosed Reindeer",
+    "a mermaid",
+    "a dragon",
+    "a unicorn",
+    "a wizard",
+    "a fairy",
+    "a friendly giant",
+    "a robot",
+    "an elf",
+    "a genie"
+   ],
+   "whoThings": [
+    "an elephant",
+    "a giraffe",
+    "a penguin",
+    "a kangaroo",
+    "a monkey",
+    "a lion",
+    "a frog",
+    "a butterfly",
+    "a shark",
+    "a turtle",
+    "an owl",
+    "a rabbit",
+    "a cow",
+    "a duck",
+    "a dinosaur",
+    "a spider",
+    "a banana",
+    "a pizza",
+    "an ice cream cone",
+    "a birthday cake",
+    "a snowman",
+    "a rainbow",
+    "the Moon",
+    "a school bus",
+    "a fire truck",
+    "a bicycle",
+    "a balloon",
+    "a teddy bear",
+    "a kite",
+    "a rocket",
+    "an umbrella",
+    "a toothbrush"
+   ],
+   "charades": [
+    "brushing your teeth",
+    "eating spaghetti",
+    "riding a bike",
+    "swimming",
+    "flying like a bird",
+    "hopping like a frog",
+    "being a monkey",
+    "building a snowman",
+    "blowing out candles",
+    "playing the drums",
+    "walking a dog",
+    "sleeping",
+    "sneezing",
+    "being a robot",
+    "kicking a ball",
+    "climbing a ladder",
+    "eating an ice cream that is melting",
+    "being an elephant",
+    "skipping rope",
+    "flying a kite",
+    "washing your hands",
+    "being a cat",
+    "blowing up a balloon",
+    "opening a gift",
+    "putting on your shoes",
+    "being a superhero",
+    "fishing",
+    "being a penguin",
+    "throwing a snowball",
+    "driving a car",
+    "reading a book",
+    "licking a lollipop"
+   ],
+   "clueWords": [
+    "dog",
+    "cat",
+    "apple",
+    "school",
+    "snow",
+    "ball",
+    "bed",
+    "pizza",
+    "rain",
+    "birthday",
+    "tree",
+    "bus",
+    "banana",
+    "shoe",
+    "moon",
+    "fish",
+    "cake",
+    "robot",
+    "beach",
+    "teddy bear",
+    "pencil",
+    "milk",
+    "rabbit",
+    "train"
+   ],
+   "lips": [
+    "I'm hungry",
+    "Happy birthday!",
+    "It's my turn",
+    "I love you",
+    "Good night",
+    "Where is my shoe?",
+    "I want ice cream",
+    "Look at me!",
+    "It's snowing",
+    "Let's play",
+    "I'm sleepy",
+    "Thank you",
+    "One more time",
+    "Is it cake?",
+    "I see a dog",
+    "Hello there",
+    "It wasn't me",
+    "Catch the ball",
+    "Time for bed",
+    "Who is it?"
+   ],
+   "taboo": [
+    {
+     "w": "dog",
+     "x": [
+      "bark",
+      "pet",
+      "puppy"
+     ]
+    },
+    {
+     "w": "snowman",
+     "x": [
+      "snow",
+      "carrot",
+      "winter"
+     ]
+    },
+    {
+     "w": "pizza",
+     "x": [
+      "cheese",
+      "slice",
+      "round"
+     ]
+    },
+    {
+     "w": "school",
+     "x": [
+      "teacher",
+      "learn",
+      "class"
+     ]
+    },
+    {
+     "w": "banana",
+     "x": [
+      "yellow",
+      "monkey",
+      "fruit"
+     ]
+    },
+    {
+     "w": "bed",
+     "x": [
+      "sleep",
+      "pillow",
+      "night"
+     ]
+    },
+    {
+     "w": "rain",
+     "x": [
+      "water",
+      "umbrella",
+      "cloud"
+     ]
+    },
+    {
+     "w": "birthday",
+     "x": [
+      "cake",
+      "candles",
+      "party"
+     ]
+    },
+    {
+     "w": "cat",
+     "x": [
+      "meow",
+      "pet",
+      "kitten"
+     ]
+    },
+    {
+     "w": "ball",
+     "x": [
+      "round",
+      "kick",
+      "bounce"
+     ]
+    },
+    {
+     "w": "ice cream",
+     "x": [
+      "cold",
+      "cone",
+      "sweet"
+     ]
+    },
+    {
+     "w": "moon",
+     "x": [
+      "night",
+      "sky",
+      "round"
+     ]
+    },
+    {
+     "w": "fish",
+     "x": [
+      "water",
+      "swim",
+      "sea"
+     ]
+    },
+    {
+     "w": "shoe",
+     "x": [
+      "foot",
+      "sock",
+      "laces"
+     ]
+    },
+    {
+     "w": "tree",
+     "x": [
+      "leaves",
+      "green",
+      "wood"
+     ]
+    },
+    {
+     "w": "bus",
+     "x": [
+      "school",
+      "driver",
+      "wheels"
+     ]
+    },
+    {
+     "w": "milk",
+     "x": [
+      "cow",
+      "white",
+      "drink"
+     ]
+    },
+    {
+     "w": "teddy bear",
+     "x": [
+      "toy",
+      "soft",
+      "hug"
+     ]
+    },
+    {
+     "w": "rabbit",
+     "x": [
+      "ears",
+      "hop",
+      "carrot"
+     ]
+    },
+    {
+     "w": "sun",
+     "x": [
+      "hot",
+      "yellow",
+      "sky"
+     ]
+    }
+   ],
+   "whispers": [
+    "The cat wore red boots to the party.",
+    "Three frogs ate pancakes on the roof.",
+    "My teddy bear is afraid of bananas.",
+    "The moon is made of blue cheese today.",
+    "A penguin drove the bus to school.",
+    "Grandpa's hat is full of jelly beans.",
+    "Five ducks went shopping for socks.",
+    "The dragon sneezed and popped the balloons.",
+    "My dog can count to seven in the bath.",
+    "A tiny elephant lives under my bed.",
+    "The snowman ate all the carrots.",
+    "Two owls played the drums at midnight.",
+    "The pirate lost his sandwich in the sand.",
+    "A purple cow jumped over the bus.",
+    "The robot wants pizza for breakfast.",
+    "Seven monkeys borrowed my toothbrush.",
+    "The fish wore a hat to the wedding.",
+    "Our teacher rides a unicorn on Fridays.",
+    "A sleepy giraffe yawned in the library.",
+    "The baker baked a cake as big as a car."
+   ],
+   "tunes": [
+    "Happy Birthday",
+    "Twinkle, Twinkle, Little Star",
+    "Old MacDonald Had a Farm",
+    "Row, Row, Row Your Boat",
+    "The Wheels on the Bus",
+    "Baby Shark",
+    "If You're Happy and You Know It",
+    "Jingle Bells",
+    "Mary Had a Little Lamb",
+    "London Bridge Is Falling Down",
+    "Itsy Bitsy Spider",
+    "Baa, Baa, Black Sheep",
+    "Head, Shoulders, Knees and Toes",
+    "Frère Jacques",
+    "The Alphabet Song",
+    "Humpty Dumpty",
+    "Hickory Dickory Dock",
+    "Pop Goes the Weasel",
+    "Five Little Ducks",
+    "B-I-N-G-O",
+    "We Wish You a Merry Christmas",
+    "Let It Go",
+    "The Hokey Pokey",
+    "Ring Around the Rosie"
+   ],
+   "songwords": [
+    "star",
+    "sun",
+    "rain",
+    "baby",
+    "love",
+    "happy",
+    "moon",
+    "snow",
+    "dance",
+    "sky",
+    "day",
+    "night",
+    "little",
+    "home",
+    "tree",
+    "bus",
+    "boat",
+    "farm",
+    "bells",
+    "birthday",
+    "shark",
+    "sheep",
+    "duck",
+    "friend"
+   ],
+   "meld": [
+    "a fruit",
+    "a colour",
+    "an animal",
+    "a pet",
+    "a number from one to five",
+    "an ice cream flavour",
+    "a sport",
+    "a toy",
+    "something at the beach",
+    "a pizza topping",
+    "a day of the week",
+    "a farm animal",
+    "something you wear",
+    "a vegetable",
+    "a superhero"
+   ],
+   "familCats": [
+    "name",
+    "animal",
+    "food",
+    "colour",
+    "something in a house",
+    "toy or game",
+    "place"
+   ],
+   "twisters": [
+    "Toy boat",
+    "Red lorry, yellow lorry",
+    "She sells seashells",
+    "Fresh fried fish",
+    "Six sticky skeletons",
+    "Greek grapes",
+    "A big black bug",
+    "Three free throws",
+    "Unique New York",
+    "Good blood, bad blood",
+    "Zebras zig and zebras zag",
+    "Four fine fresh fish"
+   ],
+   "hoops": [
+    "every number that ends in 0 or 5",
+    "every even number",
+    "every number with a 3 in it",
+    "every number that ends in 0"
+   ],
+   "orders": [
+    "first letter of your first name, in alphabetical order",
+    "birthday month, from January to December",
+    "number of letters in your first name, from fewest to most",
+    "shoe size, from smallest to largest",
+    "number of brothers and sisters, from fewest to most"
+   ]
+  },
+  "friends": {
+   "forfeits": [
+    "Until your next turn, speak only in questions.",
+    "Until your next turn, narrate everything you do in the third person.",
+    "Give a thirty-second speech on why you deserve to win tonight.",
+    "Do a dramatic reading of the nearest label, box or book spine.",
+    "Act out your morning routine at triple speed.",
+    "Lip-sync a power ballad for twenty seconds, with full drama.",
+    "Walk a catwalk across the room; the room provides the commentary.",
+    "Roast yourself for thirty seconds. Only yourself.",
+    "Serenade the person on your left with a song the room chooses.",
+    "Propose to the nearest houseplant: one knee, and a speech.",
+    "The room picks a pose. Hold it until your next turn.",
+    "Wear your top layer backwards until your next turn.",
+    "Re-enact the last time you were truly embarrassed, playing every part yourself.",
+    "Take one harmless order each from three people in the room and carry out all three in a row."
+   ],
+   "dares": [
+    "Give a wedding toast for two objects in this room.",
+    "Sell us the least valuable thing in your pockets or bag as if it were priceless.",
+    "Deliver tonight's party as breaking news.",
+    "Perform a thirty-second infomercial for the couch.",
+    "Explain the rules of a sport you clearly do not understand.",
+    "Give a motivational speech to the snack table.",
+    "Describe your day as a nature documentary, in the narrator's voice.",
+    "Argue with passion, for one minute, that cereal is a soup.",
+    "Recreate a famous movie scene with sound effects only; the room guesses.",
+    "Give your acceptance speech for Most Dramatic Guest of the Night."
+   ],
+   "likely": [
+    "…reply-all by mistake?",
+    "…eat the last slice and deny it?",
+    "…win an argument they know they are wrong about?",
+    "…fall asleep at their own party?",
+    "…turn up two hours late with one coffee, for themselves?",
+    "…become a meme?",
+    "…talk their way out of a parking ticket?",
+    "…start a conga line at a wedding?",
+    "…get lost in their own neighbourhood?",
+    "…bring a spreadsheet on holiday?",
+    "…laugh at the wrong moment in a serious meeting?",
+    "…forget the name of someone they were introduced to a minute ago?",
+    "…watch a whole series in one weekend and call it research?",
+    "…send a voice note longer than a podcast?"
+   ],
+   "truthTopics": [
+    "a job interview",
+    "a road trip",
+    "a kitchen disaster",
+    "my worst haircut",
+    "something I believed as a child",
+    "a gift I pretended to like",
+    "my first concert",
+    "a lie I told a teacher",
+    "the strangest thing I have eaten",
+    "a time I got lost"
+   ],
+   "yesno": [
+    "Have you ever re-gifted a gift?",
+    "Do you think you're the funniest person here?",
+    "Would you lend me your car?",
+    "Have you ever pretended to like a gift?",
+    "Are you a good driver?",
+    "Did you practise for tonight?",
+    "Do you secretly want to win?",
+    "Is that your final answer?",
+    "Would you survive a zombie apocalypse?",
+    "Do you talk to yourself?",
+    "Are you lying right now?",
+    "Have you ever blamed the dog?",
+    "Do you trust the person on your left?",
+    "Did you just say “no”?",
+    "Are you sure?",
+    "Really?",
+    "Would you eat the last slice without asking?",
+    "Have you ever laughed at a joke you didn't get?"
+   ],
+   "five": [
+    "three excuses for leaving a party early",
+    "three things you should not say at a job interview",
+    "three terrible names for a pet",
+    "three reasons to cancel plans",
+    "three things in every junk drawer",
+    "three overrated foods",
+    "three things people pretend to understand",
+    "three bad superpowers",
+    "three ways to end a phone call",
+    "three reasons the Wi-Fi is slow",
+    "three things people post too much",
+    "three terrible first-date ideas",
+    "three things you would grab if the fire alarm went off",
+    "three lies people tell on a résumé",
+    "three things you would ban at weddings",
+    "three passwords everybody has used",
+    "three sounds that ruin a quiet morning",
+    "three excuses for being late",
+    "three things at the back of every fridge",
+    "three jobs you would be terrible at"
+   ]
+  }
  }
 }

@@ -114,7 +114,7 @@ function charadeRound(sh, t) {
     const word = h('div', { class: 'bigword', 'data-hush': '' }), cnt = h('div', { class: 'count' });
     const count = () => { cnt.textContent = 'درست: ' + fa(n); };
     const next = () => { word.textContent = drawFrom('charades'); count(); };
-    const tm = sh.timer(S.short ? 45 : 60, { onEnd: () => { over = true; stage(); } });
+    const tm = sh.timer(pace(S.short ? 45 : 60), { onEnd: () => { over = true; stage(); } });
     function stage() {
       if (over) { word.textContent = 'وقت تمام شد'; word.classList.add('sm'); }
       const pad = over
@@ -152,7 +152,7 @@ const levelOpts = note => Array.from({ length: S.sauceMax }, (_, i) => ({ k: i +
 const TYPES = {
   who: { name: 'کیستم؟', icon: '🎭', tone: 'play',
     async run({ sh, pl }) {
-      const r = await hotSeat(sh, pl, 60);
+      const r = await hotSeat(sh, pl, pace(60));
       if (r.ok) { addStars(pl.id, 3); SFX.win(); await sh.show({ title: 'درست بود!', body: big(pl.name + ' سه ستاره گرفت.') }); return 'سه ستاره'; }
       SFX.bad(); await sauceFor(pl.id, { reason: 'اسمش را پیدا نکرد.' }); return 'گردونه';
     } },
@@ -185,7 +185,7 @@ const TYPES = {
 
   charades: { name: 'نبردِ قبیله‌ها', icon: '🎬', tone: 'big',
     async run({ sh }) {
-      const tribes = liveTribes(), sec = S.short ? 45 : 60;
+      const tribes = liveTribes(), sec = pace(S.short ? 45 : 60);
       await sh.show({ title: 'نبردِ قبیله‌ها', say: 'پانتومیمِ برعکس! یک نفر حدس می‌زند و بقیه‌ی قبیله بی‌صدا اجرا می‌کنند.', body: rules(['از هر قبیله یک نفر پشت به تلویزیون می‌نشیند.', 'کلمه روی تلویزیون می‌آید؛ هم‌قبیله‌ای‌ها بدونِ صدا اجرا می‌کنند.', 'هر قبیله ' + fa(sec) + ' ثانیه. هر کلمه‌ی درست یک امتیاز.', 'قبیله‌ی برنده: هر عضو سه ستاره و یک کادو برای قبیله. قبیله‌ی آخر: یک نفر پای گردونه.']), actions: [{ k: 'go', label: 'شروع', kind: 'primary' }] });
       const score = {};
       for (const t of tribes) {
@@ -472,13 +472,14 @@ const TYPES = {
 
   memory: { name: 'قفسه‌ی حافظه', icon: '🧠', tone: 'play',
     async run({ sh, pl }) {
-      await sh.show({ title: 'قفسه‌ی حافظه', say: pl.name + '، خوب نگاه کن. قفسه چند ثانیه دیده می‌شود، بعد پرده می‌افتد و یک چیز عوض می‌شود.', body: rules(['هشت چیز روی قفسه است؛ ده ثانیه نگاه کن.', 'بعد از پرده بگو کدام عوض شده.', 'درست گفتی: دو ستاره.']), actions: [{ k: 'go', label: 'قفسه را نشان بده', kind: 'primary' }] });
+      const look = pace(10);
+      await sh.show({ title: 'قفسه‌ی حافظه', say: pl.name + '، خوب نگاه کن. قفسه چند ثانیه دیده می‌شود، بعد پرده می‌افتد و یک چیز عوض می‌شود.', body: rules([look === 10 ? 'هشت چیز روی قفسه است؛ ده ثانیه نگاه کن.' : 'هشت چیز روی قفسه است؛ ' + fa(look) + ' ثانیه نگاه کن.', 'بعد از پرده بگو کدام عوض شده.', 'درست گفتی: دو ستاره.']), actions: [{ k: 'go', label: 'قفسه را نشان بده', kind: 'primary' }] });
       const items = shuffle(DATA.shelf).slice(0, 9), shown = items.slice(0, 8), slot = rnd(8);
       const grid = h('div', { class: 'shelf', 'data-hush': '' }), note = h('div', { class: 'cat' });
       const paint = (arr, mode) => { setKids(grid, ...arr.map((e, i) => h('div', { class: 'slot' + (mode === 'cover' ? ' cover' : '') + (mode === 'mark' && i === slot ? ' hit' : '') }, mode === 'cover' ? '' : e))); };
       paint(shown); note.textContent = 'خوب نگاه کن…';
       sh.show({ title: 'قفسه‌ی حافظه', live: true, body: [grid, note], actions: [] });
-      await sh.wait(10000);
+      await sh.wait(look * 1000);
       paint(shown, 'cover'); note.textContent = 'پرده!'; SFX.tock();
       await sh.wait(1800);
       const after = shown.slice(); after[slot] = items[8];
@@ -538,8 +539,8 @@ const TYPES = {
 
   order: { name: 'صفِ بی‌صدا', icon: '🤫', tone: 'play',
     async run({ sh }) {
-      const q = drawFrom('orders'), t = sh.timer(60);
-      await sh.show({ title: 'صفِ بی‌صدا', say: 'همه با هم، بدونِ یک کلمه حرف! به ترتیبی که می‌گویم صف بکشید. اگر درست بود، همه ستاره می‌گیرند.', body: [h('p', { class: 'bigword sm' }, q), rules(['حرف زدن و لب‌خوانی ممنوع؛ فقط اشاره.', 'هر کس نمی‌خواهد بلند شود، نشسته با اشاره جایش را بگوید.', 'یک دقیقه وقت دارید.'])], actions: [{ k: 'go', label: 'شروع', kind: 'primary' }] });
+      const sec = pace(60), q = drawFrom('orders'), t = sh.timer(sec);
+      await sh.show({ title: 'صفِ بی‌صدا', say: 'همه با هم، بدونِ یک کلمه حرف! به ترتیبی که می‌گویم صف بکشید. اگر درست بود، همه ستاره می‌گیرند.', body: [h('p', { class: 'bigword sm' }, q), rules(['حرف زدن و لب‌خوانی ممنوع؛ فقط اشاره.', 'هر کس نمی‌خواهد بلند شود، نشسته با اشاره جایش را بگوید.', sec === 60 ? 'یک دقیقه وقت دارید.' : fa(sec) + ' ثانیه وقت دارید.'])], actions: [{ k: 'go', label: 'شروع', kind: 'primary' }] });
       t.start();
       await sh.show({ title: q, live: true, body: [t.el], actions: [{ k: 'chk', label: 'صف آماده است؛ بررسی کنیم', kind: 'primary xl', key: 'Space' }] });
       t.stop();

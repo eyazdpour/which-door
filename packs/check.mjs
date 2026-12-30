@@ -10,6 +10,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 /* Every list a game draws from: its kind, the fewest entries a night needs, and what it is for. */
 /* The countries a pack may name as its home. The page tells them apart by the laptop's time zone (HOMES in src/core.js). */
 export const HOMES = ['CA'];
+/* The rooms a pack may carry lists of its own for ("audiences"). A family night plays with the pack's own lists. */
+export const ROOMS = ['kids', 'friends'];
 export const LISTS = {
   whoFamous: ['text', 20, 'famous people, for the game where a player guesses who they are'],
   whoChars: ['text', 20, 'characters from stories and films, for the same game'],
@@ -57,6 +59,48 @@ export function resolve(pack, all) {
   }
   return lists;
 }
+/* The lists a pack plays with in one kind of room instead of its own: the ones it carries for that room, on top of the ones the pack
+   it builds on carries. A list written for the room always outranks a list written for everyone, whichever of the two packs holds it. */
+export function resolveRoom(pack, all, room) {
+  const seen = [];
+  let lists = {};
+  for (let p = pack; p; p = p.base ? all[p.base] : null) {
+    if (seen.includes(p.id)) break;
+    seen.push(p.id);
+    const own = p.audiences && typeof p.audiences === 'object' && p.audiences[room];
+    if (own && typeof own === 'object' && !Array.isArray(own)) lists = Object.assign({}, own, lists);
+  }
+  return lists;
+}
+/* One list against its rules: its kind, the fewest entries, nothing twice. `at` names the list in the message. */
+function checkList(k, v, say, at, own) {
+  const [kind, min, what] = LISTS[k];
+  if (kind === 'groups') {
+    if (typeof v !== 'object' || Array.isArray(v)) { say(`${at} should be groups in curly brackets: a group name, then a list of words.`); return; }
+    const g = Object.keys(v);
+    if (g.length < min) say(`${at} needs at least ${min} groups and has ${g.length}. Add ${min - g.length} more.`);
+    for (const n of g) {
+      if (!Array.isArray(v[n]) || !v[n].every(isText)) { say(`${at}, group "${n}": should be a list of words in quotes.`); continue; }
+      if (v[n].length < 10) say(`${at}, group "${n}" needs at least 10 words and has ${v[n].length}. Add ${10 - v[n].length} more.`);
+      const dup = v[n].find((x, i) => v[n].indexOf(x) !== i); if (dup) say(`${at}, group "${n}" has "${dup}" twice. Remove one.`);
+    }
+    return;
+  }
+  if (!Array.isArray(v)) { say(`${at} should be a list in square brackets.`); return; }
+  if (v.length < min) say(`${at}${own} needs at least ${min} entries and has ${v.length}. Add ${min - v.length} more: ${what}.`);
+  v.forEach((x, i) => {
+    const here = `${at}, entry ${i + 1}`;
+    if (kind === 'text') { if (!isText(x)) say(`${here}: should be words in quotes, and is ${JSON.stringify(x)}.`); }
+    else if (!x || typeof x !== 'object' || Array.isArray(x)) say(`${here}: should be in curly brackets.`);
+    else if (kind === 'duel') { if (!isText(x.t) || !isText(x.d)) say(`${here}: needs a title "t" and a description "d", both in quotes.`); }
+    else if (kind === 'picture') { if (!isText(x.e) || !isText(x.a)) say(`${here}: needs the pictures "e" and the answer "a", both in quotes.`); }
+    else if (kind === 'taboo') { if (!isText(x.w) || !Array.isArray(x.x) || x.x.length !== 3 || !x.x.every(isText)) say(`${here}: needs the word "w" and exactly three forbidden words in "x".`); }
+    else if (kind === 'flier') { if (!isText(x.w) || typeof x.f !== 'boolean') say(`${here}: needs the word "w" and "f" as true or false, without quotes.`); }
+  });
+  const key = x => typeof x === 'string' ? x : x && (x.w || x.a || x.t);
+  const dup = v.map(key).find((x, i, a) => x && a.indexOf(x) !== i); if (dup) say(`${at} has "${dup}" twice. Remove one.`);
+  if (kind === 'flier' && v.every(x => x && typeof x.f === 'boolean')) { const up = v.filter(x => x.f).length; if (up < 10 || v.length - up < 10) say(`${at} needs at least ten things that fly and ten that do not; it has ${up} and ${v.length - up}.`); }
+}
 /* Everything wrong with one pack, as sentences someone who is not a programmer can act on. An empty answer means the pack is good. */
 export function checkPack(pack, all = {}) {
   const out = [], say = m => out.push(`Pack "${pack && pack.id ? pack.id : '?'}": ${m}`);
@@ -73,34 +117,22 @@ export function checkPack(pack, all = {}) {
   }
   for (const k of Object.keys(pack.lists)) if (!LISTS[k]) say(`the list "${k}" is not one the game knows.${near(k)}`);
   const lists = resolve(pack, all);
-  for (const [k, [kind, min, what]] of Object.entries(LISTS)) {
+  for (const [k, [, , what]] of Object.entries(LISTS)) {
     const v = lists[k], own = Object.prototype.hasOwnProperty.call(pack.lists, k) ? '' : ` (taken from "${pack.base}")`;
     if (v == null) { say(`the list "${k}" is missing: ${what}.${pack.base ? '' : ' A pack that builds on another one ("base") may leave lists out; this one stands alone, so it needs them all.'}`); continue; }
-    if (kind === 'groups') {
-      if (typeof v !== 'object' || Array.isArray(v)) { say(`"${k}" should be groups in curly brackets: a group name, then a list of words.`); continue; }
-      const g = Object.keys(v);
-      if (g.length < min) say(`"${k}" needs at least ${min} groups and has ${g.length}. Add ${min - g.length} more.`);
-      for (const n of g) {
-        if (!Array.isArray(v[n]) || !v[n].every(isText)) { say(`"${k}", group "${n}": should be a list of words in quotes.`); continue; }
-        if (v[n].length < 10) say(`"${k}", group "${n}" needs at least 10 words and has ${v[n].length}. Add ${10 - v[n].length} more.`);
-        const dup = v[n].find((x, i) => v[n].indexOf(x) !== i); if (dup) say(`"${k}", group "${n}" has "${dup}" twice. Remove one.`);
+    checkList(k, v, say, `the list "${k}"`, own);
+  }
+  // lists for one kind of room take the place of the pack's own on such a night, and are held to the same rules
+  if (pack.audiences != null) {
+    if (typeof pack.audiences !== 'object' || Array.isArray(pack.audiences)) say('"audiences" should be in curly brackets: a room ("kids" or "friends"), then the lists that room plays with instead of the pack\'s own.');
+    else for (const [room, own] of Object.entries(pack.audiences)) {
+      if (!ROOMS.includes(room)) { say(`"audiences" has "${room}", which is not a room the game knows. The rooms are: ${ROOMS.join(', ')}. (A family night plays with the pack's own lists.)`); continue; }
+      if (!own || typeof own !== 'object' || Array.isArray(own)) { say(`"audiences", "${room}": should hold lists by name, in curly brackets.`); continue; }
+      for (const [k, v] of Object.entries(own)) {
+        if (!LISTS[k]) { say(`for "${room}", the list "${k}" is not one the game knows.${near(k)}`); continue; }
+        checkList(k, v, say, `for "${room}", the list "${k}"`, '');
       }
-      continue;
     }
-    if (!Array.isArray(v)) { say(`"${k}" should be a list in square brackets.`); continue; }
-    if (v.length < min) say(`the list "${k}"${own} needs at least ${min} entries and has ${v.length}. Add ${min - v.length} more: ${what}.`);
-    v.forEach((x, i) => {
-      const at = `the list "${k}", entry ${i + 1}`;
-      if (kind === 'text') { if (!isText(x)) say(`${at}: should be words in quotes, and is ${JSON.stringify(x)}.`); }
-      else if (!x || typeof x !== 'object' || Array.isArray(x)) say(`${at}: should be in curly brackets.`);
-      else if (kind === 'duel') { if (!isText(x.t) || !isText(x.d)) say(`${at}: needs a title "t" and a description "d", both in quotes.`); }
-      else if (kind === 'picture') { if (!isText(x.e) || !isText(x.a)) say(`${at}: needs the pictures "e" and the answer "a", both in quotes.`); }
-      else if (kind === 'taboo') { if (!isText(x.w) || !Array.isArray(x.x) || x.x.length !== 3 || !x.x.every(isText)) say(`${at}: needs the word "w" and exactly three forbidden words in "x".`); }
-      else if (kind === 'flier') { if (!isText(x.w) || typeof x.f !== 'boolean') say(`${at}: needs the word "w" and "f" as true or false, without quotes.`); }
-    });
-    const key = x => typeof x === 'string' ? x : x && (x.w || x.a || x.t);
-    const dup = v.map(key).find((x, i, a) => x && a.indexOf(x) !== i); if (dup) say(`the list "${k}" has "${dup}" twice. Remove one.`);
-    if (kind === 'flier' && v.every(x => x && typeof x.f === 'boolean')) { const up = v.filter(x => x.f).length; if (up < 10 || v.length - up < 10) say(`the list "flies" needs at least ten things that fly and ten that do not; it has ${up} and ${v.length - up}.`); }
   }
   return out;
 }
@@ -123,10 +155,11 @@ export function readPacks(dir = HERE) {
 export function bundle(packs) {
   const rank = id => (id === 'fa-family' ? '0' : '1') + (packs[id].lang || 'fa') + (packs[id].base ? '1' : '0') + id;
   const ids = Object.keys(packs).sort((a, b) => rank(a).localeCompare(rank(b)));
-  return Object.fromEntries(ids.map(id => [id, { name: packs[id].name, about: packs[id].about || '', lang: packs[id].lang || 'fa', home: packs[id].home || '', lists: resolve(packs[id], packs) }]));
+  return Object.fromEntries(ids.map(id => [id, { name: packs[id].name, about: packs[id].about || '', lang: packs[id].lang || 'fa', home: packs[id].home || '', lists: resolve(packs[id], packs), aud: Object.fromEntries(ROOMS.map(r => [r, resolveRoom(packs[id], packs, r)]).filter(x => Object.keys(x[1]).length)) }]));
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { packs, problems } = readPacks();
   if (problems.length) { console.error(problems.join('\n')); console.error(`\n${problems.length} thing${problems.length === 1 ? '' : 's'} to fix.`); process.exit(1); }
-  console.log(Object.values(packs).map(p => `${p.id}: «${p.name}»${p.base ? ' (builds on ' + p.base + ')' : ''}, ${Object.keys(p.lists).length} lists of its own`).join('\n') + '\nAll packs are complete.');
+  const rooms = p => ROOMS.filter(r => p.audiences && p.audiences[r]).map(r => `${Object.keys(p.audiences[r]).length} for ${r}`).join(', ');
+  console.log(Object.values(packs).map(p => `${p.id}: «${p.name}»${p.base ? ' (builds on ' + p.base + ')' : ''}, ${Object.keys(p.lists).length} lists of its own${rooms(p) ? '; ' + rooms(p) : ''}`).join('\n') + '\nAll packs are complete.');
 }

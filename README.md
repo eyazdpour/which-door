@@ -6,7 +6,7 @@
 
 A wall of numbered doors on the TV. Behind each one: a party game, a wrapped gift, a hot-sauce dare or a twist.
 
-[فارسی](README.fa.md) · [Quick start](#quick-start) · [How a night runs](#how-a-night-runs) · [Languages](#languages-and-the-canadian-edition) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+[فارسی](README.fa.md) · [Quick start](#quick-start) · [How a night runs](#how-a-night-runs) · [Who's here](#whos-here-children-family-or-friends) · [Languages](#languages-and-the-canadian-edition) · [An AI host](kit/START-HERE.md) · [Roadmap](ROADMAP.md)
 
 [![build](https://github.com/eyazdpour/which-door/actions/workflows/ci.yml/badge.svg)](https://github.com/eyazdpour/which-door/actions/workflows/ci.yml)
 ![licence: MIT](https://img.shields.io/badge/licence-MIT-2ea44f)
@@ -27,9 +27,10 @@ The name is the question the host asks on every turn. The game was written in Pe
 - **Everyone gets the same chances.** Each player chooses the same number of doors, in complete rounds. Late guests catch up.
 - **Mistakes are cheap.** Any step can be undone, any card can be cancelled, and a closed browser picks up where it stopped.
 - **The show is different every time.** The running order is shuffled for each new game while the shape of the evening stays the same.
+- **It reads the room.** One setting says who is at the table: children, a family of all ages, or friends. The forfeits, the clocks, the words, which games come up and the host's manner all follow.
 - **It dresses for the occasion.** Eight themes: Christmas, New Year's Eve, Nowruz, Yalda, Canada Day, Thanksgiving, a winter night under the northern lights, and a celebration with a title of your own. The game suggests one from the date.
 - **No hot sauce in the house?** The wheel hands out dares instead.
-- **It can have a voice.** An optional AI host follows a playbook, has a character, and speaks the language on the screen.
+- **It can have a voice.** An optional AI host follows a playbook, has a character, and speaks the language on the screen. [Start here](kit/START-HERE.md) to set one up.
 
 | | |
 |---|---|
@@ -53,13 +54,13 @@ The same wall in the other seven themes:
    - Windows: double-click `kit/start.cmd`.
    - macOS and Linux: run `./start.sh` inside `kit`.
    - No Node.js? Open `kit/index.html` in a browser. Everything works except the phones.
-3. **Set the table.** Mirror the laptop to the TV, type the players' names, one per line in seating order, and press **“Draw the teams”**.
+3. **Set the table.** Mirror the laptop to the TV, say who is at the table under **“Who's here”**, type the players' names, one per line in seating order, and press **“Draw the teams”**.
 
 The page opens in English, or in Persian if your browser speaks Persian. The switch is at the top of the first screen.
 
-[`kit/LAUNCH.md`](kit/LAUNCH.md) covers the phones, the rehearsal mode, the settings and what to do when something goes wrong. It contains no spoilers.
+[`kit/LAUNCH.md`](kit/LAUNCH.md) covers the phones, the rehearsal mode, the settings and what to do when something goes wrong. [`kit/START-HERE.md`](kit/START-HERE.md) sets up an AI host. Neither contains spoilers.
 
-> **Planning to play too?** Read `kit/LAUNCH.md` and nothing else. The host's playbook (`kit/AGENTS.md`), the content packs, the language files and the source list every surprise.
+> **Planning to play too?** Read those two and nothing else. The host's playbook and notes (`kit/AGENTS.md`, `kit/HOST-NOTES.md`), the content packs, the language files and the source list every surprise.
 
 ### What to have ready
 
@@ -91,13 +92,33 @@ The first screen shows an estimate of the running time that allows for explainin
 | **The operator** | Sits at the laptop. Clicks through cards and presses the keys during timed rounds. Can play too, with a helper for their own turns. |
 | **The host** | Talks: announces, explains, teases. A person with the playbook, or an AI voice host. |
 
+## Who's here: children, family or friends
+
+The first setting on the first screen is who is at the table. It sets the tone of the whole night.
+
+| | **“Kids”** | **“Family”** | **“Friends”** |
+|---|---|---|---|
+| The wheel | Small, silly dares. No hot sauce at all | Hot sauce, or dares if the house has none | Hot sauce or dares, and the dares are bolder |
+| Saying no to a forfeit | Always allowed; costs one star | Always allowed; costs three | Always allowed; costs three |
+| Stakes | The gentlest, and fixed there | Your choice; starts in the middle | Starts at the top; lower it if you like |
+| Clocks | Half as long again | As the game was written | About a fifth shorter |
+| Words | Simpler lists, written for children | The pack's own | Cheekier lists, written for adults |
+| Games | The gentler ones only, and nobody is taken out of the race for the grand prize | All of them | All of them |
+| The host | Patient and plain; hypes everyone, teases no one | Warm and clean | Quicker and drier |
+
+**“Family”** is how the game has always played, and it is where a new night starts.
+
+Some things are the same in every room, because the game cannot know who is at the table: forfeits are voluntary, a guest marked as sitting out is never asked, and nothing teases a person rather than a choice. There is nothing sexual and no drinking forfeit in any list, and no joke about anyone's body, age, accent, money, health, faith or politics. The tests read every list for every room and fail if one drifts.
+
+The room's lists live in the content packs, beside the pack's own; [`packs/README.md`](packs/README.md) shows how to write them.
+
 ## Languages and the Canadian edition
 
 The switch at the top of the first screen changes the whole page: direction, digits, every sentence, and the content the games draw from.
 
 - **The language belongs to the device.** A new laptop opens in the language its browser speaks, and remembers what you choose. A laptop that played the Persian version before keeps Persian.
 - **Phones follow the TV.** A guest who scans the code gets the page in the language of the show, whatever their own phone is set to.
-- **Each language plays with its own words.** Under **“Content”** an English screen offers **“Family”**, in plain international English, and **“Canadian”**, which builds on it with the weather, the cottage, the rink and the politeness. A Persian screen offers «خانوادگی» and «بهاری».
+- **Each language plays with its own words.** Under **“Content”** an English screen offers **“Classic”**, in plain international English, and **“Canadian”**, which builds on it with the weather, the cottage, the rink and the politeness. A Persian screen offers «اصلی» and «بهاری».
 - **A laptop in Canada starts from the Canadian pack**, and is offered Canada Day, Thanksgiving and the northern lights when the calendar says so. The game goes by the laptop's own time zone. It looks nothing up and sends nothing anywhere.
 - **Every theme in every language.** A Persian-speaking family in Canada can hold a Canada Day night in Persian, and an English-speaking table can hold a Nowruz night.
 
@@ -107,9 +128,11 @@ An address can also ask for a language: `http://localhost:8000/?lang=fa` opens i
 
 ## The AI host
 
-`kit/AGENTS.md` is a complete playbook for a host: the rules of every card, what to say, when to stay silent, how to tell who is speaking, and a character: an old-school variety-show host with a weakness for drama and bad jokes, called «زنگوله» in Persian and Jingle in English.
+**[`kit/START-HERE.md`](kit/START-HERE.md) goes from the downloaded folder to a host that talks**: what to install, how to open the folder as a project, which permissions to expect and what each one allows, and the five sentences that start the host ([`kit/HOST-PROMPT.md`](kit/HOST-PROMPT.md)). Its worked example is Codex in the ChatGPT desktop app with voice, which is what hosted the first night.
 
-The game describes itself to the host: a few lines of text for every step, and short commands such as `door 12` in return. The host never looks at the page, so the room never waits for it to work out where the game is. Any voice-capable AI agent that reads an `AGENTS.md` file from its working folder and can take a tool server, run a command or drive a browser can use it. The first night's host was an OpenAI Codex agent. [`docs/ai-host.md`](docs/ai-host.md) explains the set-up.
+`kit/AGENTS.md` is the host's playbook: what to say, when to stay silent, how to tell who is speaking, how to behave with children, a family or friends, and a character: an old-school variety-show host with a weakness for drama and bad jokes, called «زنگوله» in Persian and Jingle in English. `kit/HOST-NOTES.md` holds its notes on every card.
+
+The game describes itself to the host: a few lines of text for every step, and short commands such as `door 12` in return. The host never looks at the page, so the room never waits for it to work out where the game is. Any voice-capable AI agent that reads an `AGENTS.md` file from its working folder and can take a tool server, run a command or drive a browser can use it. [`docs/ai-host.md`](docs/ai-host.md) has the background.
 
 Timed rounds stay with the person at the laptop, the host is never told a word that one player must not hear, and the interface answers that laptop only.
 
@@ -120,11 +143,12 @@ All on the first screen. The labels here are the English ones; [README.fa.md](RE
 | Setting | Choices |
 |---|---|
 | Language | **“English”** or **«فارسی»**, at the top |
+| **“Who's here”** | **“Kids”**, **“Family”** or **“Friends”**. It sets the stakes a night starts from, and with children it fixes them and the forfeit |
 | Theme | Eight chips under the title. With nothing chosen the date decides. **“Party”** takes a title of your own, typed where the subtitle is. The theme can also be changed in the middle of a show, under **“Tools”** |
 | **“Doors each player picks”** | Two or three |
 | **“Wall”** | **“Auto”** sizes it to the players and choices; or set it by hand, from 12 to 50 doors |
 | **“Pace”** | **“Compact”** keeps close to your time; **“Full”** lets long rounds run in full |
-| **“Stakes”** | **“Mild”**, **“Standard”** or **“Ruthless”**: how much protection the night gives. Hot sauce is voluntary at all three |
+| **“Stakes”** | **“Mild”**, **“Standard”** or **“Ruthless”**: how much protection the night gives. Forfeits are voluntary at all three |
 | **“Content”** | Which pack of words the games draw from, among the packs written in the language on screen |
 | **“Wheel forfeit”** | **“Hot sauce”**, or **“Dares; no sauce”** for a house with no hot sauce in it. The wheel then hands out dares, and the three games that are about the sauce itself step aside |
 | Time, sauces, gifts | 45 to 180 minutes, 3 to 15 sauces, 0 to 40 gifts |
@@ -147,11 +171,11 @@ npm test
 
 | Path | What it holds |
 |---|---|
-| `kit/` | What runs on the night: the built page, the launcher, the guides |
+| `kit/` | What runs on the night: the built page, the launcher, the host's command, playbook and notes, the guides |
 | `src/core.js` | State, saving and undo, turns, the running order, timers, card stages, gifts, sauce |
 | `src/cards.js`, `src/cards2.js`, `src/cards3.js` | The games, one entry each |
 | `lang/` | The languages: a wording for every sentence, and the tool that gathers the sentences from the code |
-| `packs/` | The content packs: every list the games draw from, and the checker the build runs on them |
+| `packs/` | The content packs: every list the games draw from, the lists for children and for friends, and the checker the build runs on them |
 | `src/data.js`, `src/data2.js`, `src/data3.js` | How long each game takes and the pools the running order is drawn from |
 | `src/themes.js`, `src/themes.css` | The themes: names, teams, scenery and occasion words; palettes and door styles |
 | `src/host.js` | The host interface: the game's state as text, and named actions |
@@ -159,16 +183,17 @@ npm test
 | `src/phones.js` | Everyone's phone: a guest's seat, the TV's list of seats, roles on every phone, the shared drawing |
 | `src/head.html`, `src/fx.css`, `src/fx.js` | Page shell, base styles, the base (Christmas) look, and what moves on screen |
 | `test/run.mjs` | Integration tests. An automated player, in every language: full shows, every card, recovery, input guards, screen sizes, phones, and a scripted host that runs whole shows through the host interface |
-| `test/unit/` | Unit tests for the engine, the languages, the packs, the launcher and the host wrapper: `node test/unit.mjs` |
+| `test/unit/` | Unit tests for the engine, the room, the languages, the packs, the guides, the launcher and the host's command: `node test/unit.mjs` |
 
 The code is written in Persian, and stays that way: the build reads every sentence out of it and each language words them in a file of its own. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to add a game, a theme or a language, and what a pull request needs.
 
 ## Roadmap
 
-Next, in 2.1:
+Everything the first night asked for has shipped. What is open now:
 
-- **The room sets the tone**: a setting for children at the table, a family of all ages, or friends, which changes the forfeits, the clocks, the content and the host's manner.
-- **Start here, with an AI host**: one page from the download to a host that talks.
+- **A real night with the AI host set up from the start-here page**, by someone who has not seen the project. The page says which of its steps are still unverified.
+- **A third language.** French is the obvious one for a Canadian edition, and it needs a native speaker.
+- **More games**, always.
 
 Details are in [ROADMAP.md](ROADMAP.md). Ideas and pull requests are welcome.
 

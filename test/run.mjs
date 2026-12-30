@@ -20,10 +20,14 @@ const NAMES = ['نیما', 'سارا', 'مامان‌بزرگ', 'فرهاد', '�
 const NAMES_EN = ['Emma', 'Liam', 'Grandma Rose', 'Noah', 'Olivia', 'Jack', 'Sophie', 'Ethan', 'Chloe', 'Ben', 'Mia', 'Lucas'];
 const CAST = { fa: NAMES, en: NAMES_EN }, ELDERS = ['مامان‌بزرگ', 'Grandma Rose'];
 const ZONES = { fa: 'Asia/Tehran', en: 'America/Toronto' };
+/* The rooms, in the order of their buttons on the first screen, and the stakes each one starts from. */
+const ROOMS = ['kids', 'family', 'friends'], STAKES0 = { kids: 'gentle', family: 'fair', friends: 'bold' };
 let LANG_NOW = 'fa';
 /* TEST_LANGS=en runs only the English shows, games and layouts (for work on one language); a full run takes both. */
 const RUN = (process.env.TEST_LANGS || 'fa,en').split(',');
 const MODE = process.argv[2] || 'all';
+/* TEST_SEEDS=13,27 plays only those whole shows (for work on one of them). */
+const ONLY = process.env.TEST_SEEDS ? process.env.TEST_SEEDS.split(',') : null;
 const errors = [];
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /* The wording on screen of a sentence the game's source says in Persian. */
@@ -63,6 +67,8 @@ async function setup(page, names, opts) {
   if (opts.theme) { await page.locator(`.theme-b[data-theme-id="${opts.theme}"]`).click(); await page.waitForFunction(t => document.documentElement.dataset.theme === t, opts.theme); }
   if (opts.occasion) await page.fill('#occasion', opts.occasion);
   await page.fill('#names', names.join('\n'));
+  // who is at the table comes first: choosing a room sets the stakes a night starts from, and with children it fixes them
+  if (opts.room) { await page.locator('.field.room .btn').nth(ROOMS.indexOf(opts.room)).click(); await page.waitForFunction(r => DRAFT.audience === r, opts.room); }
   for (const elder of ELDERS) if (names.includes(elder)) await page.locator('.chip.pick', { hasText: elder }).click();
   if (opts.passes === 2) await (await B(page, '.fmt .btn', 'دو بار')).click();
   if (opts.full) await (await B(page, '.fmt .btn', 'کامل')).click();
@@ -129,7 +135,8 @@ function step(page, rng) {
     const hollow = [...top.querySelectorAll('.ctitle, .bigword, .emojis, .bigtext')].find(e => !e.textContent.trim() && !e.children.length);
     if (hollow && !window.__hollow && window.reportJunk) { window.__hollow = 1; window.reportJunk('a window has an empty ' + hollow.className + ': ' + top.innerText.replace(/\s+/g, ' ').slice(0, 160)); }
     const Wd = s => { const i = STRINGS.fa.indexOf(s); return i < 0 ? s : TEXT[i]; };
-    if (window.S && S.forfeit === 'dares' && (LANG === 'fa' ? /سس/ : /\bsauces?\b/i).test(top.innerText) && !window.__sauce && window.reportJunk) { window.__sauce = 1; window.reportJunk('a window names the sauce on a night without sauce: ' + top.innerText.replace(/\s+/g, ' ').slice(0, 160)); }
+    // (S is a `let` of the page, not a property of window: asking window.S here once made this check look at nothing)
+    if (typeof S !== 'undefined' && S && S.forfeit === 'dares' && (LANG === 'fa' ? /سس/ : /\bsauces?\b/i).test(top.innerText) && !window.__sauce && window.reportJunk) { window.__sauce = 1; window.reportJunk('a window names the sauce on a night without sauce: ' + top.innerText.replace(/\s+/g, ' ').slice(0, 160)); }
     // a screen in another language carries no Persian: the players of such a show have Latin names, so any Persian letter is a sentence left behind
     if (LANG !== 'fa' && /[\u0600-\u06FF]/.test(top.innerText) && !window.__left && window.reportJunk) { window.__left = 1; window.reportJunk('a window in ' + LANG + ' still has Persian on it: ' + (top.innerText.match(/[^\n]*[\u0600-\u06FF][^\n]*/) || [''])[0].slice(0, 160)); }
     const title = (top.querySelector('.ctitle') || {}).textContent || '';
@@ -184,6 +191,7 @@ const stable = s => JSON.stringify(Object.assign({}, s, { used: null }));
 
 async function playShow(browser, seed, names, opts) {
   opts = opts || {};
+  if (ONLY && !ONLY.includes(String(seed))) return;
   const rng = mulberry(seed), log = [];
   const page = await newPage(browser, true);
   await setup(page, names, opts);
@@ -215,10 +223,20 @@ async function playShow(browser, seed, names, opts) {
   if (s.phase !== 'done' || !s.final || !s.final.winner) fail(`seed ${seed}: show did not finish (phase ${s.phase}, pass ${s.pass}/${s.passes}, queue ${s.queue.length}); last: ${log.slice(-6).join(' | ')}`);
   if (new Set(picks).size !== 1 || picks[0] !== s.passes) fail(`seed ${seed}: unequal picks ${picks.join(',')} for ${s.passes} passes`);
   if (s.players.some(p => p.shield < 0 || !Number.isInteger(p.stars))) fail(`seed ${seed}: bad stars or shields`);
-  if (s.stakes !== (opts.stakes || 'fair')) fail(`seed ${seed}: the show ran at «${s.stakes}», wanted «${opts.stakes || 'fair'}»`);
+  const room = opts.room || 'family', stakes = room === 'kids' ? 'gentle' : opts.stakes || STAKES0[room], forfeit = room === 'kids' ? 'dares' : opts.forfeit || 'sauce';
+  if (s.stakes !== stakes) fail(`seed ${seed}: the show ran at «${s.stakes}», wanted «${stakes}»`);
+  if (s.audience !== room) fail(`seed ${seed}: the show ran for «${s.audience}», wanted «${room}»`);
+  if (room === 'kids') {
+    // with children: none of the games that step aside, nobody cut from the race, and no penalty heavier than a star for saying no
+    const kid = await page.evaluate(() => ({ came: S.doors.filter(d => d.done && KIDS_OUT.concat(NEEDS_SAUCE).includes(d.type)).map(d => d.type).join(), planned: S.plan.filter(t => KIDS_OUT.concat(NEEDS_SAUCE).includes(t)).join(), out: S.players.filter(p => p.out || p.noDirect).length, cut: S.ev.cut, back: backOut(), clock: pace(60) }));
+    if (kid.came || kid.planned) fail(`seed ${seed}: a children's night had ${kid.came || kid.planned}`);
+    if (kid.out || kid.cut) fail(`seed ${seed}: on a children's night ${kid.out} players were taken out of the race`);
+    if (kid.back !== 1 || kid.clock !== 90) fail(`seed ${seed}: a children's night should cost one star to back out and run a minute as ninety seconds: ${JSON.stringify(kid)}`);
+  } else if (!s.ev.cut && s.T > 1 && !opts.rehearsal) fail(`seed ${seed}: a ${room} night should still have its second twist`);
+  if (room === 'friends' && await page.evaluate(() => pace(60)) !== 50) fail(`seed ${seed}: among friends a minute should run as fifty seconds`);
   // a night starts from the first pack of its language; an English page in these tests keeps Toronto's time, so it starts from the Canadian pack
   const pack0 = { fa: 'fa-family', en: 'en-canada' }[LANG_NOW];
-  if (s.pack !== (opts.pack || pack0) || s.forfeit !== (opts.forfeit || 'sauce')) fail(`seed ${seed}: the show ran on pack «${s.pack}» with «${s.forfeit}», wanted «${opts.pack || pack0}» and «${opts.forfeit || 'sauce'}»`);
+  if (s.pack !== (opts.pack || pack0) || s.forfeit !== forfeit) fail(`seed ${seed}: the show ran on pack «${s.pack}» with «${s.forfeit}», wanted «${opts.pack || pack0}» and «${forfeit}»`);
   const scr = await page.evaluate(() => ({ lang: document.documentElement.lang, dir: document.documentElement.dir, text: document.getElementById('app').innerText }));
   if (scr.lang !== LANG_NOW || scr.dir !== (LANG_NOW === 'fa' ? 'rtl' : 'ltr')) fail(`seed ${seed}: the page says it is in «${scr.lang}», ${scr.dir}; the show was started in «${LANG_NOW}»`);
   if (LANG_NOW !== 'fa' && /[\u0600-\u06FF]/.test(scr.text)) fail(`seed ${seed}: the board of a show in ${LANG_NOW} still has Persian on it: ` + (scr.text.match(/[^\n]*[\u0600-\u06FF][^\n]*/) || [''])[0].slice(0, 120));
@@ -240,7 +258,7 @@ async function playShow(browser, seed, names, opts) {
   if (s.stakes !== 'bold' && s.gifts.length >= s.players.length && gifts.some(g => g === 0)) fail(`seed ${seed}: someone ended with no gift at «${s.stakes}»: ${gifts.join(',')}`);
   const opened = s.doors.filter(d => d.done).length;
   if (opened > s.players.reduce((a, p) => a + p.picks, 0)) fail(`seed ${seed}: more doors opened than picks`);
-  console.log(`seed ${seed} (${LANG_NOW}): ${names.length}${opts.late ? '+1' : ''} players, ${s.passes} passes, ${opened}/${s.wall} doors, picks each ${picks[0]}, sauces ${s.players.reduce((a, p) => a + p.sauces, 0)}, gifts ${gifts.join('')}, stakes ${s.stakes}, theme ${s.theme}, pack ${s.pack}, ${s.forfeit}, lowest ${Math.min(...s.players.map(p => p.stars))} stars, swap ${s.ev.swap} cut ${s.ev.cut}, steps ${log.length}`);
+  console.log(`seed ${seed} (${LANG_NOW}): ${names.length}${opts.late ? '+1' : ''} players, ${s.passes} passes, ${opened}/${s.wall} doors, picks each ${picks[0]}, sauces ${s.players.reduce((a, p) => a + p.sauces, 0)}, gifts ${gifts.join('')}, stakes ${s.stakes}, room ${s.audience}, theme ${s.theme}, pack ${s.pack}, ${s.forfeit}, lowest ${Math.min(...s.players.map(p => p.stars))} stars, swap ${s.ev.swap} cut ${s.ev.cut}, steps ${log.length}`);
   await page.context().close();
 }
 
@@ -260,6 +278,11 @@ if ((MODE === 'all' || MODE === 'shows') && RUN.includes('fa')) {
   await playShow(browser, 10, NAMES.slice(0, 6), { passes: 2, theme: 'canadaday' });
   await playShow(browser, 11, NAMES.slice(0, 5), { passes: 2, theme: 'thanksgiving', stakes: 'gentle' });
   await playShow(browser, 12, NAMES.slice(0, 9), { passes: 2, theme: 'aurora', forfeit: 'dares' });
+  // the room: children at the table, and friends (who may lower the stakes they start from)
+  await playShow(browser, 13, NAMES.slice(0, 9), { room: 'kids', theme: 'newyear' });
+  await playShow(browser, 14, NAMES.slice(0, 6), { room: 'kids', passes: 2, pack: 'fa-bahar', late: true });
+  await playShow(browser, 15, NAMES.slice(0, 10), { room: 'friends', theme: 'party' });
+  await playShow(browser, 16, NAMES.slice(0, 7), { room: 'friends', passes: 2, stakes: 'fair', forfeit: 'dares' });
 }
 if ((MODE === 'all' || MODE === 'shows') && RUN.includes('en')) {
   // English: both packs, every Canadian theme, with and without sauce, a late guest and a turn given up
@@ -270,6 +293,11 @@ if ((MODE === 'all' || MODE === 'shows') && RUN.includes('en')) {
   await playShow(browser, 24, NAMES_EN.slice(0, 10), { full: true, late: true, decline: true, theme: 'newyear' });
   await playShow(browser, 25, NAMES_EN.slice(0, 6), { passes: 2, theme: 'party', occasion: 'Mina\'s birthday', pack: 'en-family', forfeit: 'dares' });
   await playShow(browser, 26, NAMES_EN.slice(0, 9), { passes: 2, theme: 'nowruz', stakes: 'bold' });
+  // the room, in English, on both packs
+  await playShow(browser, 27, NAMES_EN.slice(0, 9), { room: 'kids', theme: 'aurora' });
+  await playShow(browser, 28, NAMES_EN.slice(0, 6), { room: 'kids', passes: 2, pack: 'en-family', late: true });
+  await playShow(browser, 29, NAMES_EN.slice(0, 10), { room: 'friends', theme: 'newyear' });
+  await playShow(browser, 30, NAMES_EN.slice(0, 7), { room: 'friends', passes: 2, stakes: 'fair', pack: 'en-family' });
   LANG_NOW = 'fa';
 }
 
@@ -317,6 +345,57 @@ if (MODE === 'all' || MODE === 'types') for (const lang of RUN) {
   if (!dare.list.includes(dare.text) || (lang === 'fa' ? /سس|خلال/ : /\bsauces?\b|toothpick/i).test(dare.all) || !dare.all.includes(await W(dry, 'انجام داد!'))) fail('without sauce: the wheel should show one dare from the pack and a button to say it was done: ' + dare.all.replace(/\s+/g, ' ').slice(0, 200));
   console.log(`without hot sauce (${lang}): ${stay.length} games played once each, the wheel hands out dares`);
   await dry.context().close();
+  // a children's table: every game that does not step aside, once, on the children's own lists and clocks
+  const kid = await newPage(browser, true);
+  await setup(kid, CAST[lang].slice(0, 10), { room: 'kids' });
+  const kidTypes = await kid.evaluate(() => Object.keys(TYPES).filter(k => !aside().includes(k)));
+  if (kidTypes.length !== types.length - 13) fail(`children's table (${lang}): ${kidTypes.length} games stay; thirteen of ${types.length} should step aside`);
+  const lists = await kid.evaluate(() => { const a = PACKS[S.pack].aud.kids; return { same: Object.keys(a).every(k => DATA[k] === a[k]), n: Object.keys(a).length, forfeits: a.forfeits, clock: [pace(30), pace(60)], sec: fa(pace(30)) }; });
+  if (!lists.same || lists.n < 10) fail(`children's table (${lang}): the games should be drawing from the pack's lists for children (${lists.n} of them)`);
+  if (lists.clock.join() !== '45,90') fail(`children's table (${lang}): clocks should run half as long again: ${lists.clock}`);
+  // a timed card says the children's time, not the family's
+  await kid.evaluate(() => { playCard('poker', 0); });
+  const said = await kid.evaluate(() => document.querySelector('.modal.card').innerText);
+  if (!said.includes(lists.sec)) fail(`children's table (${lang}): the straight-face card should give ${lists.sec} seconds: ` + said.replace(/\s+/g, ' ').slice(0, 160));
+  await kid.evaluate(() => { closeAllModals(); if (TX) rollback(); });
+  for (const [k, t] of kidTypes.entries()) {
+    await kid.evaluate(x => { playCard(x, 0); }, t);
+    const log = [];
+    if (!await drain(kid, mulberry(1300 + k), log, 600)) { fail(`type ${t} at a children's table: stuck; last: ${log.slice(-8).join(' | ')}`); await kid.evaluate(() => { closeAllModals(); if (TX) rollback(); }); }
+  }
+  // the wheel: a dare from the children's list, and saying no costs one star, not three
+  const before = await kid.evaluate(() => { const p = S.players[1]; begin(); sauceFor(p.id).then(() => { commit(); render(); }); return p.stars; });
+  await kid.waitForSelector('.wheelm'); await ready(kid); await kid.locator('.wheelm .btn').first().click(); await kid.waitForSelector('.w-level'); await ready(kid); await kid.locator('.wheelm .btn').first().click();
+  await kid.waitForSelector('.dare'); await ready(kid);
+  const kd = await kid.evaluate(() => ({ text: document.querySelector('.dare').textContent, all: document.getElementById('modals').innerText }));
+  if (!lists.forfeits.includes(kd.text)) fail(`children's table (${lang}): the wheel's dare should come from the children's list: «${kd.text}»`);
+  if ((lang === 'fa' ? /سس|خلال/ : /\bsauces?\b|toothpick/i).test(kd.all)) fail(`children's table (${lang}): the wheel names the sauce: ` + kd.all.replace(/\s+/g, ' ').slice(0, 160));
+  await (await B(kid, '#modals > :last-child .btn', 'جا زد (یک ستاره جریمه)')).click();
+  await kid.waitForFunction(() => !document.getElementById('modals').firstElementChild);
+  const after = await kid.evaluate(() => S.players[1].stars);
+  if (after !== before - 1) fail(`children's table (${lang}): saying no to a dare should cost one star; it went from ${before} to ${after}`);
+  const ks = await state(kid);
+  if (ks.players.some(p => p.exempt && p.sauces) || ks.players.some(p => p.out || p.noDirect)) fail(`children's table (${lang}): a guest who sits out was sent to the wheel, or someone was taken out of the race`);
+  console.log(`children's table (${lang}): ${kidTypes.length} games played once each on the children's lists; the wheel gives a child's dare and saying no costs one star`);
+  await kid.context().close();
+  // among friends: the games whose words change, twice each, and a shorter clock
+  const fr = await newPage(browser, true);
+  await setup(fr, CAST[lang].slice(0, 10), { room: 'friends', forfeit: 'dares' });
+  const fl = await fr.evaluate(() => { const a = PACKS[S.pack].aud.friends; return { same: Object.keys(a).every(k => DATA[k] === a[k]), forfeits: DATA.forfeits, base: PACKS[S.pack].lists.forfeits, clock: [pace(30), pace(60)], stakes: S.stakes, sec: fa(pace(30)) }; });
+  if (!fl.same || fl.clock.join() !== '25,50' || fl.stakes !== 'bold') fail(`friends (${lang}): the friends' lists, shorter clocks and top stakes should be in force: ${JSON.stringify({ same: fl.same, clock: fl.clock, stakes: fl.stakes })}`);
+  if (fl.forfeits.join() === fl.base.join()) fail(`friends (${lang}): the wheel should have bolder dares than the family's`);
+  await fr.evaluate(() => { playCard('poker', 0); });
+  const fsaid = await fr.evaluate(() => document.querySelector('.modal.card').innerText);
+  if (!fsaid.includes(fl.sec)) fail(`friends (${lang}): the straight-face card should give ${fl.sec} seconds`);
+  await fr.evaluate(() => { closeAllModals(); if (TX) rollback(); });
+  let fk = 0;
+  for (const t of ['dare', 'likely', 'five', 'yesno', 'truths', 'duel']) for (const seed of [1, 2]) {
+    await fr.evaluate(x => { playCard(x, 0); }, t);
+    const log = [];
+    if (!await drain(fr, mulberry(1500 + seed * 7 + fk++), log, 600)) { fail(`type ${t} among friends: stuck; last: ${log.slice(-8).join(' | ')}`); await fr.evaluate(() => { closeAllModals(); if (TX) rollback(); }); }
+  }
+  console.log(`friends (${lang}): the six games whose words change played twice each; clocks ${fl.clock.join(' and ')} for 30 and 60`);
+  await fr.context().close();
   LANG_NOW = 'fa';
 }
 
@@ -883,6 +962,88 @@ if (MODE === 'all' || MODE === 'checks') {
     await page.context().close();
     console.log('languages checked: the switch, what is remembered, an older laptop, an address, digits, packs and suggestions by language and time zone');
   }
+  // --- the room: who is at the table, what that fixes on the first screen, and what a children's night never shows ---
+  for (const lang of RUN) {
+    LANG_NOW = lang;
+    let page = await newPage(browser, true);
+    const room = () => page.evaluate(() => { const on = sel => [...document.querySelectorAll(sel)].map(b => (b.classList.contains('primary') ? '*' : '') + (b.disabled ? '-' : '')).join(' '); const f = t => [...document.querySelectorAll('.fmt .field')].find(e => e.querySelector('.f-l').textContent === TEXT[STRINGS.fa.indexOf(t)]);
+      return { room: audienceOf(), draft: DRAFT.audience, btn: on('.field.room .btn'), stakes: [...f('سخت‌گیری').querySelectorAll('.btn')].map(b => (b.classList.contains('primary') ? '*' : '') + (b.disabled ? '-' : '')).join(' '), forfeit: [...f('جریمه‌ی گردونه').querySelectorAll('.btn')].map(b => (b.classList.contains('primary') ? '*' : '') + (b.disabled ? '-' : '')).join(' '),
+        say: document.getElementById('room-line').textContent, line: document.getElementById('stakes-line').textContent, dares: DARES, chips: document.querySelector('.chips .sub').textContent, all: [...document.querySelectorAll('.setup *')].filter(e => !e.children.length && !e.closest('.lang-pick')).map(e => e.textContent).join(' ') }; });
+    const press = async k => { await page.locator('.field.room .btn').nth(ROOMS.indexOf(k)).click(); await page.waitForFunction(r => DRAFT.audience === r, k); };
+    await page.fill('#names', CAST[lang].slice(0, 6).join('\n'));
+    // a new night is a family night: nothing fixed, the middle stakes, the sauce
+    let r = await room();
+    if (r.room !== 'family' || r.btn !== ' * ' || r.stakes !== ' * ' || r.forfeit !== '* ' || r.dares) fail(`room (${lang}): a new night should be a family night with nothing fixed: ${JSON.stringify(r).slice(0, 200)}`);
+    if (r.say !== await W(page, 'تمیز و راحت، از بچه تا پدربزرگ و مادربزرگ.')) fail(`room (${lang}): the family line is missing: ${r.say}`);
+    // children: dares only and the gentlest stakes, both shown and neither changeable; the screen stops naming the sauce
+    await press('kids'); r = await room();
+    if (r.btn !== '*  ' || r.stakes !== '* - -' || r.forfeit !== '- *' || !r.dares) fail(`room (${lang}): with children the stakes and the forfeit should be fixed and shown: ${JSON.stringify({ btn: r.btn, stakes: r.stakes, forfeit: r.forfeit, dares: r.dares })}`);
+    if (!r.line.includes(await W(page, 'ملایم'))) fail(`room (${lang}): the stakes line should describe the gentlest level with children: ${r.line}`);
+    if ((await W(page, '{0}بدونِ سس: جرئت‌های بامزه، ساعتِ بلندتر، بازی‌های آرام‌تر.')).replace('{0}', '') !== r.say.replace('\u2060', '')) fail(`room (${lang}): the children's line is wrong: ${r.say}`);
+    if (SAUCE[lang].test(r.chips) || SAUCE[lang].test(r.line)) fail(`room (${lang}): with children the first screen still talks of sauce: ${r.chips} / ${r.line}`);
+    await page.locator('.fmt .field.locked .btn:disabled').first().click({ force: true }).catch(() => {});
+    if ((await room()).stakes !== '* - -') fail(`room (${lang}): a fixed setting was changed by pressing it`);
+    // remembered with the names; the estimate grows, because a children's table needs longer
+    // the same running order takes longer at a children's table and a little less among friends
+    const est = () => page.evaluate(() => planEst(['who', 'gold', 'five', 'charades', 'poker', 'meld', 'twister', 'forehead', 'yesno', 'lips', 'hum', 'fate'], 2, false, 1));
+    const kidsEst = await est();
+    await page.waitForTimeout(150); await page.reload(); await page.waitForSelector('#names');
+    r = await room();
+    if (r.room !== 'kids' || r.stakes !== '* - -') fail(`room (${lang}): the room was not remembered across a reload: ${r.room}`);
+    // friends: the top stakes to start from, which may be lowered; the forfeit is free again and back where it was
+    await press('friends'); r = await room();
+    if (r.btn !== '  *' || r.stakes !== '  *' || r.forfeit !== '* ' || r.dares) fail(`room (${lang}): friends should start at the top stakes with nothing fixed: ${JSON.stringify({ btn: r.btn, stakes: r.stakes, forfeit: r.forfeit })}`);
+    await (await B(page, '.fmt .btn', 'جدی')).click(); r = await room();
+    if (r.stakes !== ' * ' || r.room !== 'friends') fail(`room (${lang}): friends should be able to lower the stakes: ${r.stakes}`);
+    const friendsEst = await est();
+    await press('family'); r = await room();
+    if (r.stakes !== ' * ' || r.btn !== ' * ') fail(`room (${lang}): back to family should be back to the middle stakes: ${r.stakes}`);
+    const familyEst = await est();
+    if (!(kidsEst > familyEst && familyEst > friendsEst)) fail(`room (${lang}): the same games should take longest with children: kids ${kidsEst}, family ${familyEst}, friends ${friendsEst}`);
+    // a children's night, started: the briefing never names the sauce or a toothpick, and tells a child what saying no costs
+    await press('kids');
+    await page.click('#start-draw'); await page.waitForSelector('.tribes-view'); await (await B(page, '.bar .btn', 'شروعِ مسابقه')).click(); await page.waitForSelector('.wall');
+    const pages = await page.evaluate(() => briefPages().map(p => { const d = document.createElement('div'); add(d, [p.title, ' ', p.say, ' ', p.body]); return d.textContent; }));
+    const brief = pages.join(' ');
+    if ((lang === 'fa' ? /سس|خلال/ : /\bsauces?\b|toothpick/i).test(brief)) fail(`room (${lang}): the briefing of a children's night names the sauce: ` + (brief.match(lang === 'fa' ? /[^.]*(سس|خلال)[^.]*/ : /[^.]*(sauce|toothpick)[^.]*/i) || [''])[0].slice(0, 160));
+    for (const want of ['جرئت همیشه اختیاری است: هر کس نخواهد «جا می‌زند» و یک ستاره می‌دهد. کسی که از اول گفته پای گردونه نمی‌رود، هیچ‌وقت مجبور نمی‌شود.', 'میانگینِ ستاره‌ی هر قبیله همیشه روی جدول است تا ببینید کدام قبیله جلوتر است.'])
+      if (!brief.includes(await W(page, want))) fail(`room (${lang}): the briefing of a children's night should say: ${await W(page, want)}`);
+    await skipBrief(page);
+    // the show carries its room: across a reload, after an undo, and whatever the first screen's draft says later
+    await page.evaluate(() => { DRAFT.audience = 'friends'; store(DKEY, DRAFT); });
+    await page.waitForTimeout(120); await page.reload(); await page.waitForSelector('.wall');
+    let st = await page.evaluate(() => ({ room: audienceOf(), s: S.audience, forfeit: forfeitOf(), stakes: S.stakes, noCut: S.noCut, dares: DARES, pace: pace(60), back: backOut(), five: DATA.five === PACKS[S.pack].aud.kids.five, aside: S.plan.filter(t => aside().includes(t)).join() }));
+    if (st.room !== 'kids' || st.s !== 'kids' || st.forfeit !== 'dares' || st.stakes !== 'gentle' || !st.noCut || !st.dares || st.pace !== 90 || st.back !== 1 || !st.five || st.aside) fail(`room (${lang}): a children's night should stay one after a reload: ${JSON.stringify(st)}`);
+    await page.evaluate(() => { playCard('gold', 0); });
+    for (let i = 0; i < 40 && await page.evaluate(() => !!document.getElementById('modals').firstElementChild); i++) await step(page, mulberry(77 + i));
+    await (await B(page, '.tools .tool', 'برگرد⟦undo⟧')).click().catch(() => {});
+    st = await page.evaluate(() => ({ s: S.audience, noCut: S.noCut, stakes: S.stakes }));
+    if (st.s !== 'kids' || !st.noCut || st.stakes !== 'gentle') fail(`room (${lang}): an undo changed the room: ${JSON.stringify(st)}`);
+    // the private window offers none of the games that step aside, and neither the cut nor the card that bars a player from the final
+    await (await B(page, '.tools .tool', 'ابزار')).click(); await ready(page);
+    await (await B(page, '.modal .btn', 'پشتِ صحنه (خصوصی)')).click(); await ready(page);
+    await (await B(page, '#modals > :last-child .btn', 'باز کن')).click(); await page.waitForSelector('.dir'); await ready(page);
+    const desk = await page.evaluate(() => document.querySelector('#modals > :last-child').innerText);
+    for (const no of ['شورای حذف، همین حالا', 'کارتِ ویژه‌ی «تحریمِ فینال» را در برنامه بگذار']) if (desk.includes(await W(page, no))) fail(`room (${lang}): the private window of a children's night offers «${await W(page, no)}»`);
+    if (!desk.includes(await W(page, 'پیچشِ تبعید، همین حالا'))) fail(`room (${lang}): the private window should still offer the first twist`);
+    await (await B(page, '#modals > :last-child .btn', 'بازیِ آزاد، بدونِ در')).click(); await ready(page);
+    const offered = await page.evaluate(() => [...document.querySelectorAll('#modals > :last-child button')].map(b => b.textContent));
+    const gone = await page.evaluate(() => aside().map(k => TYPES[k].name));
+    const still = gone.filter(n => offered.some(o => o.includes(n)));
+    if (still.length || offered.length < 30) fail(`room (${lang}): the private window of a children's night still offers ${still.join(', ') || 'too few games: ' + offered.length}`);
+    await page.context().close();
+    // the host is told who is in the room, on the first screen and at the start of a show
+    page = await newPage(browser, true);
+    await page.fill('#names', CAST[lang].slice(0, 6).join('\n'));
+    for (const k of ROOMS) {
+      await page.locator('.field.room .btn').nth(ROOMS.indexOf(k)).click(); await page.waitForFunction(x => DRAFT.audience === x, k);
+      const line = (await page.evaluate(() => whichDoor.status())).split('\n').find(l => l.startsWith('room: '));
+      if (!line || !line.startsWith('room: ' + k + ': ')) fail(`room (${lang}): the host's status should say the room is «${k}»: ${line}`);
+    }
+    await page.context().close();
+  }
+  LANG_NOW = 'fa';
+  console.log('room checked: what each room fixes on the first screen, the estimate, a children\'s night across a reload and an undo, the private window, the host\'s status');
   console.log('checks done');
 }
 
@@ -903,6 +1064,19 @@ if (MODE === 'all' || MODE === 'shots') {
     if (first.playersFirst !== (lang !== 'fa') || first.titleFirst !== (lang !== 'fa')) fail(`${lang} ${w}x${hgt}: the first screen is not laid out in its reading direction: ${JSON.stringify(first)}`);
     if (first.facts > first.bar || first.down || first.side || first.cut) fail(`${lang} ${w}x${hgt}: the first screen does not fit: ${JSON.stringify(first)}`);
     if (w === 1920) await shot(page, 'setup-' + w + sfx);
+    // the same screen for each room, at each stakes level: the room's line sits on one row with its buttons, and the plan still ends above the bar
+    for (const room of ROOMS) {
+      await page.locator('.field.room .btn').nth(ROOMS.indexOf(room)).click(); await page.waitForFunction(r => DRAFT.audience === r, room);
+      for (const level of room === 'kids' ? [0] : [0, 1, 2]) {
+        if (room !== 'kids') await page.locator('.fmt .field', { hasText: await W(page, 'سخت‌گیری') }).locator('.btn').nth(level).click();
+        const fit = await page.evaluate(() => { const r = e => e.getBoundingClientRect(), say = r(document.getElementById('room-line')), row = r(document.querySelector('.field.room .row')), lab = r(document.querySelector('.field.room .f-l'));
+          return { facts: Math.round(r(document.querySelector('.facts')).bottom), bar: Math.round(r(document.querySelector('.bar .row')).top), down: document.documentElement.scrollHeight > innerHeight + 1, cut: [...document.querySelectorAll('.fmt .btn')].filter(b => b.scrollWidth > b.clientWidth + 1).length, lines: Math.round(say.height / parseFloat(getComputedStyle(document.getElementById('room-line')).lineHeight)), beside: row.top < say.bottom && row.bottom > lab.top, clash: !(say.right <= row.left + 1 || row.right <= say.left + 1) && !(say.bottom <= row.top + 1 || row.bottom <= say.top + 1) }; });
+        if (fit.facts > fit.bar || fit.down || fit.cut) fail(`${lang} ${w}x${hgt}: with «${room}» chosen (stakes ${level}) the first screen does not fit: ${JSON.stringify(fit)}`);
+        if (fit.lines > 1 || !fit.beside || fit.clash) fail(`${lang} ${w}x${hgt}: the line under «${room}» should be one line beside its buttons: ${JSON.stringify(fit)}`);
+      }
+      if (w === 1920 && room !== 'family') await shot(page, 'setup-' + room + '-' + w + sfx);
+    }
+    await page.locator('.field.room .btn').nth(1).click(); await page.waitForFunction(() => DRAFT.audience === 'family');
     await setup(page, LONG[lang], { theme: 'christmas' });
     await midShow(page);
     await shot(page, 'board-' + w + sfx);
@@ -1058,20 +1232,38 @@ function hostChoice(st, rng, w) {
   if (!buttons.length) return null;
   return 'press ' + (rng() < 0.6 ? buttons[0] : at(buttons)).n;
 }
-/* What the room must not hear: the words now showing in marked places, apart from the players' own names. */
-const hushWords = page => page.evaluate(() => {
-  const names = S ? S.players.map(p => p.name) : [], out = [], say = s => TEXT[STRINGS.fa.indexOf(s)], plain = [say('وقت تمام شد'), say('سسِ شماره‌ی')];
-  document.querySelectorAll('#modals [data-hush]').forEach(e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.textContent.trim(); if (t.length >= 3 && !names.includes(t) && !plain.includes(t)) out.push(t); } });
-  return out;
-});
+/* What the room must not hear: the words now showing in marked places, apart from the players' own names.
+   Two kinds of text are hidden. A label of the game's own (the kind of name a player is guessing) is `fixed`: it is looked for in the status
+   letter for letter, as it always was. A word drawn from a list is given away when it stands in the status as a word of its own. Some drawn
+   words are also words the game itself uses («ستاره», "team"), and some sit inside one («ستار» in «ستاره»): finding those in a status proves
+   nothing. So a drawn word that the game's own sentences, the teams' names or the status's fixed lines contain is marked `own` and is not
+   looked for; the other draws of the same game, which are nine in ten, stand for it. */
+const HOST_SRC = fs.readFileSync(path.join(HERE, '..', 'src', 'host.js'), 'utf8');
+const LETTER = '[\\p{L}\\p{M}\\p{N}\\u200c]';
+const wholeWord = (text, w) => new RegExp(`(?<!${LETTER})${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!${LETTER})`, 'u').test(text);
+const HUSH = { looked: 0, own: 0 };
+const hushWords = async page => {
+  const r = await page.evaluate(() => {
+    const names = S ? S.players.map(p => p.name) : [], out = [], say = s => TEXT[STRINGS.fa.indexOf(s)], plain = [say('وقت تمام شد'), say('سسِ شماره‌ی')];
+    document.querySelectorAll('#modals [data-hush]').forEach(e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.textContent.trim(); if (t.length >= 3 && !names.includes(t) && !plain.includes(t)) out.push(t); } });
+    if (!out.length) return { words: [], own: '' };
+    const pack = PACKS[packOf()], drawn = JSON.stringify([pack.lists, pack.aud || {}]);
+    return { words: out.map(t => ({ t, fixed: TEXT.includes(t) && !drawn.includes(JSON.stringify(t)) })), own: TEXT.filter(s => typeof s === 'string').join('\n') + '\n' + DATA.tribes.map(t => t.name).join('\n') };
+  });
+  return r.words.map(x => ({ w: x.t, fixed: x.fixed, own: !x.fixed && wholeWord(r.own + '\n' + HOST_SRC, x.t) }));
+};
 const hostWords = async page => ({ start: await W(page, 'شروعِ مسابقه'), cont: await W(page, 'ادامه'), ok: await W(page, 'تأیید'), two: await W(page, 'دو بار'), draw: await W(page, 'قرعه‌کشیِ قبیله‌ها'), lang: await page.evaluate(() => LANG), name: await page.evaluate(() => LANGS[LANG].name) });
 async function hostShow(page, io, seed, names, opts) {
   opts = opts || {};
-  const rng = mulberry(seed), log = [], sizes = [], w = await hostWords(page);
+  const rng = mulberry(seed), log = [], sizes = [], w = await hostWords(page), hush = { looked: 0, own: 0 };
   let refusedLive = 0, waits = 0;
   const see = async (st, text) => {
     sizes.push(text.length);
-    for (const w of await hushWords(page)) if (text.includes(w)) fail(`host seed ${seed}: the status gives away «${w}»`);
+    // the lines that only count rounds and name the phase are the status's own words, not the game's: a hidden word may happen to be one of them
+    const told = text.split('\n').filter(l => !/^(progress|phase): /.test(l)).join('\n');
+    for (const h of await hushWords(page)) { if (h.own) { HUSH.own++; hush.own++; continue; } HUSH.looked++; hush.looked++; if (h.fixed ? told.includes(h.w) : wholeWord(told, h.w)) fail(`host seed ${seed}: the status gives away «${h.w}»`); }
+    // (the first screen names the sauce to say there is none: its own two labels; from the teams onward nothing may)
+    if (opts.room === 'kids' && log.room && st.phase !== 'setup' && SAUCE[LANG_NOW].test(text) && !log.sauce) { log.sauce = 1; fail(`host seed ${seed}: on a children's night a status names the sauce: ` + (text.match(LANG_NOW === 'fa' ? /[^\n]*سس[^\n]*/ : /[^\n]*\bsauces?\b[^\n]*/i) || [''])[0].slice(0, 160)); }
     if ((await page.$('#modals > :last-child [data-hush]')) && st.phase !== 'private' && !/hidden:/.test(text)) fail(`host seed ${seed}: a hidden word is on screen and the status does not say so`);
     if (st.phase === 'board') { const next = await page.evaluate(() => TYPES[S.plan[S.played]] ? TYPES[S.plan[S.played]].name : ''); if (next && text.includes(next)) fail(`host seed ${seed}: the status names the next card «${next}»`); }
   };
@@ -1080,8 +1272,11 @@ async function hostShow(page, io, seed, names, opts) {
   if (!r.text.includes(`language: ${w.name} (${w.lang})`)) fail(`host seed ${seed}: the first status does not name the language of the screen (${w.lang}): ${r.text.split('\n').slice(0, 4).join(' | ')}`);
   if (w.lang !== 'fa' && /[\u0600-\u06FF]/.test(r.text.replace(/«فارسی»|فارسی/g, ''))) fail(`host seed ${seed}: the status of a show in ${w.lang} has Persian in it: ` + (r.text.match(/[^\n]*[\u0600-\u06FF][^\n]*/g) || []).filter(l => !/فارسی/.test(l)).slice(0, 2).join(' | '));
   for (const elder of ELDERS) if (names.includes(elder)) r = await io.act('press ' + elder);
+  // the operator may ask the host to set the room: it is a button like any other
+  if (opts.room) { r = await io.act('press ' + await W(page, { kids: 'با بچه‌ها', family: 'خانوادگی', friends: 'دوستانه' }[opts.room])); log.room = 1; await see(r.status, r.text); if (!new RegExp('^room: ' + opts.room + ': ', 'm').test(r.text)) fail(`host seed ${seed}: after choosing «${opts.room}» the status says: ${(r.text.match(/^room: .*$/m) || ['nothing about the room'])[0]}`); }
   if (opts.passes === 2) r = await io.act('press ' + w.two);
   r = await io.act('press ' + w.draw); await see(r.status, r.text);
+  if (!new RegExp('^room: ' + (opts.room || 'family') + ': ', 'm').test(r.text)) fail(`host seed ${seed}: before the first door the status should say who is in the room (${opts.room || 'family'})`);
   if (r.status.phase !== 'tribes') { fail(`host seed ${seed}: could not start from the first screen: ${r.text.split('\n').slice(0, 3).join(' | ')}`); return; }
   if (!/^occasion: .+ · greeting: «.+»$/m.test(r.text) || !r.status.occasion) fail(`host seed ${seed}: the status does not tell the host the occasion`);
   if (!new RegExp('^language: .+ \\(' + w.lang + '\\)', 'm').test(r.text)) fail(`host seed ${seed}: the status before the first door does not name the language`);
@@ -1111,21 +1306,23 @@ async function hostShow(page, io, seed, names, opts) {
   else {
     const picks = s.players.map(p => p.picks);
     if (new Set(picks).size !== 1) fail(`host seed ${seed}: unequal picks ${picks.join(',')}`);
+    if (s.audience !== (opts.room || 'family')) fail(`host seed ${seed}: the show ran for «${s.audience}», the host had set «${opts.room || 'family'}»`);
+    if (opts.room === 'kids' && (s.forfeit !== 'dares' || s.stakes !== 'gentle' || s.ev.cut)) fail(`host seed ${seed}: a children's night run by the host: ${s.forfeit}, ${s.stakes}, cut ${s.ev.cut}`);
   }
   sizes.sort((a, b) => a - b);
   const longest = sizes[sizes.length - 1], typical = sizes[Math.floor(sizes.length / 2)];
   if (longest > 2500) fail(`host seed ${seed}: a status of ${longest} characters`);
   if (typical > 1200) fail(`host seed ${seed}: the typical status is ${typical} characters`);
-  console.log(`host seed ${seed} (${w.lang}): ${names.length} players, ${s ? s.passes : '?'} rounds, ${log.length} steps, ${sizes.length} statuses (typical ${typical}, longest ${longest} characters), ${refusedLive} live presses refused`);
+  console.log(`host seed ${seed} (${w.lang}${opts.room ? ', ' + opts.room : ''}): ${names.length} players, ${s ? s.passes : '?'} rounds, ${log.length} steps, ${sizes.length} statuses (typical ${typical}, longest ${longest} characters), ${refusedLive} live presses refused, ${hush.looked} hidden words looked for${hush.own ? ' (' + hush.own + ' left out: also a word the game itself uses)' : ''}`);
 }
 
 if (MODE === 'all' || MODE === 'host') {
   // --- inside the page: whole shows through whichDoor alone ---
-  for (const [seed, n, passes, lang] of [[1, 9, 2, 'fa'], [2, 5, 3, 'fa'], [4, 9, 2, 'en']].filter(x => RUN.includes(x[3]))) {
+  for (const [seed, n, passes, lang, room] of [[1, 9, 2, 'fa'], [2, 5, 3, 'fa'], [4, 9, 2, 'en'], [5, 7, 2, 'en', 'kids'], [6, 6, 2, 'fa', 'friends'], [7, 6, 2, 'fa', 'kids']].filter(x => RUN.includes(x[3]))) {
     LANG_NOW = lang;
     const page = await newPage(browser, true);
     const io = { act: cmd => page.evaluate(async c => { const text = await whichDoor.act(c); return { text, status: whichDoor.json() }; }, cmd) };
-    await hostShow(page, io, seed, CAST[lang].slice(0, n), { passes });
+    await hostShow(page, io, seed, CAST[lang].slice(0, n), { passes, room });
     await page.context().close();
   }
   LANG_NOW = 'fa';
@@ -1136,10 +1333,36 @@ if (MODE === 'all' || MODE === 'host') {
   const httpAct = async cmd => { const r = await fetch(H + 'act?format=json', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd }) }); if (!r.ok) return { text: 'error ' + r.status + ' ' + await r.text(), status: {} }; const j = await r.json(); return { text: j.text, status: j.status || {} }; };
   try {
     {
+      // the host's own command, as the start-here page has someone run it: against the real launcher with the real page open
+      const KITDIR = path.dirname(SERVER);
+      const cli = (...a) => new Promise(resolve => { const p = spawn(process.execPath, [path.join(KITDIR, 'host.mjs'), '--port', '8793', ...a], { cwd: KITDIR, stdio: ['ignore', 'pipe', 'pipe'] }); let out = ''; p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('close', code => resolve({ code, out })); });
+      let c = await cli('check');
+      if (c.code !== 2 || !/game page:/.test(c.out) || /^Ready\./m.test(c.out)) fail('host command: with the launcher up and no page open, check should say the page is missing: ' + c.out.replace(/\n/g, ' | ').slice(0, 200));
+      const page = await newPage(browser, true, null, 'http://localhost:8793/', null, { lang: 'en' });
+      await page.waitForFunction(() => NET.ok);
+      await page.locator('.field.room .btn').nth(0).click(); await page.waitForFunction(() => DRAFT.audience === 'kids');
+      await page.waitForTimeout(400);
+      c = await cli('check');
+      if (c.code !== 0 || !/^Ready\./m.test(c.out) || !/language: {2}English \(en\)/.test(c.out) || !/room: {6}kids/.test(c.out) || !/game page: open · setup/.test(c.out)) fail('host command: check on an English children\'s first screen should say so and end with Ready: ' + c.out.replace(/\n/g, ' | ').slice(0, 300));
+      c = await cli('status');
+      if (c.code !== 0 || !/^Which Door\? status/.test(c.out) || !/^room: kids: /m.test(c.out)) fail('host command: status: ' + c.out.slice(0, 160));
+      c = await cli('do', 'names Ava, Ben, Mina, Noah, Zoe');
+      const typed = await page.evaluate(() => parseNames(DRAFT.text).join());
+      if (c.code !== 0 || typed !== 'Ava,Ben,Mina,Noah,Zoe') fail('host command: `do "names …"` should enter the players: ' + typed + ' / ' + c.out.slice(0, 120));
+      c = await cli('wait', '1');
+      if (c.code !== 0 || !/^Which Door\? status/m.test(c.out)) fail('host command: wait 1: ' + c.out.slice(0, 120));
+      c = await cli('do', 'door 12');
+      if (c.code !== 0 || !/refused|not|first/i.test(c.out)) fail('host command: a door on the first screen should be refused in words, not fail: ' + c.code + ' ' + c.out.slice(0, 160));
+      console.log('host command: check, status, do and wait against the real launcher and page (an English children\'s first screen)');
+      await page.context().close();
+    }
+    {
       const page = await newPage(browser, true, null, 'http://localhost:8793/');
       await page.waitForFunction(() => NET.ok);
       await hostShow(page, { act: httpAct }, 3, NAMES.slice(0, 10), {});
       await page.context().close();
+      // a check that never looks passes for ever: across these shows a hidden word must have been on screen, and looked for, many times
+      if (HUSH.looked < 5) fail(`host: only ${HUSH.looked} hidden words were looked for in all the statuses of these shows (${HUSH.own} left out as the game's own words)`);
     }
     {
       // at real speed: timing, the live rule, cue lines, and who may call

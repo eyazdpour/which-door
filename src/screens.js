@@ -52,7 +52,7 @@ async function passEnd() {
   const last = S.pass >= S.passes - 1, cutAt = S.passes >= 3 ? S.passes - 2 : S.passes - 1;
   await showStandings({ kicker: 'پایانِ دورِ ' + fa(S.pass + 1) + ' از ' + fa(S.passes), title: 'جدولِ دورِ ' + fa(S.pass + 1), say: 'یک دورِ کامل تمام شد: همه به اندازه‌ی هم انتخاب کرده‌اند. ببینیم چه کسی کجاست.' });
   if (!S.ev.swap && !last && S.T > 1) { begin(); await eventSwap(); commit(); render(); }
-  if (!S.ev.cut && S.T > 1 && S.pass >= cutAt) { begin(); await eventCut(); commit(); render(); }
+  if (!S.ev.cut && !S.noCut && S.T > 1 && S.pass >= cutAt) { begin(); await eventCut(); commit(); render(); }
   if (last) { offerFinale(); return; }
   mutate(() => { S.pass++; buildQueue(); ensureCoverage(); });
   await dialog({ kicker: 'دورِ تازه', title: 'دورِ ' + fa(S.pass + 1) + ' از ' + fa(S.passes), cls: 'event', body: big('همه یک انتخابِ دیگر دارند، به همان ترتیبِ نشستن.') });
@@ -108,7 +108,7 @@ function rankList(ranked, finalists) {
 }
 async function runFinale() {
   if (busy()) return;
-  if (!S.final) mutate(() => { S.phase = 'final'; S.final = { step: 'rank', finalists: [], field: [], results: [], round: 0, sec: 60, winner: null, hailed: false }; });
+  if (!S.final) mutate(() => { S.phase = 'final'; S.final = { step: 'rank', finalists: [], field: [], results: [], round: 0, sec: pace(60), winner: null, hailed: false }; });
   const K = 'فینال';
   const sh = cardShell(0, { name: 'فینال', tone: 'final' }, 'فینالِ جایزه‌ی بزرگ');
   sh.onCancel = () => render();
@@ -157,7 +157,7 @@ async function runFinale() {
         setF(f => { f.winner = oks[0].id; });
       } else if (S.final.round === 0) {
         await sh.show({ kicker: K, title: 'هیچ‌کس پیدا نکرد!', say: 'مرگِ ناگهانی: یک دورِ دیگر، با وقتِ کمتر.', actions: [{ k: 'go', label: 'دورِ بعد', kind: 'hot' }] });
-        setF(f => { f.results = []; f.round++; f.sec = 45; });
+        setF(f => { f.results = []; f.round++; f.sec = pace(45); });
       } else {
         // no silent default: after a second empty round the room decides how the prize is settled
         const how = await sh.show({ kicker: K, title: 'باز هم هیچ‌کس!', say: 'دو دور بدونِ برنده. حالا تصمیم با خودتان است.', body: rules(['یک دورِ دیگر روی صندلیِ داغ.', 'یا جایزه به فینالیستی برسد که بیشترین ستاره را دارد.', 'یا جمع برنده را انتخاب کند.']), actions: [{ k: 'again', label: 'یک دورِ دیگر', kind: 'primary' }, { k: 'stars', label: 'بیشترین ستاره', kind: 'ghost' }, { k: 'pick', label: 'خودمان انتخاب می‌کنیم', kind: 'ghost' }] });
@@ -238,9 +238,10 @@ function briefPages() {
       body: rules(['در هر بازی که ببری ستاره می‌گیری. بعضی درها هم ستاره کم می‌کنند، حتی تا زیرِ صفر.', 'وقتی درها تمام شد، سه نفری که بیشترین ستاره را دارند به فینال می‌روند و سرِ جایزه‌ی بزرگ بازی می‌کنند.', 'ستاره‌ای که آخرِ شب برایت مانده باشد هم بی‌مصرف نمی‌ماند. نگهش دار!']) },
     { title: 'پس قبیله برای چیست؟', say: 'ستاره شخصی است، ولی تنها نیستید. قبیله‌تان را خوب نگاه کنید.',
       body: [h('div', { class: 'stars-row' }, liveTribes().map(t => h('span', { class: 'chip big', style: { '--tc': DATA.tribes[t].color } }, tName(t) + ' · ' + fa(members(t).length) + ' نفر'))),
-        rules(['در بازی‌های گروهی با قبیله‌ات بازی می‌کنی و با هم می‌برید.', 'میانگینِ ستاره‌ی هر قبیله همیشه روی جدول است. بی‌دلیل آنجا نیست: وضعِ قبیله‌ات می‌تواند سرنوشتِ خودت را عوض کند.', 'پس هم ستاره‌ی خودت مهم است، هم ستاره‌ی هم‌قبیله‌ای‌هایت.'])] },
-    { title: 'کادو و سس', say: 'دو چیزِ دیگر هم امشب دست‌به‌دست می‌شود: یکی شیرین، یکی تند.',
-      body: rules([S.gifts.length ? fa(S.gifts.length) + ' جعبه‌ی کادوی دربسته در خزانه است. هر جعبه یک شماره دارد و تا آخرِ شب باز نمی‌شود.' : 'امشب خزانه‌ی کادو خالی است؛ بازی سرِ ستاره و جایزه‌ی بزرگ است.', 'جعبه‌ای که بردی هنوز کاملاً مالِ تو نیست: تا آخرِ شب ممکن است دست‌به‌دست شود.', 'گردونه‌ی سس ' + fa(S.sauceMax) + ' خانه دارد، از ملایم تا جهنمی. نوکِ یک خلال‌دندان کافی است.', 'سس همیشه اختیاری است: هر کس نخواهد «جا می‌زند» و سه ستاره می‌دهد. کسی که از اول گفته نمی‌خورد، هیچ‌وقت مجبور نمی‌شود.', 'سخت‌گیریِ امشب «' + stake().name + '» است: ' + stake().says]) },
+        rules(['در بازی‌های گروهی با قبیله‌ات بازی می‌کنی و با هم می‌برید.', S.noCut ? 'میانگینِ ستاره‌ی هر قبیله همیشه روی جدول است تا ببینید کدام قبیله جلوتر است.' : 'میانگینِ ستاره‌ی هر قبیله همیشه روی جدول است. بی‌دلیل آنجا نیست: وضعِ قبیله‌ات می‌تواند سرنوشتِ خودت را عوض کند.', S.noCut ? 'پس هم برای خودت بازی کن، هم هم‌قبیله‌ای‌هایت را تشویق کن.' : 'پس هم ستاره‌ی خودت مهم است، هم ستاره‌ی هم‌قبیله‌ای‌هایت.'])] },
+    { title: 'کادو و سس', say: DARES ? 'دو چیزِ دیگر هم امشب دست‌به‌دست می‌شود: یکی شیرین، یکی خنده‌دار.' : 'دو چیزِ دیگر هم امشب دست‌به‌دست می‌شود: یکی شیرین، یکی تند.',
+      body: rules([S.gifts.length ? fa(S.gifts.length) + ' جعبه‌ی کادوی دربسته در خزانه است. هر جعبه یک شماره دارد و تا آخرِ شب باز نمی‌شود.' : 'امشب خزانه‌ی کادو خالی است؛ بازی سرِ ستاره و جایزه‌ی بزرگ است.', 'جعبه‌ای که بردی هنوز کاملاً مالِ تو نیست: تا آخرِ شب ممکن است دست‌به‌دست شود.', DARES ? 'گردونه‌ی جرئت ' + fa(S.sauceMax) + ' خانه دارد، از ساده تا سخت. هر خانه یک کارِ بامزه است که همان‌جا انجامش می‌دهی.' : 'گردونه‌ی سس ' + fa(S.sauceMax) + ' خانه دارد، از ملایم تا جهنمی. نوکِ یک خلال‌دندان کافی است.',
+        DARES ? (backOut() === 1 ? 'جرئت همیشه اختیاری است: هر کس نخواهد «جا می‌زند» و یک ستاره می‌دهد. کسی که از اول گفته پای گردونه نمی‌رود، هیچ‌وقت مجبور نمی‌شود.' : 'جرئت همیشه اختیاری است: هر کس نخواهد «جا می‌زند» و سه ستاره می‌دهد. کسی که از اول گفته پای گردونه نمی‌رود، هیچ‌وقت مجبور نمی‌شود.') : 'سس همیشه اختیاری است: هر کس نخواهد «جا می‌زند» و سه ستاره می‌دهد. کسی که از اول گفته نمی‌خورد، هیچ‌وقت مجبور نمی‌شود.', 'سخت‌گیریِ امشب «' + stake().name + '» است: ' + stake().says]) },
     { title: 'نوبتِ تو که شد', say: 'و حالا خودِ بازی. خیلی ساده است.',
       body: rules(['اسمت را صدا می‌زنیم؛ فقط یک شماره‌ی در بگو.', 'قبل از هر بازی قانونش را می‌گوییم و یک نمونه نشان می‌دهیم. اگر چیزی روشن نبود، همان‌جا بپرس.', 'هر وقت ساعت راه افتاد، داوری با اپراتور است.', 'بعد از هر دورِ کامل، جدول را با هم نگاه می‌کنیم.']) }
   ];
@@ -412,7 +413,7 @@ async function openPrivate() {
   const m = openModal([xBtn(() => closeModal(m)), h('div', { class: 'dir' })], { wide: true });
   m.dataset.private = '1';
   const box = m.querySelector('.dir'), go = fn => () => { closeModal(m); fn(); };
-  const allTypes = () => Object.keys(TYPES).filter(k => !(DARES && NEEDS_SAUCE.includes(k))).map(k => ({ k, label: TYPES[k].name, note: fa(MIN[k] || 2) + ' دقیقه' }));
+  const allTypes = () => Object.keys(TYPES).filter(k => !aside().includes(k)).map(k => ({ k, label: TYPES[k].name, note: fa(MIN[k] || 2) + ' دقیقه' }));
   function paint() {
     const live = S.phase === 'board', next = live && S.plan[S.played] ? TYPES[S.plan[S.played]].name : 'ندارد';
     const rest = Math.round(planMinutes(S.plan.slice(S.played, S.played + picksLeft()), S.short));
@@ -426,9 +427,9 @@ async function openPrivate() {
         }), 'primary') : null,
         live ? btn('درِ بعدی را از برنامه بردار', () => { mutate(() => { S.plan.splice(S.played, 1); ensureCoverage(); }); paint(); }, 'ghost') : null,
         btn('بازیِ آزاد، بدونِ در', go(async () => { const t = await pickFrom({ kicker: 'کارگردان', title: 'کدام بازی؟', wide: true, private: true, options: allTypes() }); playCard(t, 0); }), 'ghost'),
-        live && !S.plan.slice(S.played).includes('exile') ? btn('کارتِ ویژه‌ی «تحریمِ فینال» را در برنامه بگذار', () => { mutate(() => { S.plan.splice(Math.min(S.plan.length, S.played + 2 + rnd(4)), 0, 'exile'); }); paint(); }, 'ghost') : null,
+        live && !aside().includes('exile') && !S.plan.slice(S.played).includes('exile') ? btn('کارتِ ویژه‌ی «تحریمِ فینال» را در برنامه بگذار', () => { mutate(() => { S.plan.splice(Math.min(S.plan.length, S.played + 2 + rnd(4)), 0, 'exile'); }); paint(); }, 'ghost') : null,
         !S.ev.swap && S.T > 1 && live ? btn('پیچشِ تبعید، همین حالا', go(async () => { begin(); await eventSwap(); commit(); render(); }), 'ghost') : null,
-        !S.ev.cut && S.T > 1 && live ? btn('شورای حذف، همین حالا', go(async () => { begin(); await eventCut(); commit(); render(); }), 'ghost') : null,
+        !S.ev.cut && !S.noCut && S.T > 1 && live ? btn('شورای حذف، همین حالا', go(async () => { begin(); await eventCut(); commit(); render(); }), 'ghost') : null,
         btn(S.phase === 'done' ? 'تیتراژِ پایانی' : S.phase === 'final' ? 'ادامه‌ی فینال' : 'برو به فینال', go(() => S.phase === 'done' ? showCredits() : runFinale()), 'hot'),
         btn('بازیِ جدید', go(async () => {
           const r = await dialog({ kicker: 'کارگردان', title: 'همه چیز از نو؟', body: big('ستاره‌ها، جعبه‌ها و درها پاک می‌شود. اسم‌ها می‌ماند.'), actions: [{ k: 'y', label: 'بله، از نو', kind: 'hot' }, { k: 'n', label: 'نه', kind: 'ghost' }] });
@@ -480,21 +481,29 @@ function setupView() {
         btn('خودکار', () => { DRAFT.wall = 0; save(); paint(); }, 'sm ' + (DRAFT.wall ? 'ghost' : 'primary')),
         btn('کمتر', () => mv(-1), 'ghost sm'), h('b', { class: 'st-val', id: 'n-wall' }, fa(cur) + ' در'), btn('بیشتر', () => mv(1), 'ghost sm')));
     };
-    const seg = (label, opts, get, set) => h('div', { class: 'field' }, h('span', { class: 'f-l' }, label), h('div', { class: 'row' }, opts.map(o => btn(o[1], () => { set(o[0]); save(); paint(); }, 'sm ' + (get() === o[0] ? 'primary' : 'ghost')))));
+    // a setting the room has fixed (the stakes and the forfeit, with children at the table) shows its value and cannot be changed
+    const seg = (label, opts, get, set, lock) => h('div', { class: 'field' + (lock ? ' locked' : '') }, h('span', { class: 'f-l' }, label), h('div', { class: 'row' }, opts.map(o => { const b = btn(o[1], () => { set(o[0]); save(); paint(); }, 'sm ' + (get() === o[0] ? 'primary' : 'ghost')); if (lock && get() !== o[0]) b.disabled = true; return b; })));
+    const kids = audienceOf() === 'kids';
     // two settings to a row, each label above its control; the wall, which has four controls, takes a row to itself
     setKids(fmtRow, 
+      // who is at the table comes first: it decides the stakes a night starts from, and with children it fixes them
+      h('div', { class: 'field wide room' }, h('div', { class: 'room-l' }, h('span', { class: 'f-l' }, 'جمعِ امشب'),
+        // what the room changes, in a line under its name (the first words are kept as they are on a night of dares, which a children's night is)
+        h('span', { class: 'room-say', id: 'room-line' }, kids ? RAW + 'بدونِ سس: جرئت‌های بامزه، ساعتِ بلندتر، بازی‌های آرام‌تر.' : audienceOf() === 'friends' ? 'جرئت‌های پررنگ‌تر، سؤال‌های شیطنت‌آمیزتر، ساعت‌های کوتاه‌تر.' : 'تمیز و راحت، از بچه تا پدربزرگ و مادربزرگ.')),
+        h('div', { class: 'row' }, [['kids', 'با بچه‌ها'], ['family', 'خانوادگی'], ['friends', 'دوستانه']].map(o =>
+        btn(o[1], () => { DRAFT.audience = o[0]; DRAFT.stakes = STAKES_FOR[o[0]]; store(DKEY, DRAFT); render(); }, 'sm ' + (audienceOf() === o[0] ? 'primary' : 'ghost'))))),
       seg('هر نفر چند بار در انتخاب کند؟', [[2, 'دو بار'], [3, 'سه بار']], () => DRAFT.passes, v => { DRAFT.passes = v; }),
       seg('ضرب‌آهنگ', [['short', 'فشرده'], ['full', 'کامل']], () => DRAFT.mix, v => { DRAFT.mix = v; }),
-      seg('سخت‌گیری', Object.keys(STAKES).map(k => [k, STAKES[k].name]), () => DRAFT.stakes, v => { DRAFT.stakes = v; }),
+      seg('سخت‌گیری', Object.keys(STAKES).map(k => [k, STAKES[k].name]), () => stakesOf(DRAFT), v => { DRAFT.stakes = v; }, kids),
       packsHere().length > 1 ? seg('محتوا', packsHere().map(k => [k, PACKS[k].name]), () => packOf(), v => { DRAFT.pack = v; }) : null,
-      seg('جریمه‌ی گردونه', [['sauce', RAW + 'سسِ تند'], ['dares', RAW + 'جرئت؛ بدونِ سس']], () => forfeitOf(), v => { DRAFT.forfeit = v; store(DKEY, DRAFT); render(); }),
+      seg('جریمه‌ی گردونه', [['sauce', RAW + 'سسِ تند'], ['dares', RAW + 'جرئت؛ بدونِ سس']], () => forfeitOf(), v => { DRAFT.forfeit = v; store(DKEY, DRAFT); render(); }, kids),
       h('div', { class: 'field' }, h('span', { class: 'f-l' }, 'این اجرا'), h('div', { class: 'row' }, [[false, 'مسابقه‌ی اصلی'], [true, 'تمرین']].map(o => btn(o[1], () => switchSave(o[0]), 'sm ' + (!!DRAFT.rehearsal === o[0] ? 'primary' : 'ghost'))))),
       wallField(n));
-    const est = n >= 4 ? buildPlan(n, DRAFT.passes, DRAFT.minutes, DRAFT.mix !== 'full', seeded(7), forfeitOf() === 'dares' ? NEEDS_SAUCE : []).est : 0;
+    const est = n >= 4 ? buildPlan(n, DRAFT.passes, DRAFT.minutes, DRAFT.mix !== 'full', seeded(7), aside()).est : 0;
     setKids(info, 
       n >= 4 ? h('p', {}, fa(n) + ' بازیکن، هر کدام ' + fa(DRAFT.passes) + ' انتخاب: ' + fa(n * DRAFT.passes) + ' در از ' + fa(wallOf(DRAFT, n)) + ' در باز می‌شود. ' + (n >= 9 ? 'سه' : 'دو') + ' قبیله.') : null,
       est ? h('p', { id: 'est-line' }, 'برآوردِ زمان، با حسابِ توضیح و خنده: حدودِ ' + hoursText(est) + (est > DRAFT.minutes + 6 ? '؛ بیشتر از ' + fa(DRAFT.minutes) + ' دقیقه‌ای که می‌خواستی. دو انتخاب برای هر نفر کوتاه‌ترش می‌کند.' : '.')) : null,
-      h('p', { id: 'stakes-line' }, 'سخت‌گیریِ «' + (STAKES[DRAFT.stakes] || STAKES.fair).name + '»: ' + (STAKES[DRAFT.stakes] || STAKES.fair).says + ' سس در هر حالتی اختیاری است.'),
+      h('p', { id: 'stakes-line' }, 'سخت‌گیریِ «' + STAKES[stakesOf(DRAFT)].name + '»: ' + STAKES[stakesOf(DRAFT)].says + ' سس در هر حالتی اختیاری است.'),
       DRAFT.rehearsal ? h('p', { class: 'reh' }, 'تمرین: کلمه‌ها و اسم‌ها نمونه‌اند، هیچ غافلگیری‌ای لو نمی‌رود و ذخیره‌اش از مسابقه‌ی اصلی جداست.') : null);
     heroName.textContent = brandName(wallOf(DRAFT, n));
     check(names);
