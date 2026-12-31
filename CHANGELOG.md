@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.1, 30 December 2026
+
+Two things on the first screen, found by GitHub's own test machine after 2.1.0 was pushed.
+
+- **Fixed: the plan could run under the bottom bar.** Browsers do not all wrap the same text at the same word. On GitHub's machine the lines under the settings ran to one more than on the machine the release was built on, and with the new **“Who's here”** row there was less than a line to spare: in English, at the middle stakes, the last line slid under the bar. The lines under the settings are now set a little smaller and the rows sit a touch closer, so the plan ends three lines above the bar on the machine this was written on. The tests add a line and look again, at three screen sizes, in both languages, in every room and at every stakes level, so the margin is checked wherever they run.
+- **Fixed: the top of the first few themes did not answer a click.** The title's letters are tall, and the area a browser tests a click against reached down, unseen, over the upper part of the first four themes. It had been so since 2.0.0. The title no longer takes clicks, and a test presses every button of the first screen near its top, its middle and its bottom.
+- The roadmap links the list of checks that need real people ([#26](https://github.com/eyazdpour/which-door/issues/26)).
+
 ## 2.1.0, 30 December 2026
 
 The room sets the tone, and the host comes in the box.

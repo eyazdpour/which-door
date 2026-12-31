@@ -15,7 +15,7 @@
 // Needs Node.js 18 or newer and nothing else.
 
 import { fileURLToPath } from 'node:url';
-const VERSION = '2.1.0';
+const VERSION = '2.1.1';
 const args = process.argv.slice(2);
 const flag = name => { const i = args.indexOf('--' + name); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
 const wantPort = Number(flag('port') || process.env.WHICH_DOOR_PORT || 0);

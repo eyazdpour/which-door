@@ -52,7 +52,7 @@ The game began as one language and one culture, wired into the code. It was writ
 - **Who's here.** One setting on the first screen: children at the table, a family of all ages, or friends. It changes the forfeits, the clocks, which games come up, the content and the host's manner. Family is where a night starts and is how the game has always behaved. The limits are the same in every room, and a test reads every list for them. ([#23](https://github.com/eyazdpour/which-door/issues/23))
 - **Start here, with an AI host.** `kit/START-HERE.md` takes someone from the download to a host that talks: what to install, how to open the folder as a project, which permissions to expect, and the words to say. The host's playbook was cut to a size an agent reads whole, with its notes on every card in a file beside it. ([#24](https://github.com/eyazdpour/which-door/issues/24))
 
-What a machine cannot check about these two is on the list for real rooms: a night with real children, a night with friends, and someone who has never seen the project following the start-here page with a microphone.
+What a machine cannot check about these two is on the list for real rooms ([#26](https://github.com/eyazdpour/which-door/issues/26)): a night with real children, a night with friends, and someone who has never seen the project following the start-here page with a microphone.
 
 ## Later
 

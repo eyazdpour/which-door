@@ -1050,6 +1050,16 @@ if (MODE === 'all' || MODE === 'checks') {
 const BASEBOX = {};
 /* A table with long names in it, for the layouts. */
 const LONG = { fa: ['نیما', 'سارا', 'مامان‌بزرگ', 'عبدالرضا', 'مینا', 'سهراب', 'فریبا‌سادات', 'بهرام', 'شیرین', 'آرش'], en: ['Emma', 'Liam', 'Grandma Rose', 'Christopher', 'Olivia', 'Jack', 'Marie-Catherine', 'Ethan', 'Chloe', 'Ben'] };
+/* Browsers do not all wrap the same text at the same word: on GitHub's machine the lines under the settings of the first screen ran to one
+   more than on the machine this was written on, and the plan slid under the bar. So the plan has to end at least one such line above the
+   bar, on whichever machine the test runs. This adds the line, looks, and takes it away again. */
+const oneMoreLine = page => page.evaluate(() => {
+  const r = e => e.getBoundingClientRect(), facts = document.querySelector('.facts'), row = document.querySelector('.bar .row');
+  facts.style.paddingBottom = getComputedStyle(facts).lineHeight;
+  const out = { line: facts.style.paddingBottom, facts: Math.round(r(facts).bottom), bar: Math.round(r(row).top) };
+  facts.style.paddingBottom = '';
+  return out;
+});
 if (MODE === 'all' || MODE === 'shots') {
   for (const lang of RUN) for (const [w, hgt] of [[1280, 720], [1920, 1080], [5120, 1440]]) {
     LANG_NOW = lang;
@@ -1063,6 +1073,11 @@ if (MODE === 'all' || MODE === 'shots') {
     if (first.lang !== lang || first.dir !== (lang === 'fa' ? 'rtl' : 'ltr')) fail(`${lang} ${w}x${hgt}: the first screen is in «${first.lang}», ${first.dir}`);
     if (first.playersFirst !== (lang !== 'fa') || first.titleFirst !== (lang !== 'fa')) fail(`${lang} ${w}x${hgt}: the first screen is not laid out in its reading direction: ${JSON.stringify(first)}`);
     if (first.facts > first.bar || first.down || first.side || first.cut) fail(`${lang} ${w}x${hgt}: the first screen does not fit: ${JSON.stringify(first)}`);
+    // every button answers a click anywhere on its face: the title's letters once reached, unseen, over the top of the first themes
+    const covered = await page.evaluate(() => [...document.querySelectorAll('.theme-b, .lang-b, .fmt .btn, .bar .btn')].filter(e => { const q = e.getBoundingClientRect(); return [[.5, .12], [.5, .5], [.5, .88], [.2, .5], [.8, .5]].some(([fx, fy]) => { const hit = document.elementFromPoint(q.left + q.width * fx, q.top + q.height * fy); return !hit || !(hit === e || e.contains(hit)); }); }).map(e => e.textContent.trim().slice(0, 20)));
+    if (covered.length) fail(`${lang} ${w}x${hgt}: on the first screen something lies over part of these buttons, and a click there does nothing: ${covered.join(', ')}`);
+    const firstMore = await oneMoreLine(page);
+    if (firstMore.facts > firstMore.bar) fail(`${lang} ${w}x${hgt}: the first screen has no room for one more line under the settings, and another computer's browser may need it: ${JSON.stringify(firstMore)}`);
     if (w === 1920) await shot(page, 'setup-' + w + sfx);
     // the same screen for each room, at each stakes level: the room's line sits on one row with its buttons, and the plan still ends above the bar
     for (const room of ROOMS) {
@@ -1072,6 +1087,8 @@ if (MODE === 'all' || MODE === 'shots') {
         const fit = await page.evaluate(() => { const r = e => e.getBoundingClientRect(), say = r(document.getElementById('room-line')), row = r(document.querySelector('.field.room .row')), lab = r(document.querySelector('.field.room .f-l'));
           return { facts: Math.round(r(document.querySelector('.facts')).bottom), bar: Math.round(r(document.querySelector('.bar .row')).top), down: document.documentElement.scrollHeight > innerHeight + 1, cut: [...document.querySelectorAll('.fmt .btn')].filter(b => b.scrollWidth > b.clientWidth + 1).length, lines: Math.round(say.height / parseFloat(getComputedStyle(document.getElementById('room-line')).lineHeight)), beside: row.top < say.bottom && row.bottom > lab.top, clash: !(say.right <= row.left + 1 || row.right <= say.left + 1) && !(say.bottom <= row.top + 1 || row.bottom <= say.top + 1) }; });
         if (fit.facts > fit.bar || fit.down || fit.cut) fail(`${lang} ${w}x${hgt}: with «${room}» chosen (stakes ${level}) the first screen does not fit: ${JSON.stringify(fit)}`);
+        const more = await oneMoreLine(page);
+        if (more.facts > more.bar) fail(`${lang} ${w}x${hgt}: with «${room}» chosen (stakes ${level}) the first screen has no room for one more line under the settings: ${JSON.stringify(more)}`);
         if (fit.lines > 1 || !fit.beside || fit.clash) fail(`${lang} ${w}x${hgt}: the line under «${room}» should be one line beside its buttons: ${JSON.stringify(fit)}`);
       }
       if (w === 1920 && room !== 'family') await shot(page, 'setup-' + room + '-' + w + sfx);
